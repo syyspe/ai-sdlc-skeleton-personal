@@ -35,6 +35,9 @@ Expected healthy output for tests: `<e.g. "N passed, 0 failed">`
 - Details: `docs/architecture.md`; every doc is indexed in
   `docs/content-plan.md` and kept current by the `document` skill.
 
+One line per top-level directory, plus the rules that bind them. How the
+code works goes in `docs/`, where drift is checked; this section isn't.
+
 ## Things Claude gets wrong here
 
 > Add to this list the second time Claude makes the same mistake — see

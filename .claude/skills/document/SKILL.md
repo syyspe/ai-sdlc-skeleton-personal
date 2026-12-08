@@ -61,5 +61,13 @@ stop rather than working around it.
   rules, lifecycles, ordering. Not one page per file.
 - **No placeholders left behind.** Delete a template section that doesn't
   apply rather than leaving it empty or inventing content for it.
-- **Write only under `docs/`.** If the docs reveal a bug, say so in the
-  report; fixing code is a different stage's job.
+- **Write only under `docs/`**, plus `CLAUDE.md`'s Architecture section
+  under the rule below. If the docs reveal a bug, say so in the report;
+  fixing code is a different stage's job.
+- **`CLAUDE.md` orients, `docs/` describes.** `CLAUDE.md` is read by every
+  session for free, so its Architecture section keeps only what every
+  session needs: one line per top-level directory, the rules that bind
+  them (generated, never committed, never hand-edited), and the pointer to
+  `docs/architecture.md`. Anything that describes how the code works —
+  files, URLs, flows — goes in `docs/`, where `doc-check` can see it go
+  stale. It can't see `CLAUDE.md`.

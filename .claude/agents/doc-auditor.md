@@ -30,7 +30,12 @@ is what a script can't judge.
 4. **The index.** Statuses in `docs/content-plan.md` match the docs: no
    Done row for a draft, no Planned row for a file that exists. The entry
    points table matches the manifests, build configs and CI files.
-5. **Depth.** A Tier 3 page that only restates its code, or a module whose
+5. **`CLAUDE.md`'s Architecture section.** `doc-check` doesn't read it,
+   so you're its only check. Each line should hold true against the tree
+   and `docs/architecture.md`, and stay orientation (one line per top-level
+   directory, plus rules): flag description that belongs in `docs/`, and
+   any top-level directory it names that doesn't exist or omits.
+6. **Depth.** A Tier 3 page that only restates its code, or a module whose
    rules a reader can't get without reading its code but which has no page.
 
 Don't read every line of every doc if the scope is large: say what you
