@@ -43,6 +43,16 @@ files or contracts.
   gets — see the error-handling skill; delete if nothing new can fail>`
 - Verification command: `<the command from CLAUDE.md that must pass>`
 
+## Docs
+
+- Update: `<docs/... — what in it this change makes untrue>`
+- New: `<docs/subsystems/<name>/README.md — for an area that's genuinely
+  new>`
+
+Stage 4's docs step works from this list, alongside what `doc-check.py`
+finds. Write "None — no documented area changes" rather than deleting the
+section, so the docs step knows it was considered.
+
 ## Risks / rollback
 
 Anything hard to reverse, and how to undo it. Delete this section if nothing

@@ -109,5 +109,11 @@ fi
 git -C "$repo" checkout -q -b backlog-ideas
 check 'a backlog branch'
 
+git -C "$repo" checkout -q -b docs-audit-2026-01-01
+check 'a documentation branch'
+
+git -C "$repo" checkout -q -b docs-baseline
+check 'run /document-baseline again'
+
 printf '\n%s passed, %s failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

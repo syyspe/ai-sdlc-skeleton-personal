@@ -32,6 +32,8 @@ Expected healthy output for tests: `<e.g. "N passed, 0 failed">`
 - `<top-level dir>/` — `<what lives here>`
 - `<top-level dir>/` — `<what lives here>`
 - `<note on generated code, if any — e.g. "schemas/ is generated, never edit by hand">`
+- Details: `docs/architecture.md`; every doc is indexed in
+  `docs/content-plan.md` and kept current by the `document` skill.
 
 ## Things Claude gets wrong here
 
