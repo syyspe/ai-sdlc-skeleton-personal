@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
+description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, starts docs/ (content plan and architecture page), and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
 ---
 
 # Bootstrap a new project from this skeleton
@@ -217,6 +217,39 @@ Edit:
 - **`.claude/hooks/protected-paths.sh`** — fill `PROTECTED_PATTERNS` if
   named in Step 7; otherwise leave it empty (a valid, intentional state).
 
+## Step 8b — start the docs
+
+Copy `.claude/skills/document/templates/content-plan.md` to
+`docs/content-plan.md`, then fill in only what's true today — the `document`
+skill's rules apply from the first line.
+
+- **Inventory.** Look at the files that actually exist now (`git ls-files`
+  plus what the scaffold just wrote) and propose `include` (where the
+  project's own source lives) and `exclude` (generated or vendored paths
+  inside it, with a reason each). Confirm it in one question. Derive it from
+  the tree, not from what the stack usually looks like. If Step 2 was "not
+  sure yet", or nothing was scaffolded, leave the inventory's placeholders —
+  a re-run of `/bootstrap` fills them once there's a stack.
+- **Entry points** — the table, from the manifest the scaffold wrote, if any.
+- **`docs/architecture.md`** — only if a stack was scaffolded: copy
+  `.claude/skills/document/templates/architecture.md` and fill Purpose,
+  Parts and Entry points from Steps 1 and 6. Its `sources` line names the
+  entry points and top-level config it describes. Delete the sections that
+  have nothing to say yet, and mark its index row Done.
+- **No subsystem or module pages.** There's no code for them to describe
+  yet; Stage 4's docs step adds them as the code grows into them.
+
+Then run `python3 .claude/skills/document/doc-check.py`. Exit 0 is expected,
+or exit 2 saying the inventory isn't filled in when the stack was skipped.
+Fix anything else before committing.
+
+End `CLAUDE.md`'s Architecture bullets with the pointer line already there
+(`Details: docs/architecture.md ...`); keep the bullets to one line each, so
+the detail lives in one place.
+
+On a re-run with `docs/` already present, change only the inventory and the
+entry points, and only where the stack change moved them.
+
 ## What NOT to touch
 
 Deliberately left for real use, not initial setup — don't fabricate
@@ -243,7 +276,10 @@ content for these to seem thorough:
 2. Report a short summary *before* committing, so they can object while
    it's cheap: what was scaffolded/installed (with the verified actual
    versions), what was filled in, and what's still deferred (any
-   placeholder you couldn't infer).
+   placeholder you couldn't infer). If the repo already held the project's
+   code before this run — code the scaffold didn't write — say that
+   `/document-baseline` can document it. Never start it yourself: it's a
+   long, multi-session job, and it runs only when the user asks.
 3. **Put the setup on a branch and open a PR.** The default branch is
    PR-only — `default-branch-guard.sh` blocks a direct push, and setup is
    not an exception to the rule it exists to enforce.

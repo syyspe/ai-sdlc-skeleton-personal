@@ -28,7 +28,8 @@ rules are in `.claude/skills/sdlc/SKILL.md`.
 - **python3** — the hooks in `.claude/hooks/` parse tool-call data with it,
   unconditionally, regardless of your project's stack. Without it, every
   Edit/Write/Bash call gets blocked by a raw shell error instead of the
-  hook's actual guardrail message.
+  hook's actual guardrail message. The docs check
+  (`.claude/skills/document/doc-check.py`) is written in it too.
 - **[`gh`](https://cli.github.com)**, authenticated — the default branch is
   PR-only, so opening PRs is part of the normal flow, starting with
   bootstrap's own setup PR. Without it nothing breaks; you just open each PR
@@ -102,17 +103,38 @@ and the reasoning behind the process is in
 time? Use the `worktree` skill (`.claude/skills/worktree/SKILL.md`) instead of
 switching branches in place.
 
+## Documentation
+
+`docs/` describes the code in three tiers — the system, its subsystems, and
+the modules whose rules aren't obvious from their code — indexed by
+`docs/content-plan.md`, which also says which files count as source.
+Bootstrap starts it with the content plan and an architecture page; after
+that, Stage 4 has a docs step that updates whatever the change made untrue,
+driven by `doc-check.py` (drift, new files with no doc, broken links). Nothing
+in it assumes a language: what counts as source is the project's own list of
+git paths.
+
+- **`/document audit`** — an independent read of the whole docs tree
+  against the code, on demand.
+- **`/document-baseline`** — for adopting the skeleton into a repo that
+  already has code: an inventory, then the docs written tier by tier until a
+  scan finds nothing new, then an audit. Several sessions; it runs only when
+  you type it.
+
 ## Repository layout
 
 | Path | Stage | Purpose |
 |---|---|---|
 | `brief/` | 1. Brief | Problem framing + requirements, one file per piece of work |
 | `plans/` | 2. Plan | Implementation plans, one per branch/PR, committed as the audit trail |
+| `docs/` | 2, 4 | The code described in three tiers, indexed by `docs/content-plan.md`; read in Plan, updated in Ship |
 | `CLAUDE.md` | all | Project knowledge Claude reads every session |
 | `.claude/skills/` | 2–3 | Triggered policy skills |
 | `.claude/skills/sdlc/` | all | `/sdlc` — which stage the branch is in, and what's next |
+| `.claude/skills/document/` | 4 | `/document` — keeps `docs/` in step with the code; templates and `doc-check.py` |
+| `.claude/skills/document-baseline/` | — | `/document-baseline` — documents an existing codebase; only when asked |
 | `.claude/hooks/` | 3, 4 | Deterministic guardrails and approval gates |
-| `.claude/agents/` | 4 | Subagents for repeated tasks (verification) |
+| `.claude/agents/` | 4 | Subagents for repeated tasks (verification, docs audit) |
 | `.claude/settings.json` | all | Wires hooks into tool events |
 | `REVIEW.md` | 4. Ship | PR review policy — read by the CI workflow and by local `/review`, not by the built-in `/code-review` |
 | `.github/workflows/claude-review.yml` | 4. Ship | Optional CI that runs `REVIEW.md`'s passes on every PR |

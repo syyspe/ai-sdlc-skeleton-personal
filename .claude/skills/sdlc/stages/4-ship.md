@@ -5,8 +5,8 @@ in order, as one continuous sequence — don't stop between them to ask how to
 proceed.
 
 **Light path, for low-risk diffs only.** If the diff is docs only (`*.md`,
-comments) or an internal refactor with no behaviour change, run steps 1, 3
-and 5 and skip `verifier` and `/security-review`. Say in the PR body that the
+comments) or an internal refactor with no behaviour change, run steps 1, 3,
+5 and 6 and skip `verifier` and `/security-review`. Say in the PR body that the
 light path was used and why. A diff that touches a hook, config, a
 dependency or anything executable is not low-risk: it runs every step.
 
@@ -29,12 +29,19 @@ until its parent has merged, then syncs onto the default branch the same way.
 4. **`/security-review`** when the diff touches a real boundary — user input,
    auth, secrets, deserialization, file or network I/O, a new dependency. Say
    so when you skip it, and why.
-5. **Ship.** `git push -u origin <slug> && gh pr create`. The default branch is
+5. **Docs.** Follow `.claude/skills/document/update.md`. It comes after the
+   fixes above so it documents the code that will merge, and it starts from
+   `python3 .claude/skills/document/doc-check.py`: a clean check means
+   nothing to do. Writing docs is this step's job, not a return to Stage 3.
+   The docs commit lands after `/review` has run, so `doc-check` is the check
+   on it — don't run `/review` again for it.
+6. **Ship.** `git push -u origin <slug> && gh pr create`. The default branch is
    PR-only and `default-branch-guard.sh` blocks a direct push, even for a
    one-line change.
 
    In the PR body, name anything in the diff that neither `brief/<slug>.md`
-   nor the plan asked for.
+   nor the plan asked for, and give step 5's report: the docs updated or
+   added, or "doc-check clean".
 
 The user reviews and merges. If the PR picks up conflicts while it waits,
 because another stream merged first, that's a fresh Ship session: sync, run

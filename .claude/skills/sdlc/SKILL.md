@@ -49,6 +49,13 @@ each brief taking its own number, and open a PR. That session is Stage 1
 only — no plans, no code — and ships by Stage 4's light path. Once merged,
 each brief shows as not started.
 
+**Docs branches.** Documentation work that isn't part of a feature — an
+audit (`/document audit`), or documenting an existing codebase
+(`/document-baseline`, only when the user asks for it) — goes on a branch
+named `docs-<short-name>`. No brief, no plan: the `document` skill says what
+to do, and it ships by Stage 4's light path. A feature's own docs are
+updated in its Ship session instead, by Stage 4's docs step.
+
 **Dropping a brief.** Delete `brief/<slug>.md` in a PR (a backlog PR is
 fine); history keeps it. If its branch exists, delete that too, or it keeps
 showing as in progress. Don't add a status field for it.
@@ -71,7 +78,8 @@ Read it off the branch, in this order — first match wins:
 
 1. `git rev-parse --abbrev-ref HEAD`. On `main`/`master`, no work stream is
    checked out: see Stage 0 below. On `backlog-*`, this is a backlog
-   session — see "Which streams exist".
+   session — see "Which streams exist". On `docs-*`, a documentation
+   session — see "Docs branches".
 2. Otherwise the branch name is the slug. An artifact counts only once it is
    committed: `git cat-file -e HEAD:<path>` succeeds for `brief/<slug>.md`
    and `plans/<slug>.plan.md`. An artifact not in `HEAD` → you are in the

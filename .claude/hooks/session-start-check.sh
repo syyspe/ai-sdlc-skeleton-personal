@@ -97,6 +97,25 @@ instructions: .claude/skills/sdlc/stages/1-brief.md
 
 $HOWTO"
     ;;
+  docs-baseline)
+    emit "Loop status — branch: $slug, documenting an existing codebase: docs
+only, no brief, plan or code.
+
+Next: the user started /document-baseline here. It continues only when they
+run /document-baseline again — suggest that rather than starting a pass
+yourself; its SKILL.md works out which pass is next.
+
+$HOWTO"
+    ;;
+  docs-*)
+    emit "Loop status — branch: $slug, a documentation branch: docs only, no
+brief, plan or code.
+
+Next: the document skill — /document audit for an audit, /document to bring
+docs in step with the code — then ship by Stage 4's light path.
+
+$HOWTO"
+    ;;
 esac
 
 brief="brief/$slug.md"

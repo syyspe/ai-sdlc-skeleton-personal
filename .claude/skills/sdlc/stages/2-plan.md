@@ -35,6 +35,12 @@ Record the choice under the plan's Parallel streams section. A stream with a
 brief but no plan yet can't be checked this way. If the brief's Related
 streams names one, ask the user what it's going to touch.
 
+Read `docs/content-plan.md` and the docs whose `sources` cover the Affected
+files — they're the map of what this change touches, written from the code.
+Fill the plan's Docs section from them: which docs this change should make
+untrue, and whether it adds an area that needs a page of its own. Stage 4's
+docs step works from that list.
+
 If the plan adds code that can fail at a boundary, follow the `error-handling`
 skill: list the failure cases under Tests. If `CLAUDE.md`'s `Errors:` line
 says the contract isn't decided, decide it in this plan — and the `Logging:`
