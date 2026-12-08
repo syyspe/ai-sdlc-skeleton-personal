@@ -32,6 +32,10 @@ asks (`/document`), on whatever branch is checked out.
    - **PENDING** — fine to leave: it points at a planned doc.
 4. **Index.** Update the statuses in `docs/content-plan.md`, and the entry
    points table if a manifest, build config or CI file changed one.
+   `CLAUDE.md`'s Architecture section changes only when this branch added,
+   removed or repurposed a top-level directory, or changed a rule about
+   one — and then by a line, not a description. If the branch added
+   descriptive detail there, move it into the doc that covers it.
 5. **Check again** until exit 0. If something can't be resolved here, say
    what and why; never edit a doc only to make the check pass.
 6. **Commit** the docs as their own commit: `Update docs for <branch>`.
