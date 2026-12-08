@@ -130,7 +130,7 @@ def references(doc, text):
         target = target.rstrip(".,;:")  # sentence punctuation, not the path
         if "<" in target or ">" in target:
             continue
-        path = re.split(r"[:#]", target, 1)[0]
+        path = re.split(r"[:#]", target, maxsplit=1)[0]
         yield "@file " + target, os.path.normpath(path)
 
 
@@ -173,7 +173,9 @@ def check_links(doc, text, report):
         if os.path.exists(path):
             continue
         if path.startswith(DOCS + "/") and report.indexed(path):
-            report.pending.append(f"PENDING    {doc}  link '{shown}' (planned in {PLAN})")
+            report.pending.append(
+                f"PENDING    {doc}  link '{shown}' (planned in {PLAN})"
+            )
         else:
             report.findings.append(f"BROKEN     {doc}  '{shown}' resolves to nothing")
 
@@ -189,12 +191,15 @@ def check_doc(doc, report):
         report.findings.append(f"ORPHAN     {doc}  sources '{spec}' matches no file")
 
     mine = files(sources)
-    changed = changed_since(doc, sources, report) if mine and not dirty([doc]) else set()
+    changed = (
+        changed_since(doc, sources, report) if mine and not dirty([doc]) else set()
+    )
     if changed:
         listed = ", ".join(sorted(changed)[:5])
         more = f" and {len(changed) - 5} more" if len(changed) > 5 else ""
         report.findings.append(
-            f"STALE      {doc}  (sources changed since its last commit: {listed}{more})")
+            f"STALE      {doc}  (sources changed since its last commit: {listed}{more})"
+        )
 
     check_links(doc, text, report)
     return mine
@@ -227,13 +232,16 @@ def main():
 
     for path in sorted(in_scope - covered - open_files):
         report.findings.append(
-            f"UNHOMED    {path}  (in the inventory, under no doc's sources or open area)")
+            f"UNHOMED    {path}  (in the inventory, under no doc's sources or open area)"
+        )
 
     for line in report.findings + report.pending:
         print(line)
     in_open = len((in_scope - covered) & open_files)
-    print(f"coverage: {len(in_scope & covered)}/{len(in_scope)} inventory files under "
-          f"a doc's sources; {in_open} more in open areas; {len(docs)} docs")
+    print(
+        f"coverage: {len(in_scope & covered)}/{len(in_scope)} inventory files under "
+        f"a doc's sources; {in_open} more in open areas; {len(docs)} docs"
+    )
     sys.exit(1 if report.findings else 0)
 
 
