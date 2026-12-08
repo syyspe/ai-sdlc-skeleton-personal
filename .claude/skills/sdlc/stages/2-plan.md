@@ -6,6 +6,15 @@ be asked and don't assume the user started the session in plan mode.
 Then read `brief/<slug>.md` and iterate until the plan could be implemented
 from the file alone, without the conversation that produced it.
 
+Use the docs to find where the change lands, before drafting the Affected
+files. Read `docs/architecture.md` and `docs/content-plan.md` to see which
+subsystems the brief touches, then those subsystems' pages, and the module
+pages under them where they exist. Their `sources` lines name the files each
+one describes, and they record the rules and patterns already in place, so
+start from them rather than searching the code cold. Then read the code
+they point at: the docs are a map, and the code decides. A project with no
+`docs/content-plan.md` yet skips this.
+
 Before settling the Affected files, check them against the other streams in
 flight. Worktrees share one repo, so their branches are visible from here:
 
@@ -35,11 +44,10 @@ Record the choice under the plan's Parallel streams section. A stream with a
 brief but no plan yet can't be checked this way. If the brief's Related
 streams names one, ask the user what it's going to touch.
 
-Read `docs/content-plan.md` and the docs whose `sources` cover the Affected
-files — they're the map of what this change touches, written from the code.
-Fill the plan's Docs section from them: which docs this change should make
-untrue, and whether it adds an area that needs a page of its own. Stage 4's
-docs step works from that list.
+Once the Affected files are settled, fill the plan's Docs section from the
+docs you read: which ones this change will make untrue, and whether it adds
+an area that needs a page of its own. Stage 4's docs step works from that
+list.
 
 If the plan adds code that can fail at a boundary, follow the `error-handling`
 skill: list the failure cases under Tests. If `CLAUDE.md`'s `Errors:` line
