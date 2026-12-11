@@ -49,6 +49,14 @@ docs you read: which ones this change will make untrue, and whether it adds
 an area that needs a page of its own. Stage 4's docs step works from that
 list.
 
+Write the Work order as steps the build takes red, green, refactor. Each
+step that changes behaviour names its test: the one that fails until the
+step is done. A step that changes none says "none: no behaviour change". The
+build commits each named test failing before its code, and `verifier` checks
+that order (`3-build.md`), but only for the steps that name a test. A step
+with no test named escapes both. If you can't name a step's test, the step
+is too big or too vague: split it or make it concrete.
+
 If the plan adds code that can fail at a boundary, follow the `error-handling`
 skill: list the failure cases under Tests. If `CLAUDE.md`'s `Errors:` line
 says the contract isn't decided, decide it in this plan — and the `Logging:`
