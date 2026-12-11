@@ -42,7 +42,7 @@ branch_of() {
 
 # Same rules as session-start-check.sh, read off a ref instead of the working
 # tree — so a build in progress in another worktree shows as Stage 3 until its
-# code is committed.
+# code is committed, and while its tip is a step's Red: (failing test) commit.
 stage_of() {
   ref=$1 slug=$2
   plan="plans/$slug.plan.md"
@@ -54,7 +54,8 @@ stage_of() {
   fi
   plan_commit=$(git log --diff-filter=A --format=%H -1 "$ref" -- "$plan")
   if [ -n "$(git log --format=%H -1 "$plan_commit..$ref" -- . \
-    ':(exclude)brief' ':(exclude)plans')" ]; then
+    ':(exclude)brief' ':(exclude)plans')" ] \
+    && ! git log -1 --format=%s "$ref" | grep -q '^Red:'; then
     echo "Stage 4 (Ship)"
   else
     echo "Stage 3 (Build)"

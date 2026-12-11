@@ -66,9 +66,14 @@ check 'Stage 2 (Plan) — plan written, not committed.'
 commit plan
 check 'Stage 3 (Build) — plan committed, no code yet.'
 
-echo code >"$repo/code.txt"
+echo test >"$repo/code.test.txt"
 check 'Stage 3 (Build) — plan committed, work in progress.'
 
+# A step's failing test is committed but its code isn't: still building.
+commit 'Red: demo step 1'
+check "Stage 3 (Build) — a step's failing test is committed, its code isn't."
+
+echo code >"$repo/code.txt"
 commit code
 check 'Stage 4 (Ship)'
 
@@ -92,6 +97,8 @@ git -C "$repo" checkout -q -b 002-active
 check 'Stage 2 (Plan) — brief committed, no plan yet.'
 echo plan >"$repo/plans/002-active.plan.md"
 commit plan
+echo test >"$repo/active.test.txt"
+commit 'Red: active step 1'  # a test past the plan, its code not yet
 git -C "$repo" checkout -q master
 
 check 'Not started:
