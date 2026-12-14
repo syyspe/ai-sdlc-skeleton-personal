@@ -3,6 +3,8 @@
 gate_retries is how often an agent may try again after the same gate failed.
 setup is a command that makes a fresh worktree able to run the tests, such as
 "npm ci"; it runs at the start of every run, and may be empty.
+test_files are patterns for the project's test files, where * also matches "/".
+Code in them can't be told from tests, so tests need files of their own.
 A stage may also name a "model" and an "effort"; without them the session
 uses the user's own defaults.
 """
@@ -27,17 +29,25 @@ def load(path):
         raise ConfigError(f"{path}: {err.strerror}") from err
     except ValueError as err:
         raise ConfigError(f"{path}: not valid JSON: {err}") from err
-    check_keys(config, "config", ("setup", "gate_retries", "run", "stages"))
+    check_keys(config, "config", ("setup", "gate_retries", "test_files", "run", "stages"))
     if not isinstance(config["setup"], str):
         raise ConfigError("setup: must be a string")
     retries = config["gate_retries"]
     if isinstance(retries, bool) or not isinstance(retries, int) or retries < 0:
         raise ConfigError("gate_retries: must be a whole number, 0 or more")
+    check_patterns(config["test_files"])
     check_limits(config["run"], "run")
     check_keys(config["stages"], "stages", STAGES)
     for stage, settings in config["stages"].items():
         check_stage(settings, f"stages.{stage}")
     return config
+
+
+def check_patterns(patterns):
+    if not isinstance(patterns, list) or not patterns:
+        raise ConfigError("test_files: must be a list with at least one pattern")
+    if not all(isinstance(pattern, str) and pattern for pattern in patterns):
+        raise ConfigError("test_files: every pattern must be a non-empty string")
 
 
 def check_keys(table, name, required, optional=()):

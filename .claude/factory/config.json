@@ -1,6 +1,11 @@
 {
   "setup": "",
   "gate_retries": 2,
+  "test_files": [
+    "test/*", "tests/*", "*/test/*", "*/tests/*", "__tests__/*", "*/__tests__/*",
+    "spec/*", "*/spec/*", "conftest.py", "test_*", "*/test_*",
+    "*_test.*", "*_spec.*", "*.test.*", "*.spec.*", "*Test.*", "*Tests.*"
+  ],
   "run": {"turns": 500, "usd": 40, "tokens": 5000000, "minutes": 240},
   "stages": {
     "plan": {"turns": 60, "usd": 6, "tokens": 800000, "minutes": 30},

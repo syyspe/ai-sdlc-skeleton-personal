@@ -14,7 +14,8 @@ FAKE_LOGGED_OUT  set: `claude auth status` fails.
 
 A file <call>.do in FAKE_DIR is run as a shell script before that call's
 replay, in the session's directory: it is what the agent does. A file
-<call>.report is the structured output the call returns.
+<call>.report is the structured output the call returns. A file <call>.skills
+names the skills it loads, separated by spaces.
 
 Transcripts go to CLAUDE_CONFIG_DIR, where the real CLI keeps them. A
 recording that ended in an interrupt waits for one before its result, and
@@ -70,6 +71,13 @@ def write_transcripts(name, args):
                 file.write(source.read_text())
 
 
+def load_skills(names):
+    for name in names:
+        result = {"success": True, "commandName": name}
+        event = {"type": "user", "parent_tool_use_id": None, "tool_use_result": result}
+        print(json.dumps(event), flush=True)
+
+
 def replay(name, report):
     for line in (RECORDINGS / f"{name}.jsonl").read_text().splitlines():
         event = json.loads(line)
@@ -101,6 +109,9 @@ def main():
     write_transcripts(name, sys.argv)
     if (calls / f"{call}.do").exists():
         subprocess.run(["bash", calls / f"{call}.do"], check=True, stdout=sys.stderr)
+    skills = calls / f"{call}.skills"
+    if skills.exists():
+        load_skills(skills.read_text().split())
     replay(name, calls / f"{call}.report")
 
 

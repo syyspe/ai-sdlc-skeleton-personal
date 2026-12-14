@@ -10,11 +10,13 @@ def report(**properties):
     }
 
 
+DONE_OR_BLOCKED = report(
+    status={"enum": ["done", "blocked"]},
+    reason={"type": "string", "description": "Why it is blocked; empty when done"},
+)
 SCHEMAS = {
-    "factory-plan": report(
-        status={"enum": ["done", "blocked"]},
-        reason={"type": "string", "description": "Why it is blocked; empty when done"},
-    ),
+    "factory-plan": DONE_OR_BLOCKED,
+    "factory-build": DONE_OR_BLOCKED,
     "factory-plan-check": report(
         verdict={"enum": ["PASS", "FAIL"]},
         findings={"type": "array", "items": {"type": "string"}},

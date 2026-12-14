@@ -1,9 +1,15 @@
 """What has to hold before an agent is started. No agent can fix any of it."""
 
-import re
-
-from documents import placeholders
+from build_gates import (
+    edited_tests_gate,
+    green_tests,
+    project_commands,
+    red_gate,
+    tidy_gate,
+)
+from documents import placeholders, work_steps
 from gates import Result, command_gate
+from progress import next_task
 from repo import DEFAULT, open_worktree, stream_ref
 from shell import Stopped
 
@@ -23,15 +29,31 @@ def preflight(job):
     require(Result("the brief is ready", brief_problem(job)))
     worktree = open_worktree(job.repo, job.slug)
     require(Result("the worktree is clean", dirt_problem(worktree)))
-    require(Result("the stream isn't past planning", stage_problem(job, worktree)))
+    job.test, job.lint = project_commands(worktree, "HEAD")
+    if not job.test:
+        raise Stopped("CLAUDE.md has no test command: fill in its `- Test:` line")
     if job.config["setup"]:
         require(command_gate("setup works", job.config["setup"], worktree.path))
-    require(command_gate("the tests pass", test_command(worktree), worktree.path))
-    leftovers = worktree.dirt()
-    require(Result("setup and tests leave the tree clean", leftovers and (
-        f"the setup or test command left files behind; ignore them in .gitignore:\n{leftovers}"
-    )))  # fmt: skip
     job.worktree = worktree
+    for gate in starting_point(job):
+        require(gate())
+
+
+def starting_point(job):
+    """What the project's own commands have to say before an agent adds to it."""
+    tree = job.worktree
+    if tree.read("HEAD", job.plan) is None:
+        return green_tests(job, [])
+    commits = tree.build_commits(job.plan)
+    job.building = bool(commits)
+    task = next_task(commits, work_steps(tree.read("HEAD", job.plan)))
+    if job.building and task and task.kind == "green":
+        return [
+            lambda: edited_tests_gate(job, commits),
+            lambda: red_gate(job),
+            lambda: tidy_gate(job),
+        ]
+    return green_tests(job, commits)
 
 
 def remote_problem(repo):
@@ -60,21 +82,3 @@ def brief_problem(job):
 def dirt_problem(worktree):
     dirt = worktree.dirt()
     return dirt and f"commit or discard these in {worktree.path}:\n{dirt}"
-
-
-def stage_problem(job, worktree):
-    if worktree.read("HEAD", job.plan) is None or not worktree.code_since(job.plan):
-        return ""
-    return (
-        "code has landed since the plan, and the factory can't build yet: "
-        f"continue by hand in {worktree.path}"
-    )
-
-
-def test_command(worktree):
-    """CLAUDE.md's Test line may say more after the command."""
-    instructions = worktree.read("HEAD", "CLAUDE.md") or ""
-    found = re.search(r"^- Test: `([^`]+)`", instructions, flags=re.MULTILINE)
-    if not found or found[1].startswith("<"):
-        raise Stopped("CLAUDE.md has no test command: fill in its `- Test:` line")
-    return found[1]

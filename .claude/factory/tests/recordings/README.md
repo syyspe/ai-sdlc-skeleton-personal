@@ -8,6 +8,10 @@ Every field the factory doesn't read was dropped, text and tool input
 replaced by `...`, and ids renumbered. Keep it that way when adding one: the
 originals hold local paths, account details and the user's plugin list.
 
+The `init` events list only the skills the factory asks for, and no recorded
+session loaded one: `tests/bin/claude` adds that event, copied from a real
+stream.
+
 | Recording | What it is |
 |---|---|
 | `start` | Two turns on Haiku, with a three-turn Sonnet subagent between them |

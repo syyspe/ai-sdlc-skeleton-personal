@@ -1,7 +1,7 @@
 """The gates on a committed plan that need no judgement."""
 
 from documents import affected_paths, placeholders, sections, shared_paths, work_steps
-from gates import Result
+from gates import Result, branch_problem
 from repo import DEFAULT
 
 SECTIONS = ("Affected files", "Work order", "Assumptions", "Tests", "Docs")
@@ -9,13 +9,9 @@ SECTIONS = ("Affected files", "Work order", "Assumptions", "Tests", "Docs")
 
 def stray_work(job):
     """What the agent committed that isn't the plan, or did to the branch."""
-    tree = job.worktree
-    branch = tree.git("rev-parse", "--abbrev-ref", "HEAD")
-    if branch != job.slug:
-        return f"the worktree is on {branch}: work on {job.slug}"
-    if not tree.ok("merge-base", "--is-ancestor", job.start, "HEAD"):
-        return f"commit {job.start[:10]} is gone from the branch: add commits, don't rewrite any"
-    others = [path for path in tree.changed_since(job.start) if path != job.plan]
+    if problem := branch_problem(job):
+        return problem
+    others = [path for path in job.worktree.changed_since(job.start) if path != job.plan]
     if others:
         return f"only {job.plan} may change. Undo your changes to:\n" + "\n".join(others)
     return ""
@@ -60,6 +56,8 @@ def untested(plan):
     steps = work_steps(plan)
     if not steps:
         return "the Work order has no numbered steps (`1. ...`)"
+    if [step.partition(".")[0] for step in steps] != [str(n + 1) for n in range(len(steps))]:
+        return "number the steps of the Work order 1, 2, 3 and so on"
     bad = [step.splitlines()[0] for step in steps if not step.partition("test:")[2].strip(" *`\n")]
     if bad:
         return "these steps don't say `test:` and what it is:\n" + "\n".join(bad)

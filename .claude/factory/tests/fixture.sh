@@ -83,7 +83,12 @@ fixture() {
   cp "$SOURCE/plans/TEMPLATE.plan.md" plans/
   brief 001-export >brief/001-export.md
   echo '- Test: `sh check.sh` — the gate before a PR' >CLAUDE.md
-  echo 'echo checked' >check.sh
+  cat >check.sh <<'EOF'
+for t in tests/*.sh; do
+  [ ! -e "$t" ] || sh "$t" || exit 1
+done
+echo checked
+EOF
   echo '.factory/' >.gitignore
   git init -q . && commit init
   git init -q --bare ../origin.git
@@ -98,6 +103,7 @@ agent() {
 }
 
 DONE='{"status": "done", "reason": ""}'
+BLOCKED='{"status": "blocked", "reason": "stop here"}'
 PASS='{"verdict": "PASS", "findings": []}'
 
 # writes <call> [script]: the agent commits a good plan, then runs the script.
@@ -108,13 +114,27 @@ git add -A; git commit -qm plan
 ${2:-}"
 }
 
+# The commits of a good build of that plan, as shell scripts.
+RED="mkdir -p tests src; echo '[ \"\$(sh src/export.sh)\" = a,b ]' >tests/export.sh
+echo : >src/export.sh; git add -A; git commit -qm 'Red: export prints' -m 'Step: 1'"
+GREEN="echo 'echo a,b' >src/export.sh; git commit -qam 'Print it' -m 'Step: 1'"
+PLAIN="echo '# tidy' >>src/export.sh; git commit -qam 'Tidy up' -m 'Step: 2'"
+
+# builds <call>: from that call on, the agent builds the plan without fault.
+builds() {
+  echo simple-code >"$fake/$1.skills"
+  agent "$1" "$DONE" "$RED"
+  agent $(($1 + 1)) "$DONE" "$GREEN"
+  agent $(($1 + 2)) "$DONE" "$PLAIN"
+}
+
 # change_plan <call> <sed script>: the agent commits an edit to its plan.
 change_plan() { agent "$1" "$DONE" "sed -i '$2' plans/001-export.plan.md; git commit -qam fix"; }
 
 # factory [slug]: runs it. Sets out and code.
 factory() {
   out=$(FAKE_DIR="$fake" CLAUDE_CONFIG_DIR="$dir/claude" \
-    FAKE_REPLAY="${FAKE_REPLAY:-start start start start start start start start}" \
+    FAKE_REPLAY="${FAKE_REPLAY:-$(printf 'start %.0s' {1..12})}" \
     python3 .claude/factory/run.py "${1:-001-export}" 2>&1)
   code=$?
 }
