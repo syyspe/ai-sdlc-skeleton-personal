@@ -124,6 +124,10 @@ json.dump(c, open(sys.argv[2], "w"))' "$FACTORY/config.json" "$tmp/bad.json" "$2
 expect "the shipped config" "$(check_config "$FACTORY/config.json")" "valid"
 bad_config "valid" 'c["stages"]["build"].update(model="sonnet", effort="high")'
 bad_config "config: 'run' is missing" 'del c["run"]'
+bad_config "config: 'setup' is missing" 'del c["setup"]'
+bad_config "setup: must be a string" 'c["setup"] = ["npm", "ci"]'
+bad_config "valid" 'c["gate_retries"] = 0'
+bad_config "gate_retries: must be a whole number, 0 or more" 'c["gate_retries"] = -1'
 bad_config "stages: 'build' is missing" 'del c["stages"]["build"]'
 bad_config "stages: unknown key 'biuld'" 'c["stages"]["biuld"] = {}'
 bad_config "run: 'usd' is missing" 'del c["run"]["usd"]'

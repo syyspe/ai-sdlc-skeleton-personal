@@ -1,6 +1,7 @@
 """Runs one agent as a `claude -p` session, within limits, and logs it.
 
-    run = Run(config, run_dir, worktree)
+    run = Run(config, run_dir)
+    run.work_in(worktree)
     build = Session(run, "build", "factory-build")
     outcome = build.send("Write the failing test for step 1.", step="1")
     outcome = build.send("Gate passed. Go to green.", step="1")
@@ -11,6 +12,7 @@ Limits cover every session of a stage together, and the whole run.
 """
 
 import json
+import os
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -19,8 +21,10 @@ from pathlib import Path
 import usage
 from call import Call
 from config import LIMITS
+from reports import SCHEMAS
 
-# Only the runner pushes and opens PRs.
+# Only the runner pushes and opens PRs. The rules miss `git -C . push` and the
+# like, which no_push() catches.
 DENIED_TOOLS = ("Bash(git push *)", "Bash(gh *)")
 CLI_CAPS = {"error_max_turns": "turns", "error_max_budget_usd": "usd"}
 
@@ -57,10 +61,9 @@ class Meter:
 class Run:
     """What the sessions of one factory run share."""
 
-    def __init__(self, config, run_dir, worktree):
+    def __init__(self, config, run_dir):
         self.stages = config["stages"]
         self.dir = Path(run_dir)
-        self.worktree = worktree
         self.sessions = 0
         self.meter = Meter("run", config["run"])
         self.stage_meters = {
@@ -69,12 +72,29 @@ class Run:
         }
         self.dir.mkdir(parents=True, exist_ok=True)
 
+    def work_in(self, worktree):
+        """Where the sessions run, a Repo. FACTORY_RUN keeps the SessionStart
+        hook from giving them its instructions for interactive sessions."""
+        env = {**os.environ, "FACTORY_RUN": "1", **no_push(worktree)}
+        self.place = {"cwd": worktree.path, "env": env}
+
+
+def no_push(worktree):
+    """Git settings that send a push to origin's address nowhere, however the
+    command is written. Other addresses still work: the project's own tests
+    may push to a scratch repo. Git skips this if the remote has a pushurl."""
+    number = int(os.environ.get("GIT_CONFIG_COUNT", 0))
+    return {
+        "GIT_CONFIG_COUNT": str(number + 1),
+        f"GIT_CONFIG_KEY_{number}": "url.agents-do-not-push://.pushInsteadOf",
+        f"GIT_CONFIG_VALUE_{number}": worktree.git("remote", "get-url", "origin"),
+    }
+
 
 class Session:
     def __init__(self, run, stage, agent):
-        run.sessions += 1
         self.run = run
-        self.name = f"{run.sessions:02d}-{stage}"
+        self.stage = stage
         self.agent = agent
         self.settings = run.stages[stage]
         self.meters = (run.stage_meters[stage], run.meter)
@@ -86,10 +106,13 @@ class Session:
         for kind in LIMITS:
             if self.tightest(kind).left(kind) <= 0:
                 return Outcome(kind, self.tightest(kind).reached(kind))
+        if not self.calls:
+            self.run.sessions += 1
+            self.name = f"{self.run.sessions:02d}-{self.stage}"
         self.log_prompt(prompt)
         call = Call(
             self.command(),
-            self.run.worktree,
+            self.run.place,
             {kind: self.tightest(kind).left(kind) for kind in ("tokens", "minutes")},
         )
         self.calls += 1
@@ -118,6 +141,8 @@ class Session:
         for option in ("model", "effort"):
             if option in self.settings:
                 command += [f"--{option}", self.settings[option]]
+        if self.agent in SCHEMAS:
+            command += ["--json-schema", json.dumps(SCHEMAS[self.agent])]
         return [*command, "--disallowedTools", *DENIED_TOOLS]
 
     def outcome(self, call):

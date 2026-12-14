@@ -1,0 +1,75 @@
+"""Gates: what the runner checks between two turns of an agent."""
+
+import json
+from collections import Counter
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+
+from shell import Stopped, run_command
+
+
+@dataclass
+class Result:
+    """What a gate found.
+
+    problem: what is wrong, worded for the agent that has to fix it. Empty
+    when the gate passed.
+    final: an agent can't fix this, so the run stops at once.
+    """
+
+    gate: str
+    problem: str = ""
+    final: bool = False
+    command: str = None
+    exit_code: int = None
+    output: str = ""
+
+
+def command_gate(gate, command, cwd):
+    """Passes when the command exits 0."""
+    exit_code, output = run_command(command, cwd)
+    problem = f"`{command}` exited {exit_code}:\n{output}" if exit_code else ""
+    return Result(gate, problem, command=command, exit_code=exit_code, output=output)
+
+
+class GateLog:
+    """gates.jsonl, and a line on the terminal per gate."""
+
+    def __init__(self, path):
+        self.path = path
+
+    def add(self, stage, result):
+        now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        line = {"at": now, "stage": stage, "passed": not result.problem, **asdict(result)}
+        with open(self.path, "a", encoding="utf-8") as log:
+            log.write(json.dumps(line) + "\n")
+        print(f"{stage}: {'FAILED' if result.problem else 'ok'}: {result.gate}", flush=True)
+
+    def require(self, stage, result):
+        """For a gate no agent can fix."""
+        self.add(stage, result)
+        if result.problem:
+            raise Stopped(result.problem)
+
+    def first_failure(self, stage, gates):
+        for gate in gates:
+            result = gate()
+            self.add(stage, result)
+            if result.problem:
+                return result
+        return None
+
+    def retry(self, gates, fix, retries):
+        """Runs the gates in order, and all of them again after each fix.
+        `gates` is a stage name and its gates."""
+        failures = Counter()
+        while failed := self.first_failure(*gates):
+            failures[failed.gate] += 1
+            if failed.final:
+                raise Stopped(failed.problem)
+            if failures[failed.gate] > retries:
+                raise Stopped(
+                    f"gate '{failed.gate}' failed {failures[failed.gate]} times. "
+                    f"The last time:\n{failed.problem}"
+                )
+            fix(failed)

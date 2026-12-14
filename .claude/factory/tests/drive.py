@@ -31,7 +31,8 @@ config = {
     "run": {**GENEROUS, **limits.get("run", {})},
     "stages": {stage: {**GENEROUS, **limits.get(stage, {})} for stage in STAGES},
 }
-run = Run(config, run_dir, ".")
+run = Run(config, run_dir)
+run.place = {"cwd": ".", "env": os.environ}
 if os.environ.get("DRIVE_CTRL_C"):
     Timer(0.5, os.kill, (os.getpid(), signal.SIGINT)).start()
 

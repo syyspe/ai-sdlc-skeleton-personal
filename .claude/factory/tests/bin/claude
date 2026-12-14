@@ -10,6 +10,11 @@ FAKE_REJECT  set: reports the usage window as reached. No real one was
 FAKE_DEAF    set: ignores SIGINT.
 FAKE_DIRTY_EXIT  set: exits 130 after its result, as if interrupted on the
              way out.
+FAKE_LOGGED_OUT  set: `claude auth status` fails.
+
+A file <call>.do in FAKE_DIR is run as a shell script before that call's
+replay, in the session's directory: it is what the agent does. A file
+<call>.report is the structured output the call returns.
 
 Transcripts go to CLAUDE_CONFIG_DIR, where the real CLI keeps them. A
 recording that ended in an interrupt waits for one before its result, and
@@ -19,6 +24,7 @@ gives up after 5 seconds, leaving a file gave-up in FAKE_DIR.
 import json
 import os
 import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -64,7 +70,7 @@ def write_transcripts(name, args):
                 file.write(source.read_text())
 
 
-def replay(name):
+def replay(name, report):
     for line in (RECORDINGS / f"{name}.jsonl").read_text().splitlines():
         event = json.loads(line)
         if event["type"] == "stream_event" and os.environ.get("FAKE_REJECT"):
@@ -72,6 +78,8 @@ def replay(name):
         if event["type"] == "result":
             if event["terminal_reason"] == "aborted_streaming":
                 wait_for_interrupt()
+            if report.exists():
+                event["structured_output"] = json.loads(report.read_text())
             print(json.dumps(event), flush=True)
             if os.environ.get("FAKE_DIRTY_EXIT"):
                 sys.exit(130)
@@ -80,6 +88,8 @@ def replay(name):
 
 
 def main():
+    if sys.argv[1:] == ["auth", "status"]:
+        sys.exit(1 if os.environ.get("FAKE_LOGGED_OUT") else 0)
     signal.signal(signal.SIGINT, on_interrupt)
     calls = Path(os.environ["FAKE_DIR"])
     call = len(list(calls.glob("*.args"))) + 1
@@ -89,7 +99,9 @@ def main():
     if name == "crash":
         sys.exit("fake claude: crashed")
     write_transcripts(name, sys.argv)
-    replay(name)
+    if (calls / f"{call}.do").exists():
+        subprocess.run(["bash", calls / f"{call}.do"], check=True, stdout=sys.stderr)
+    replay(name, calls / f"{call}.report")
 
 
 main()
