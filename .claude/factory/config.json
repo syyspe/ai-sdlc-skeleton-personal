@@ -1,0 +1,11 @@
+{
+  "run": {"turns": 500, "usd": 40, "tokens": 5000000, "minutes": 240},
+  "stages": {
+    "plan": {"turns": 60, "usd": 6, "tokens": 800000, "minutes": 30},
+    "plan-check": {"turns": 30, "usd": 3, "tokens": 400000, "minutes": 15},
+    "build": {"turns": 250, "usd": 20, "tokens": 2500000, "minutes": 120},
+    "verify": {"turns": 60, "usd": 6, "tokens": 800000, "minutes": 30},
+    "review": {"turns": 60, "usd": 6, "tokens": 800000, "minutes": 30},
+    "docs": {"turns": 60, "usd": 4, "tokens": 600000, "minutes": 20}
+  }
+}

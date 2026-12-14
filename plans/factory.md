@@ -5,7 +5,7 @@ loop. This file is the shared plan for building that, split into streams of
 about one session each. It is work on the skeleton itself, so there is no
 brief and no slug number: each stream is a branch and a PR.
 
-**Next: stream 1.** A stream's PR ticks its own box under "Streams" and
+**Next: stream 2.** A stream's PR ticks its own box under "Streams" and
 corrects anything here it proved wrong. Stream 6 deletes this file, so repos
 made from the template don't inherit it.
 
@@ -99,8 +99,11 @@ Set in `.claude/factory/config.json`, per stage and for the whole run:
 | Wall-clock minutes | The runner interrupts the session |
 | Gate retries, rework rounds | The runner |
 
-- Turn and money caps are checked between turns, so a session can overshoot
-  by one turn.
+- Turn, money and token caps are checked between turns, so a session can
+  overshoot by one turn. A subagent's output is undercounted until the call
+  ends (fact 1), so the token cap can trip a little later than that.
+- A stage's limits cover all its sessions together, so a second verify gets
+  what the first one left. Minutes count time inside sessions only, not gates.
 - The token limit counts input, cache writes and output. Cache reads are
   logged but not counted: they are most of the volume and little of the cost.
 - On a subscription the USD figure is list price, not money charged. It still
@@ -135,7 +138,9 @@ tokens it took, not what it said.
   not from the worktree the agents can edit.
 - Agents run with `--permission-mode auto --permission-prompts none`: routine
   work goes through, risky actions are refused instead of asked about.
-  `git push` and `gh` are denied to agents outright; only the runner uses them.
+  `git push` and `gh` are denied to agents; only the runner uses them. The
+  rule is a guardrail, not a wall: it matches how a command starts, so
+  `git -C . push` and `sh -c "git push"` get past it (fact 13).
 - `--strict-mcp-config`, so the user's personal connectors aren't in reach.
 - A worktree is not a sandbox. Agents run the project's code with the user's
   account and network. Running in a container is the stronger option, listed
@@ -164,16 +169,30 @@ these; the first four are traps.
    is `error_max_turns`; for money it is `error_max_budget_usd`.
 6. SIGINT ends a session with a proper result event, cost included.
 7. `AskUserQuestion` doesn't exist in `-p` mode, so agents can't ask.
-8. No price table is needed for cost per turn. Weighting input 1, 5-minute
-   cache write 1.25, 1-hour cache write 2, cache read 0.1 and output 5
-   reproduced the billed cost exactly in two runs. Scale the weights to the
-   session's `costUSD`. Checked for Haiku only.
+8. No price table is needed for cost per turn, only ratios, scaled to the
+   session's `costUSD`: input 1, 5-minute cache write 1.25, 1-hour cache write
+   2, output 5. Cache read differs per model: 0.1, but 0.05 on Opus 5.5 and
+   Sonnet 5.5, and 0.025 on Fable 5.1 and 5.2. Checked to the last digit for
+   Haiku 5.5 and Sonnet 5.5; the Opus and Fable ratios are from the price list.
+   Haiku 5.5 costs more per token above a 100K prompt, which the ratios don't
+   model: its turns then share the cost unevenly, but the total holds.
 9. `CLAUDE.md` loads with `--agent`, but never from a session scratchpad
    folder. Run live tests elsewhere.
 
-Not checked yet: whether `--max-budget-usd` counts from zero after a resume;
-whether `CLAUDE.md` and hooks load in a worktree the user has never opened;
-whether the denied tools hold inside subagents.
+10. `--max-budget-usd` and `--max-turns` count from zero on every call, a
+    resume included. Each call has to be given what is left.
+11. `model_usage_since_last_result` in the result event is the usage of that
+    call alone, resumes and subagents included, so nothing has to be
+    subtracted (fact 2).
+12. `CLAUDE.md` and project hooks load in a worktree the user has never opened.
+13. Denied tools are denied inside subagents too. But `Bash(git status *)`
+    blocked `git status` and `git status --short`, and not `git -C . status`,
+    `git --no-pager status` or `sh -c "git status"`.
+14. A message cut off by an interrupt is billed, but the transcript lacks it or
+    has a partial count. `turns.jsonl` gets a line without a message id for
+    the difference, so the costs add up.
+15. `num_turns` in the result event isn't the number of model turns (7 for 5).
+    The runner counts messages.
 
 ## Streams
 
@@ -182,7 +201,7 @@ in the style of the existing `*.test.sh` files. They run against a fake
 `claude` that replays recorded streams, so they cost nothing and need no
 network.
 
-- [ ] **1. `factory-session`: run one agent, with limits and logs.**
+- [x] **1. `factory-session`: run one agent, with limits and logs.**
   A module that starts one `claude -p` session, resumes it, writes the raw
   stream, prompt and `turns.jsonl`, enforces all limits, and returns how it
   ended. Config file and its validation. The fake `claude`. Settle the three
@@ -193,7 +212,10 @@ network.
 
 - [ ] **2. `factory-plan-stage`: from brief to a checked plan.**
   `run.py` with preflight, worktree, run lock, `gates.jsonl`, retry loop,
-  stop and continue. The `factory-plan` and `factory-plan-check` agents and
+  stop and continue. It adds `gate_retries` to `config.json` (stream 4 adds
+  `rework_rounds`). Decide whether to close the push gap in fact 13, for
+  example with a `pushurl` that goes nowhere, set through the sessions'
+  environment. The `factory-plan` and `factory-plan-check` agents and
   their gates. The SessionStart hook must recognise a factory run: today it
   would tell the agent to call `EnterPlanMode`, or to bootstrap. An
   Assumptions section in the plan template.
