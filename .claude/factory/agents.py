@@ -12,7 +12,7 @@ def work(author, prompt, step=None):
 
 def ask(session, prompt, step=None):
     """The agent's report."""
-    at = f", step {step}" if step else ""
+    at = f" ({step})" if step else ""
     print(f"{session.stage}: {session.agent} is working{at}", flush=True)
     outcome = session.send(prompt, step)
     if outcome.end != "done":

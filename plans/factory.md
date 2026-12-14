@@ -5,7 +5,7 @@ loop. This file is the shared plan for building that, split into streams of
 about one session each. It is work on the skeleton itself, so there is no
 brief and no slug number: each stream is a branch and a PR.
 
-**Next: stream 4.** A stream's PR ticks its own box under "Streams" and
+**Next: stream 5.** A stream's PR ticks its own box under "Streams" and
 corrects anything here it proved wrong. Stream 6 deletes this file, so repos
 made from the template don't inherit it.
 
@@ -40,6 +40,7 @@ The state stays where it is today, in the commits on the branch. Running the
 same command again continues from the last commit that passed its gates. The
 run directory is a log, never state. One consequence: a passed plan check
 isn't recorded anywhere, so it runs again until code has landed on the plan.
+Verify and review run again on every run for the same reason.
 
 ### Gates inside a stage: stop, check, resume
 
@@ -63,8 +64,9 @@ Existing hooks keep running as guardrails.
 | Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
 | Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass**; lint passes; test files unchanged since `Red:`, or the commit message says why in a `Test-change:` line |
 | Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and `CLAUDE.md`'s Test and Lint commands are unchanged |
-| Verify | `verifier` (exists) | Test command passes; verdict PASS |
-| Review | `factory-review` | No Important findings left. Runs `/security-review` too when configured paths are touched |
+| Verify | `verifier` (fresh; also the interactive one) | Verdict PASS or PASS WITH CONCERNS, whose concerns are logged for the PR; it changed nothing. The runner's own test run on that commit is the build's last gate, or preflight's |
+| Review | `factory-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
+| Rework | the build session | A new commit, not a `Red:` one, with the `Step:` line of a built step; the plan's or the code's; the green gates |
 | Docs | `factory-docs` | `doc-check.py` clean; only `docs/` changed |
 | Ship | none | Rebased on the default branch, tests pass again; the runner pushes and opens the PR |
 
@@ -82,7 +84,9 @@ gates run again. The plan check counts as the plan's last gate: its findings go
 to the plan session, and a fresh session checks again. An overlap stops the run
 at once, because which stream goes first is the user's call. A verify or review failure goes
 back to the build session instead, and verify and review then run again from
-fresh sessions, up to `rework_rounds` times.
+fresh sessions, up to `rework_rounds` times in all. A failed verify skips the
+review of that round. A build agent that can show a finding to be wrong
+reports `blocked`, and the user decides.
 
 **Continuing a build** reads the position off the commits. Each names its
 Work order step in a `Step: <n>` line, also in an interactive build
@@ -98,6 +102,11 @@ contract; `frontend-design` when it has a
 UI line. One that the session doesn't list, such as a plugin that isn't
 installed, isn't asked for. This proves a skill was loaded, not that it was followed. Review
 checks that.
+
+**A review is one sample.** In the live trial a reviewer found a crash on an
+over-long file name as the rounds ran out, and the next two runs passed the
+branch with the crash still in it. So a stop at `rework_rounds` says to settle
+the findings before running again, and a pass doesn't replace reading the PR.
 
 **What gates can't tell:** whether a red test failed on its assertion rather
 than on an import error, in any language. `verifier` already judges that from
@@ -228,7 +237,9 @@ these; the first four are traps.
 18. A loaded skill shows as a `user` event with `tool_use_result`
     `{"success": true, "commandName": <name>}`; a failed call has a string
     there. The `init` event lists the session's skills, a plugin's as
-    `plugin:skill`.
+    `plugin:skill`. It doesn't list every built-in one: `security-review` is
+    missing there and loads all the same. So the review's skills are required
+    outright, not only when listed.
 
 ## Streams
 
@@ -264,7 +275,7 @@ network.
   without a red test, a red test that passes, and an edited test are each
   caught.
 
-- [ ] **4. `factory-verify-stage`: verify, review, rework.**
+- [x] **4. `factory-verify-stage`: verify, review, rework.**
   `verifier` with a structured verdict (and still usable interactively), the
   `factory-review` agent, the security review rule, and the loop back to
   build. A rework commit needs a `Step:` line like any other, or the next run
@@ -276,12 +287,13 @@ network.
 - [ ] **5. `factory-ship-stage`: docs, PR, report.**
   The `factory-docs` agent, rebase and re-test, push, PR body (assumptions,
   unplanned changes, gate results, cost table), `run.md`. A rebase conflict
-  stops the run.
+  stops the run. The verifier's concerns and the review's nits are in the
+  `output` of their lines in `gates.jsonl`; the PR body needs them.
   *Done when:* a brief becomes an open PR on a test repo with no input.
 
 - [ ] **6. `factory-trial`: real use, then documentation.**
-  Two or three real briefs on a test repo. Set the default limits from what
-  they used. A README section, a `/factory` skill that checks a brief is
+  Two or three real briefs on a test repo. Set the default limits,
+  `rework_rounds` and `security_paths` from what they used. A README section, a `/factory` skill that checks a brief is
   ready and gives the command, a bootstrap step for the config. Delete this
   file.
   *Done when:* the defaults come from measured runs and a new user can start

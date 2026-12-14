@@ -14,13 +14,15 @@ from shell import Stopped
 class Task:
     """What the build agent does next, up to the next gates."""
 
-    step: int  # counted from 1
-    kind: str  # "red", "green" after it, or "plain" for a step without a test
-    text: str
+    step: int  # counted from 1, None for rework
+    # "red", "green" after it, "plain" for a step without a test, or "rework"
+    # on the finished build
+    kind: str
+    text: str  # the step's, or what has to be fixed
 
     @property
     def name(self):
-        return f"{self.step} {self.kind}"
+        return f"step {self.step} {self.kind}" if self.step else self.kind
 
 
 def next_task(commits, steps):
@@ -44,6 +46,12 @@ def next_task(commits, steps):
     return Task(done + 1, kind, text)
 
 
+def rework_misfits(commits, steps):
+    """The commits on a finished build that the next run couldn't read."""
+    problems = [(commit, misfit(commit, steps, (len(steps), False))) for commit in commits]
+    return [f"{commit.title} {problem}" for commit, problem in problems if problem]
+
+
 def misfit(commit, steps, position):
     """Why the commit can't come at this position, empty if it can."""
     done, red = position
@@ -51,8 +59,8 @@ def misfit(commit, steps, position):
         return "doesn't name its step: its message needs a line `Step: <number>`"
     if not 1 <= commit.step <= len(steps):
         return f"is for step {commit.step}, which the Work order doesn't have"
-    if not commit.is_red and commit.step <= done:
-        return ""  # more work on a finished step
+    if commit.step <= done:  # more work on a finished step
+        return "is a `Red:` commit for a step that is built" if commit.is_red else ""
     if commit.step != done + 1:
         return f"is for step {commit.step}, but step {done + 1} comes first"
     if commit.is_red and red:

@@ -18,10 +18,15 @@ PROMPTS = {
         "that passes it, refactor, and commit."
     ),
     "plain": "Do step {step}, which changes no behaviour, and commit it.",
+    "rework": (
+        "The finished build was judged by an agent that didn't write it. Fix what "
+        "it found, as your instructions say under Rework, and commit:"
+    ),
 }
 
 
 def build_stage(job):
+    """Returns the session, for what is found in the build later."""
     tree = job.worktree
     plan = tree.read("HEAD", job.plan)
     job.skills = wanted_skills(plan)
@@ -31,15 +36,15 @@ def build_stage(job):
     try:
         while task := next_task(tree.build_commits(job.plan), steps):
             build(job, task, builder)
-            job.start = tree.head()
     finally:
         clean_up(job)
+    return builder
 
 
 def build(job, task, builder):
     def fix(failed):
         work(builder, (
-            f"Step {task.name} failed the gate '{failed.gate}':\n\n{failed.problem}\n\n"
+            f"This failed the gate '{failed.gate}' ({task.name}):\n\n{failed.problem}\n\n"
             "Fix that and commit. You may amend or redo your commits after "
             f"{job.start[:10]}, but not that one or older ones."
         ), task.name)  # fmt: skip
@@ -50,6 +55,7 @@ def build(job, task, builder):
     work(builder, prompt, task.name)
     gates = build_gates(job, task, builder)
     job.gates.retry((f"build {task.name}", gates), fix, job.config["gate_retries"])
+    job.start = job.worktree.head()
 
 
 def introduction(job):

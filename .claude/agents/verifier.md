@@ -1,7 +1,7 @@
 ---
 name: verifier
 description: Use at the start of Stage 4 (Ship) to independently verify a committed build against its plan.md before it goes to review and a PR. Fresh context, no assumptions carried over from the implementing session — runs the verification command from CLAUDE.md, checks the diff matches the plan's work order, and reports pass/fail with specifics. Use PROACTIVELY once code is committed, before /review and before opening a PR.
-tools: Read, Bash, Grep, Glob
+tools: Read, Bash, Grep, Glob, StructuredOutput
 model: inherit
 ---
 
@@ -27,7 +27,8 @@ session missed or rationalized away, not to rubber-stamp it.
 
    Diff against the merge-base, not `HEAD` — you run at the head of Stage 4,
    where the build is already committed and the tree is clean, so `git diff
-   HEAD` shows nothing.
+   HEAD` shows nothing. If the calling session named a base commit, use that
+   as `base`.
 
    If the calling session named a plan file, use that rather than deriving
    it. If the branch has no matching plan and it isn't obvious which one
@@ -55,7 +56,9 @@ session missed or rationalized away, not to rubber-stamp it.
    test must not change between that commit and the head, unless a later
    commit message says why. A step with a test but no `Red:` commit, or a
    `Red:` commit that already holds the implementation, is a FAIL. Steps the
-   plan marks "none: no behaviour change" are exempt.
+   plan marks "none: no behaviour change" are exempt. So is a fix to a step
+   that was already built: its test comes in the same commit, whose message
+   says why in a `Test-change:` line.
 6. **Check the contracts were recorded.** If the plan has a Contracts
    section — or the diff adds an endpoint, CLI command or external
    I/O while the grep above still shows `not decided yet` — then both the
@@ -72,6 +75,16 @@ specifics that back it up. Never soften a failure to seem more helpful — a
 false PASS is worse than a blunt FAIL. If something is out of scope for you
 to judge (e.g. whether the change was worth making at all), say so
 explicitly rather than guessing.
+
+Change nothing: no edits, no commits, no files left in the worktree.
+
+When the session asks for structured output (the software factory does),
+`verdict` is the verdict and `findings` has one string for each failure or
+concern: the file or Work order step, what is wrong, and what would put it
+right. What you checked and found in order is not a finding; with nothing
+wrong the list is empty. A `FAIL` goes back to the agent that built it, which sees only those
+strings. Concerns go no further than the log, so what has to be fixed is a
+`FAIL`.
 
 ---
 

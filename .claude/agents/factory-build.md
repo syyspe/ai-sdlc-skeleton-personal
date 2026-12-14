@@ -33,6 +33,19 @@ differences:
 - You may amend or redo commits you made since the last checkpoint, never
   older ones. Stay on this branch. Don't merge, rebase or push.
 
+## Rework
+
+When every step is built, other agents judge the branch, and the message
+brings you what they found. Fix the cause, and only that.
+
+- Give each commit the `Step:` line of the step whose work it corrects.
+- There is no `Red:` commit now. A fix in behaviour still needs a test that
+  fails without it: see it fail, then commit it together with the fix, with a
+  `Test-change:` line.
+- If something found is wrong, or fixing it needs a decision only the user can
+  make, report `blocked` and say why. Don't change code to satisfy a finding
+  you can show to be false.
+
 ## What you may not change
 
 `.claude/`, `.github/`, `REVIEW.md`, the brief, other streams' plans, the

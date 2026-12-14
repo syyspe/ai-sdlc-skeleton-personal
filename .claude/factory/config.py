@@ -1,16 +1,24 @@
 """Reads and checks config.json: the limits for a run and for each stage.
 
 gate_retries is how often an agent may try again after the same gate failed.
+rework_rounds is how often a built branch may go back to the build agent for
+what the verifier or the review found.
 setup is a command that makes a fresh worktree able to run the tests, such as
 "npm ci"; it runs at the start of every run, and may be empty.
 test_files are patterns for the project's test files, where * also matches "/".
 Code in them can't be told from tests, so tests need files of their own.
+security_paths are such patterns too, for files that call for a security review
+when a branch changes them. The list may be empty.
 A stage may also name a "model" and an "effort"; without them the session
 uses the user's own defaults.
 """
 
 import json
 
+KEYS = (
+    "setup", "gate_retries", "rework_rounds", "test_files", "security_paths",
+    "run", "stages",
+)  # fmt: skip
 LIMITS = ("turns", "usd", "tokens", "minutes")
 WHOLE_NUMBERS = ("turns", "tokens")
 STAGES = ("plan", "plan-check", "build", "verify", "review", "docs")
@@ -29,13 +37,15 @@ def load(path):
         raise ConfigError(f"{path}: {err.strerror}") from err
     except ValueError as err:
         raise ConfigError(f"{path}: not valid JSON: {err}") from err
-    check_keys(config, "config", ("setup", "gate_retries", "test_files", "run", "stages"))
+    check_keys(config, "config", KEYS)
     if not isinstance(config["setup"], str):
         raise ConfigError("setup: must be a string")
-    retries = config["gate_retries"]
-    if isinstance(retries, bool) or not isinstance(retries, int) or retries < 0:
-        raise ConfigError("gate_retries: must be a whole number, 0 or more")
-    check_patterns(config["test_files"])
+    for name in ("gate_retries", "rework_rounds"):
+        check_count(config[name], name)
+    for name in ("test_files", "security_paths"):
+        check_patterns(config[name], name)
+    if not config["test_files"]:
+        raise ConfigError("test_files: must have at least one pattern")
     check_limits(config["run"], "run")
     check_keys(config["stages"], "stages", STAGES)
     for stage, settings in config["stages"].items():
@@ -43,11 +53,16 @@ def load(path):
     return config
 
 
-def check_patterns(patterns):
-    if not isinstance(patterns, list) or not patterns:
-        raise ConfigError("test_files: must be a list with at least one pattern")
+def check_count(value, name):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ConfigError(f"{name}: must be a whole number, 0 or more")
+
+
+def check_patterns(patterns, name):
+    if not isinstance(patterns, list):
+        raise ConfigError(f"{name}: must be a list of patterns")
     if not all(isinstance(pattern, str) and pattern for pattern in patterns):
-        raise ConfigError("test_files: every pattern must be a non-empty string")
+        raise ConfigError(f"{name}: every pattern must be a non-empty string")
 
 
 def check_keys(table, name, required, optional=()):

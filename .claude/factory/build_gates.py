@@ -1,10 +1,11 @@
-"""The gates on one task of the build: a step's red, its green, or a step
-without a test."""
+"""The gates on one task of the build: a step's red, its green, a step
+without a test, or rework."""
 
 from fnmatch import fnmatchcase
 
-from documents import project_command, sections
+from documents import project_command, sections, work_steps
 from gates import Result, branch_problem, command_gate
+from progress import rework_misfits
 from shell import run_command
 from skills import skills_not_loaded
 
@@ -25,6 +26,8 @@ def build_gates(job, task, builder):
         return Result("everything is committed", branch_problem(job) or uncommitted(job))
 
     def fits():
+        if task.kind == "rework":
+            return Result("the commits are a fix", rework_problem(job))
         return Result("the commits are the step's", commit_problem(new_commits(job), task))
 
     def untouched():
@@ -124,6 +127,18 @@ def commit_problem(commits, task):
     return ""
 
 
+def rework_problem(job):
+    """A fix may be to the plan alone, such as an assumption it didn't note."""
+    commits = new_commits(job)
+    if not commits:
+        return (
+            "nothing was committed. If what was found is wrong, report `blocked` "
+            "and say why"
+        )
+    steps = work_steps(job.worktree.read(job.start, job.plan))
+    return "\n".join(rework_misfits(commits, steps))
+
+
 def protected_changes(job):
     """Judged commit by commit: a later commit that undoes a change leaves it
     in the history."""
@@ -155,4 +170,8 @@ def changed_files(commits):
 
 
 def is_test(job, path):
-    return any(fnmatchcase(path, pattern) for pattern in job.config["test_files"])
+    return matches(path, job.config["test_files"])
+
+
+def matches(path, patterns):
+    return any(fnmatchcase(path, pattern) for pattern in patterns)
