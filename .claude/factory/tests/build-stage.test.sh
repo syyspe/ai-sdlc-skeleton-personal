@@ -6,36 +6,16 @@
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"
 
-P=plans/001-export.plan.md
 reword="git commit -qa --amend --no-edit"
-subjects() { git -C "$work" log --reverse --format=%s main..HEAD | paste -sd '|'; }
-patch() { cat .factory/runs/001-export/*/set-aside.patch; }
-gate_log() { cat .factory/runs/001-export/*/gates.jsonl; }
-
-# planned [line for CLAUDE.md]: a fixture whose stream has a plan. Call 1 is
-# the plan's check.
-planned() {
-  fixture
-  if [ -n "${1:-}" ]; then
-    echo "$1" >>CLAUDE.md && commit x && git push -q origin main
-  fi
-  git worktree add -q "$work" -b 001-export
-  plan >"$work/$P"
-  git -C "$work" add -A && git -C "$work" commit -qm plan
-  agent 1 "$PASS"
-}
 one_try() { set_config 's/"gate_retries": 2/"gate_retries": 0/'; }
-
-# by_hand <script>: commits made in the stream's worktree before a run.
-by_hand() { (cd "$work" && eval "$1"); }
 
 # --- Step by step, in one session.
 planned && builds 2
 factory
 same "succeeds" "$code" 0
-expect "says what to do next" "$out" "Every step of $P is built"
+expect "says what to do next" "$out" "$P is built, verified and reviewed"
 same "commits" "$(subjects)" "plan|Red: export prints|Print it|Tidy up"
-same "one turn per checkpoint" "$(calls)" 4
+same "one turn per checkpoint, and two judges" "$(calls)" 6
 expect "names the skills" "$(cat "$fake/2.prompt")" "if your session lists it: simple-code."
 expect "asks for the test first" "$(cat "$fake/2.prompt")" "Write the failing test of step 1 and commit it. Don't write its code yet.
 
@@ -43,19 +23,20 @@ expect "asks for the test first" "$(cat "$fake/2.prompt")" "Write the failing te
 expect "then for the code" "$(cat "$fake/3.prompt")" "Write the code that passes it"
 expect "in the same session" "$(cat "$fake/3.args")" "--resume"
 expect "no test for a step without one" "$(cat "$fake/4.prompt")" "Do step 2, which changes no behaviour"
-expect "logs the failing run" "$(gate_log)" '"stage": "build 1 red", "passed": true, "gate": "the new test fails", "problem": "", "final": false, "command": "sh check.sh", "exit_code": 1'
+expect "logs the failing run" "$(gate_log)" '"stage": "build step 1 red", "passed": true, "gate": "the new test fails", "problem": "", "final": false, "command": "sh check.sh", "exit_code": 1'
 expect "lists the stubs" "$(gate_log)" '"gate": "the red commit has a test", "problem": "", "final": false, "command": null, "exit_code": null, "output": "src/export.sh"'
+approves 7
 factory
-same "a built stream needs no agent" "$code $(calls)" "0 4"
+same "a built stream needs no build agent" "$code $(calls)" "0 8"
 
 # --- A gate's problem goes back to the same session.
 planned && echo simple-code >"$fake/2.skills"
 agent 2 "$DONE" "$RED; $GREEN"
 agent 3 "$DONE" "git reset -q --hard HEAD~"
-agent 4 "$DONE" "$GREEN" && agent 5 "$DONE" "$PLAIN"
+agent 4 "$DONE" "$GREEN" && agent 5 "$DONE" "$PLAIN" && approves 6
 factory
 same "ends well after a fix" "$code" 0
-expect "says which gate" "$(cat "$fake/3.prompt")" "Step 1 red failed the gate 'the commits are the step's'"
+expect "says which gate" "$(cat "$fake/3.prompt")" "This failed the gate 'the commits are the step's' (step 1 red)"
 expect "resumes the builder" "$(cat "$fake/3.args")" "--resume"
 
 # stopped <name> <expected problem> <commits left on the branch>
@@ -159,7 +140,7 @@ stopped "a skill not loaded" "reading their files isn't enough: simple-code" "pl
 planned && builds 2
 by_hand "sed -i 's/^- New: .*/&\n- Failure cases: no file/; s/^## Docs/## Contracts\n\n- Logging: none\n- UI: plain\n\n&/' $P; $reword"
 agent 3 "$DONE" true && echo "error-handling x:logging" >"$fake/3.skills"
-agent 4 "$DONE" "$GREEN" && agent 5 "$DONE" "$PLAIN"
+agent 4 "$DONE" "$GREEN" && agent 5 "$DONE" "$PLAIN" && approves 6
 factory
 same "ends well once they are loaded" "$code" 0
 expect "wants those the plan calls for" "$(cat "$fake/2.prompt")" "simple-code, error-handling, logging, frontend-design."
@@ -171,14 +152,16 @@ factory
 same "blocked: keeps the red commit" "$(subjects)" "plan|Red: export prints"
 rm "${fake:?}"/*
 agent 1 "$DONE" "$GREEN" && agent 2 "$DONE" "$PLAIN" && echo simple-code >"$fake/1.skills"
+approves 3
 factory
 same "continues from a red commit" "$code" 0
 expect "with the code" "$(cat "$fake/1.prompt")" "The failing test of step 1 is committed"
 expect "in a session that is told everything" "$(cat "$fake/1.prompt")" "You are building $P"
-same "without a plan check" "$(calls)" 2
+same "without a plan check" "$(calls)" 4
 
 planned && by_hand "$RED; $GREEN"
 agent 1 "$DONE" "$PLAIN" && echo simple-code >"$fake/1.skills"
+approves 2
 factory
 same "continues a build begun by hand" "$code" 0
 expect "at its next step" "$(cat "$fake/1.prompt")" "Do step 2"

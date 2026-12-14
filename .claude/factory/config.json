@@ -1,10 +1,18 @@
 {
   "setup": "",
   "gate_retries": 2,
+  "rework_rounds": 2,
   "test_files": [
     "test/*", "tests/*", "*/test/*", "*/tests/*", "__tests__/*", "*/__tests__/*",
     "spec/*", "*/spec/*", "conftest.py", "test_*", "*/test_*",
     "*_test.*", "*_spec.*", "*.test.*", "*.spec.*", "*Test.*", "*Tests.*"
+  ],
+  "security_paths": [
+    "*auth*", "*login*", "*session*", "*password*", "*secret*", "*token*", "*crypt*",
+    "*permission*", "*upload*", "*route*", "*endpoint*", "*controller*", "*middleware*",
+    "api/*", "*/api/*", "*.sql", "*package.json", "*requirements*.txt", "*pyproject.toml",
+    "*go.mod", "*Cargo.toml", "*Gemfile", "*pom.xml", "*build.gradle*", "*.csproj",
+    "*Dockerfile*"
   ],
   "run": {"turns": 500, "usd": 40, "tokens": 5000000, "minutes": 240},
   "stages": {

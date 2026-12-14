@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Takes a stream from its committed brief to a built branch, unattended.
+"""Takes a stream from its committed brief to a reviewed branch, unattended.
 
     python3 .claude/factory/run.py 007-csv-export
 
-Exits 0 when every step is built and passed its gates, 1 when the run stopped
+Exits 0 when the branch is built, verified and reviewed, 1 when the run stopped
 (it says why), 2 when it couldn't start. Running it again continues from the last commit.
 """
 
@@ -23,6 +23,7 @@ from preflight import preflight
 from repo import Repo
 from session import Run
 from shell import Stopped
+from verify_stage import verify_stage
 
 FACTORY = Path(__file__).resolve().parent
 
@@ -78,13 +79,13 @@ def execute(slug, settings):
         try:
             if not job.building:
                 plan_stage(job)
-            build_stage(job)
+            verify_stage(job, build_stage(job))
         finally:
             used = run.meter.used
             print(f"Used: {used['turns']} turns, ${used['usd']:.2f}, {used['minutes']:.0f} min")
     print(
-        f"\nEvery step of {job.plan} is built. The factory can't verify yet: "
-        f"start a session in {job.worktree.path} for Stage 4."
+        f"\n{job.plan} is built, verified and reviewed. The factory can't ship yet: "
+        f"start a session in {job.worktree.path} for Stage 4's sync, docs and PR."
     )
 
 
