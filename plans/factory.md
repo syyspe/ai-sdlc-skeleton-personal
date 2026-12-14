@@ -316,6 +316,30 @@ network.
   *Done when:* the defaults come from measured runs and a new user can start
   a run from the README alone.
 
+  **In progress on branch `factory-trial`.** Three briefs on `syyspe/factory-trial`
+  (clone: `/projects/tests/factory-live/app`), run 2026-12-14, 8 USD cap:
+
+  | Stream | Model | How it ended | Turns | Tokens | Minutes | USD |
+  |---|---|---|---|---|---|---|
+  | `002-tags` | Sonnet | Draft PR #2, no rework | 50 | 142,679 | 3 | 0.81 |
+  | `004-import` | Sonnet | Usage window reached in the docs stage, after one rework round | 62 | 188,867 | 4 | 1.10 |
+  | `003-serve` | default (Opus) | Interrupted by hand at the usage limit; its `run.md` has the figures | | | | |
+
+  Found so far: the plan gate refuses a step that says `tests:` instead of
+  `test:`, which cost 004 a retry. The plan check caught a real argument
+  clash in 004, and the review a real line-separator bug.
+
+  Left to do:
+  - Run 004 and 003 again with the same command, to continue them. 003 ran
+    with the `"model": "sonnet"` entries taken out of the trial's `config.json`,
+    which is restored now: take them out again for it, to measure the default.
+  - Set the limits, `rework_rounds` and `security_paths` from the results.
+    Check whether 003's server file matched `security_paths`.
+  - `.claude/factory/README.md` is written: the design part of this file. Put
+    the trial's measurements in it.
+  - Not started: the README section, the `/factory` skill, the bootstrap step
+    for the config, deleting this file, and the PR.
+
 Streams 1 to 3 are the risky part. After 3 the factory is already useful:
 it stops at a built branch, and Ship is run by hand as today.
 
