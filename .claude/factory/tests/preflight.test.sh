@@ -46,6 +46,9 @@ broken'
 fixture && echo 'echo x >report' >check.sh && publish
 stops "tests that leave files" "ignore them in .gitignore:
 ?? report"
+fixture && echo '- Lint: `echo untidy; exit 5`' >>CLAUDE.md && publish
+stops "failing lint" '`echo untidy; exit 5` exited 5:
+untidy'
 fixture && set_config 's/"setup": ""/"setup": "exit 4"/'
 stops "failing setup" '`exit 4` exited 4'
 
@@ -66,7 +69,7 @@ fixture && set_config 's/"setup": ""/"setup": "echo ready >.factory"/'
 echo '.factory' >.gitignore && echo 'cat .factory' >check.sh && publish
 git checkout -q -b 003-late && brief 003-late >brief/003-late.md && commit brief
 git push -q origin 003-late && git checkout -q main && git branch -q -D 003-late
-agent 1 '{"status": "blocked", "reason": "stop here"}'
+agent 1 "$BLOCKED"
 factory 003-late
 expect "finds the brief on origin's branch" "$out" "stop here"
 expect "setup runs before the tests" "$(cat .factory/runs/003-late/*/gates.jsonl)" '"output": "ready"'

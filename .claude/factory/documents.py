@@ -30,9 +30,31 @@ def placeholders(text, template):
 
 
 def work_steps(plan):
-    """The numbered steps of the Work order, each with its whole text."""
+    """The numbered steps of the Work order, each with its whole text: up to a
+    paragraph that isn't indented, such as the template's closing one."""
     order = sections(plan).get("Work order", "")
-    return re.split(r"^(?=\d+\. )", order, flags=re.MULTILINE)[1:]
+    steps = re.split(r"^(?=\d+\. )", order, flags=re.MULTILINE)[1:]
+    return [re.split(r"\n\s*\n(?=\S)", step)[0].strip() for step in steps]
+
+
+def needs_test(step):
+    """Not when it says "test: none", alone or followed by the reason. A test
+    may be called none_found."""
+    test = step.partition("test:")[2].strip(" *`\n")
+    return not re.match(r"none\s*([^\w\s]|$)", test, flags=re.IGNORECASE)
+
+
+def has_line(plan, section, name):
+    """Whether a section has a bullet `- <name>: ...`."""
+    bullet = rf"^[-*] +\**{re.escape(name)}\**:"
+    return bool(re.search(bullet, sections(plan).get(section, ""), flags=re.MULTILINE))
+
+
+def project_command(instructions, name):
+    """The command on CLAUDE.md's `- <name>:` line, which may say more after
+    it. None if there is none, or only the template's placeholder."""
+    found = re.search(rf"^- {name}: `([^`]+)`", instructions, flags=re.MULTILINE)
+    return None if not found or found[1].startswith("<") else found[1]
 
 
 def affected_paths(plan):

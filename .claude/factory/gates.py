@@ -32,6 +32,17 @@ def command_gate(gate, command, cwd):
     return Result(gate, problem, command=command, exit_code=exit_code, output=output)
 
 
+def branch_problem(job):
+    """What the agent did to the branch itself since job.start."""
+    tree = job.worktree
+    branch = tree.git("rev-parse", "--abbrev-ref", "HEAD")
+    if branch != job.slug:
+        return f"the worktree is on {branch}: work on {job.slug}"
+    if not tree.ok("merge-base", "--is-ancestor", job.start, "HEAD"):
+        return f"commit {job.start[:10]} is gone from the branch: leave it and older ones alone"
+    return ""
+
+
 class GateLog:
     """gates.jsonl, and a line on the terminal per gate."""
 

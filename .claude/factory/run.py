@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Takes a stream from its committed brief to a checked plan, unattended.
+"""Takes a stream from its committed brief to a built branch, unattended.
 
     python3 .claude/factory/run.py 007-csv-export
 
-Exits 0 when the plan passed its gates, 1 when the run stopped (it says why),
-2 when it couldn't start. Running it again continues from the last commit.
+Exits 0 when every step is built and passed its gates, 1 when the run stopped
+(it says why), 2 when it couldn't start. Running it again continues from the last commit.
 """
 
 import fcntl
@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 
 import config
+from build_stage import build_stage
 from gates import GateLog
 from plan_stage import plan_stage
 from preflight import preflight
@@ -36,7 +37,11 @@ class Job:
     run: Run
     gates: GateLog
     worktree: Repo = None  # where the agents work, set by preflight
-    start: str = None  # the commit the current stage began at
+    start: str = None  # the last commit that passed its gates
+    test: str = None  # the project's commands, from its CLAUDE.md
+    lint: str = None  # None if it has no linter
+    building: bool = False  # code has landed, so the plan isn't checked again
+    skills: list = None  # the ones the build has to load
 
     @property
     def brief(self):
@@ -71,13 +76,15 @@ def execute(slug, settings):
         preflight(job)
         run.work_in(job.worktree)
         try:
-            plan_stage(job)
+            if not job.building:
+                plan_stage(job)
+            build_stage(job)
         finally:
             used = run.meter.used
             print(f"Used: {used['turns']} turns, ${used['usd']:.2f}, {used['minutes']:.0f} min")
     print(
-        f"\n{job.plan} is committed and checked. The factory can't build yet: "
-        f"start a session in {job.worktree.path} for Stage 3."
+        f"\nEvery step of {job.plan} is built. The factory can't verify yet: "
+        f"start a session in {job.worktree.path} for Stage 4."
     )
 
 

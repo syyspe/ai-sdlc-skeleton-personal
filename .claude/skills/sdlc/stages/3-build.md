@@ -37,8 +37,14 @@ in the plan. For each such step, in order:
    starting `Red:` and the failing lines of that run in the message body.
 3. **Green.** Write the least code that passes it. Don't edit the test to
    get there; if the test turns out to be wrong, say so in the next commit
-   message.
+   message (`Test-change:`, below).
 4. **Refactor** with the tests green, then commit the code.
+
+End every commit message of the build with a line naming its Work order
+step, such as `Step: 2`. A commit that changes a test outside its `Red:`
+commit also gets a line `Test-change: <why the test was wrong>`. The software
+factory (`.claude/factory/`) reads both, so it can go on with a build that was
+started by hand.
 
 A step with no behaviour change (a pure refactor, config, docs) has no red
 commit; its plan step says so. The commit order is the evidence: a test

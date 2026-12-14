@@ -5,10 +5,10 @@ A plan that is already committed, by an earlier run or by hand, isn't written
 again, only checked.
 """
 
+from agents import ask, work
 from gates import Result
 from plan_gates import plan_gates, stray_work
 from session import Session
-from shell import Stopped
 
 
 def plan_stage(job):
@@ -28,24 +28,6 @@ def plan_stage(job):
         job.gates.retry(("plan", gates), fix, job.config["gate_retries"])
     finally:
         clean_up(job)
-
-
-def work(author, prompt):
-    report = ask(author, prompt)
-    if report["status"] == "blocked":
-        raise Stopped(f"the {author.agent} agent is blocked: {report['reason']}")
-
-
-def ask(session, prompt):
-    """The agent's report. Anything but a finished session ends the run."""
-    print(f"{session.stage}: {session.agent} is working", flush=True)
-    outcome = session.send(prompt)
-    if outcome.end != "done":
-        raise Stopped(outcome.detail)
-    report = outcome.result.get("structured_output")
-    if not report:
-        raise Stopped(f"the {session.agent} agent ended without a report")
-    return report
 
 
 def plan_check(job):

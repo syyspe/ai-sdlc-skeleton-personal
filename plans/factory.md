@@ -5,7 +5,7 @@ loop. This file is the shared plan for building that, split into streams of
 about one session each. It is work on the skeleton itself, so there is no
 brief and no slug number: each stream is a branch and a PR.
 
-**Next: stream 3.** A stream's PR ticks its own box under "Streams" and
+**Next: stream 4.** A stream's PR ticks its own box under "Streams" and
 corrects anything here it proved wrong. Stream 6 deletes this file, so repos
 made from the template don't inherit it.
 
@@ -57,19 +57,23 @@ Existing hooks keep running as guardrails.
 
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
-| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green on the base commit, and leaves no files behind; `claude` and `gh` authenticated; no other run on this slug |
-| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; every Work order step says `test:`; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
+| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; no other run on this slug |
+| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
 | Plan check | `factory-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
-| Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
-| Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass**; test files unchanged since `Red:`, or the commit message says why |
-| Build: end | same session | Every step done; required skills were loaded; lint passes |
+| Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
+| Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass**; lint passes; test files unchanged since `Red:`, or the commit message says why in a `Test-change:` line |
+| Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and `CLAUDE.md`'s Test and Lint commands are unchanged |
 | Verify | `verifier` (exists) | Test command passes; verdict PASS |
 | Review | `factory-review` | No Important findings left. Runs `/security-review` too when configured paths are touched |
 | Docs | `factory-docs` | `doc-check.py` clean; only `docs/` changed |
 | Ship | none | Rebased on the default branch, tests pass again; the runner pushes and opens the PR |
 
-On every stage: the diff doesn't touch `.claude/`, `.github/` or `REVIEW.md`,
-so an agent can't loosen its own gates. A brief that needs those files is not
+Lint is checked with each step's code and skills at every checkpoint, not at
+the end of the build: a skill loaded after the code is written is no use. A step that names no test
+has only the green checkpoint.
+
+On every stage: no commit touches `.claude/`, `.github/`, `REVIEW.md` or the
+brief, so an agent can't loosen its own gates. A brief that needs those files is not
 factory work.
 
 **A failed gate** goes back to the same session with its output, up to
@@ -80,16 +84,27 @@ at once, because which stream goes first is the user's call. A verify or review 
 back to the build session instead, and verify and review then run again from
 fresh sessions, up to `rework_rounds` times.
 
+**Continuing a build** reads the position off the commits. Each names its
+Work order step in a `Step: <n>` line, also in an interactive build
+(`3-build.md`), so one begun by hand can be handed over. Commits that don't
+follow the steps, such as code with no `Red:` before it, stop the run before
+an agent starts. Between runs the user may edit the plan, but not renumber
+steps that are built.
+
 **Relevant skills** are checked from the session log: a `Skill` call for that
 name must appear. `simple-code` is always required in build; `error-handling`
 when the plan lists failure cases; `logging` when the plan has a Logging
 contract; `frontend-design` when it has a
-UI line. This proves a skill was loaded, not that it was followed. Review
+UI line. One that the session doesn't list, such as a plugin that isn't
+installed, isn't asked for. This proves a skill was loaded, not that it was followed. Review
 checks that.
 
 **What gates can't tell:** whether a red test failed on its assertion rather
 than on an import error, in any language. `verifier` already judges that from
-the `Red:` commit's message.
+the `Red:` commit's message. Nor whether the agent weakened what the test
+command runs, a script in `package.json` for example: the gate sees only the
+command's line in `CLAUDE.md`. And tests that share a file with the code, as
+Rust's unit tests do, can't be told from it, so they need files of their own.
 
 ### Limits
 
@@ -210,6 +225,11 @@ these; the first four are traps.
     `cat` instead. A prompt that has to satisfy the skills gate must name the
     skill and the tool, and the gate will need its retry.
 
+18. A loaded skill shows as a `user` event with `tool_use_result`
+    `{"success": true, "commandName": <name>}`; a failed call has a string
+    there. The `init` event lists the session's skills, a plugin's as
+    `plugin:skill`.
+
 ## Streams
 
 In order; each builds on the one before. Every stream ships its own tests,
@@ -236,12 +256,10 @@ network.
   *Done when:* one command turns a brief into a committed plan that passed
   its gates, and each gate has a test that fails it.
 
-- [ ] **3. `factory-build-stage`: red and green, step by step.**
+- [x] **3. `factory-build-stage`: red and green, step by step.**
   Work order parsing, the `factory-build` agent, the red, green and end
-  gates, the skills gate, and continuing from a `Red:` commit.
-  `documents.work_steps` splits the Work order, and `Repo.set_aside` is the
-  patch-and-reset after a cut-off session. Preflight stops today when code has
-  landed since the plan, and wants green tests: both change here.
+  gates, the skills gate, and continuing from a `Red:` commit. It adds
+  `test_files` to `config.json`.
   *Done when:* a small live stream builds step by step; code committed
   without a red test, a red test that passes, and an edited test are each
   caught.
@@ -249,7 +267,9 @@ network.
 - [ ] **4. `factory-verify-stage`: verify, review, rework.**
   `verifier` with a structured verdict (and still usable interactively), the
   `factory-review` agent, the security review rule, and the loop back to
-  build.
+  build. A rework commit needs a `Step:` line like any other, or the next run
+  can't read the branch; `progress.py` takes one for a step that is built.
+  A built branch starts no agent today: the new stages start there.
   *Done when:* a planted bug is found, sent back, fixed and re-verified, and
   an unfixable one stops the run at `rework_rounds`.
 

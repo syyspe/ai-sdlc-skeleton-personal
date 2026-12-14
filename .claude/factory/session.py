@@ -116,10 +116,14 @@ class Session:
             {kind: self.tightest(kind).left(kind) for kind in ("tokens", "minutes")},
         )
         self.calls += 1
-        call.play(prompt, self.run.dir / f"{self.name}.stream.jsonl")
+        call.play(prompt, self.stream)
         outcome = self.outcome(call)
         self.record(call, step)
         return outcome
+
+    @property
+    def stream(self):
+        return self.run.dir / f"{self.name}.stream.jsonl"
 
     def tightest(self, kind):
         return min(self.meters, key=lambda meter: meter.left(kind))

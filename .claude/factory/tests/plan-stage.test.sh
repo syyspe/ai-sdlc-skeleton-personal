@@ -12,10 +12,10 @@ writes 1 'echo "$FACTORY_RUN" >"$FAKE_DIR/env"
 git -C . push origin HEAD:main 2>"$FAKE_DIR/push"
 git fetch origin && echo fetched >>"$FAKE_DIR/env"'
 agent 2 "$PASS"
+agent 3 "$BLOCKED"
 factory
-same "succeeds" "$code" 0
-expect "says what to do next" "$out" "plans/001-export.plan.md is committed and checked"
-same "two sessions" "$(calls)" 2
+expect "goes on to the build" "$out" "the factory-build agent is blocked: stop here"
+same "after two sessions" "$(calls)" 3
 expect "asks for the plan" "$(cat "$fake/1.prompt")" "Write plans/001-export.plan.md for brief/001-export.md"
 expect "wants a report" "$(cat "$fake/1.args")" '--json-schema {"type": "object"'
 expect "the check is another session" "$(cat "$fake/2.args")" "--agent factory-plan-check --session-id"
@@ -29,13 +29,12 @@ expect "logs the verdict" "$log" '"stage": "plan", "passed": true, "gate": "the 
 same "leaves the user's checkout alone" "$(git status --porcelain)$(git branch --show-current)" main
 
 # --- Running it again only checks the plan, also one written by hand.
-agent 3 "$PASS"
+agent 4 "$PASS"
+builds 5
 factory
 same "continues" "$code" 0
-same "with the check alone" "$(calls)" 3
-echo code >"$work/code" && git -C "$work" add -A && git -C "$work" commit -qm code
-factory
-expect "stops when the build has begun" "$out" "code has landed since the plan"
+expect "with the check" "$(cat "$fake/4.args")" "--agent factory-plan-check"
+expect "then the build" "$(cat "$fake/5.args")" "--agent factory-build"
 
 # --- A gate's problem goes back to the same session, then every gate reruns.
 fixture
@@ -45,6 +44,7 @@ change_plan 2 's/^## Tests/## Assumptions\n\nNone\n\n&/'
 agent 3 '{"verdict": "FAIL", "findings": ["step 1 is vague"]}'
 change_plan 4 's/Print it/Print it as CSV/'
 agent 5 "$PASS"
+builds 6
 factory
 same "ends well after fixes" "$code" 0
 expect "names the missing section" "$(cat "$fake/2.prompt")" "section 'Assumptions' is missing or empty"
@@ -79,6 +79,7 @@ fails "a step without a test" "what it is:
 1. Print it" "sed -i 's/ — test: export_prints//' $P; $edit"
 fails "a step with an empty test" "2. Tidy up the" "sed -i 's/none: no behaviour change//' $P; $edit"
 fails "no steps" "has no numbered steps" "sed -i 's/^[12]\\. /- /' $P; $edit"
+fails "steps out of number" "number the steps of the Work order 1, 2, 3" "sed -i 's/^2\\. /3. /' $P; $edit"
 
 # Work outside the plan is undone, or the next run would take it for approved.
 fails "another file" "only $P may change. Undo your changes to:
@@ -104,10 +105,11 @@ git -C "$work" show HEAD:brief/001-export.md >"$work/brief/001-export.md"
 printf '\n## Related streams\n\n002-other goes first.\n' >>"$work/brief/001-export.md"
 git -C "$work" commit -qam "brief: related"
 agent 2 "$PASS"
+builds 3
 factory
 same "the brief settles an overlap" "$code" 0
 
-fixture && other_stream src/other.sh && writes 1 && agent 2 "$PASS"
+fixture && other_stream src/other.sh && writes 1 && agent 2 "$PASS" && builds 3
 factory
 same "a stream beside it is no overlap" "$code" 0
 
@@ -134,8 +136,8 @@ FAKE_REPLAY=max-turns factory
 expect "a limit" "$out" "Stopped: plan stage reached its limit: 60 turns"
 same "a limit: leaves a clean tree" "$(git -C "$work" status --porcelain)" ""
 expect "a limit: the half plan is saved" "$(cat .factory/runs/001-export/*/set-aside.patch)" "+half"
-rm "$fake"/*
-writes 1 && agent 2 "$PASS"
+rm "${fake:?}"/*
+writes 1 && agent 2 "$PASS" && builds 3
 factory
 same "and the next run starts over" "$code" 0
 
