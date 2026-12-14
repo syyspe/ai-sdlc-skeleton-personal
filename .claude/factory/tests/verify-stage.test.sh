@@ -26,7 +26,7 @@ built && approves 1
 by_hand "git rev-parse main" >"$dir/base"
 factory
 same "passes" "$code $(calls)" "0 2"
-expect "says what to do next" "$out" "Stage 4's sync, docs and PR"
+expect "says what to do next" "$out" "The PR is open: https://gh.test/1"
 expect "the verifier" "$(cat "$fake/1.args")" "--agent verifier"
 expect "gets the plan and the base" "$(cat "$fake/1.prompt")" "against $P. Its base commit is $(cat "$dir/base")"
 expect "returns a verdict" "$(cat "$fake/1.args")" "PASS WITH CONCERNS"

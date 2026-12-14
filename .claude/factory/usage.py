@@ -5,9 +5,10 @@ output count. The transcripts under ~/.claude/projects/ have the final count
 of each message, subagents' included. The result event has what was billed.
 """
 
-import json
 import os
 from pathlib import Path
+
+import jsonl
 
 # What a token costs relative to an input token. Only the ratios are fixed
 # here: price() scales them to the billed amount, so no price list is needed,
@@ -55,8 +56,8 @@ def read_turns(session_id, seen):
         *projects.glob(f"*/{session_id}.jsonl"),
         *projects.glob(f"*/{session_id}/**/*.jsonl"),
     ]:
-        for line in path.read_text(encoding="utf-8").splitlines():
-            add_to_turns(turns, json.loads(line))
+        for entry in jsonl.read(path):
+            add_to_turns(turns, entry)
     new = [turn for turn in turns.values() if turn["message"] not in seen]
     return sorted(new, key=lambda turn: turn["at"])
 

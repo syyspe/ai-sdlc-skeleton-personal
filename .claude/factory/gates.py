@@ -44,17 +44,23 @@ def branch_problem(job):
 
 
 class GateLog:
-    """gates.jsonl, and a line on the terminal per gate."""
+    """gates.jsonl, and a line in the run's timeline per gate."""
 
-    def __init__(self, path):
-        self.path = path
+    def __init__(self, run):
+        self.run = run
+        self.results = []  # every (stage, Result), in order
 
     def add(self, stage, result):
         now = datetime.now(timezone.utc).isoformat(timespec="seconds")
         line = {"at": now, "stage": stage, "passed": not result.problem, **asdict(result)}
-        with open(self.path, "a", encoding="utf-8") as log:
+        with open(self.run.dir / "gates.jsonl", "a", encoding="utf-8") as log:
             log.write(json.dumps(line) + "\n")
-        print(f"{stage}: {'FAILED' if result.problem else 'ok'}: {result.gate}", flush=True)
+        self.results.append((stage, result))
+        self.run.note(f"{stage}: {'FAILED' if result.problem else 'ok'}: {result.gate}")
+
+    def last(self, gate):
+        """The gate's latest result."""
+        return next(result for _, result in reversed(self.results) if result.gate == gate)
 
     def require(self, stage, result):
         """For a gate no agent can fix."""

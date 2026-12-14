@@ -45,4 +45,4 @@ def clean_up(job):
     commit = job.start if stray_work(job) else "HEAD"
     patch = job.run.dir / "set-aside.patch"
     if job.worktree.set_aside(job.slug, commit, patch):
-        print(f"Unfinished work was taken out of the worktree and saved in {patch}")
+        job.run.note(f"Unfinished work was taken out of the worktree and saved in {patch}")

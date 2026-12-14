@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Takes a stream from its committed brief to a reviewed branch, unattended.
+"""Takes a stream from its committed brief to an open PR, unattended.
 
     python3 .claude/factory/run.py 007-csv-export
 
-Exits 0 when the branch is built, verified and reviewed, 1 when the run stopped
-(it says why), 2 when it couldn't start. Running it again continues from the last commit.
+Exits 0 when the PR is open, as a draft that the user reviews and merges, 1 when
+the run stopped (it says why), 2 when it couldn't start. Running it again
+continues from the last commit.
 """
 
 import fcntl
@@ -17,12 +18,16 @@ from pathlib import Path
 
 import config
 from build_stage import build_stage
+from docs_stage import docs_stage
 from gates import GateLog
 from plan_stage import plan_stage
 from preflight import preflight
 from repo import Repo
 from session import Run
 from shell import Stopped
+from ship import ship
+from summary import write_run_summary
+from sync import sync
 from verify_stage import verify_stage
 
 FACTORY = Path(__file__).resolve().parent
@@ -73,20 +78,34 @@ def execute(slug, settings):
         run_dir = logs / datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
         run = Run(settings, run_dir)
         print(f"Logs: {run_dir}", flush=True)
-        job = Job(slug, repo, settings, run, GateLog(run_dir / "gates.jsonl"))
-        preflight(job)
-        run.work_in(job.worktree)
+        job = Job(slug, repo, settings, run, GateLog(run))
+        ending = "Crashed. The terminal has the error."
         try:
-            if not job.building:
-                plan_stage(job)
-            verify_stage(job, build_stage(job))
+            ending = f"The PR is open: {brief_to_pr(job)}"
+        except Stopped as stop:
+            ending = f"Stopped: {stop}"
+            raise
+        except KeyboardInterrupt:
+            ending = "Stopped by the user."
+            raise
         finally:
+            write_run_summary(job, ending)
             used = run.meter.used
             print(f"Used: {used['turns']} turns, ${used['usd']:.2f}, {used['minutes']:.0f} min")
-    print(
-        f"\n{job.plan} is built, verified and reviewed. The factory can't ship yet: "
-        f"start a session in {job.worktree.path} for Stage 4's sync, docs and PR."
-    )
+    print(f"\n{ending}\nIt is a draft. Read it as you would anyone's: no person has yet.")
+
+
+def brief_to_pr(job):
+    """Every stage in order. Returns the PR's address."""
+    preflight(job)
+    job.run.work_in(job.worktree)
+    if not job.building:
+        plan_stage(job)
+    builder = build_stage(job)
+    sync(job)
+    verify_stage(job, builder)
+    sync(job)  # what merged meanwhile
+    return ship(job, docs_stage(job))
 
 
 def main(args):

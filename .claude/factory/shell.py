@@ -14,6 +14,14 @@ class Stopped(Exception):
     """The run can't go on. The message tells the user why."""
 
 
+def run_program(command, cwd):
+    """Runs a program given as a list. Returns the CompletedProcess."""
+    return subprocess.run(
+        command, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
+        encoding="utf-8", errors="replace",
+    )  # fmt: skip
+
+
 def run_command(command, cwd):
     """Runs a shell command. Returns its exit code and the end of its output."""
     with tempfile.TemporaryFile() as output:
