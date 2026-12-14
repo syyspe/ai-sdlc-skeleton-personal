@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, starts docs/ (content plan and architecture page), and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
+description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, sets up the software factory's config, starts docs/ (content plan and architecture page), and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
 ---
 
 # Bootstrap a new project from this skeleton
@@ -216,6 +216,16 @@ Edit:
   exists.
 - **`.claude/hooks/protected-paths.sh`** — fill `PROTECTED_PATTERNS` if
   named in Step 7; otherwise leave it empty (a valid, intentional state).
+- **`.claude/factory/config.json`** — the software factory's settings. Ask
+  nothing; derive them:
+  - `setup`: the command that installs dependencies in a fresh worktree, from
+    the lockfile or manifest (`npm ci`; `python3 -m venv .venv &&
+    .venv/bin/pip install -r requirements.txt`). Leave it empty if there are
+    none. What it creates has to be in `.gitignore`.
+  - `test_files` and `security_paths`: add a pattern if the stack keeps its
+    tests, or its request handling, where none of the present ones match
+    (Django → `*views.py`, `*forms.py`, `*settings.py`). `*` also matches `/`.
+  - Leave the limits and the rest as they are.
 
 ## Step 8b — start the docs
 

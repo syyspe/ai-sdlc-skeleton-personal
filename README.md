@@ -29,7 +29,8 @@ rules are in `.claude/skills/sdlc/SKILL.md`.
   unconditionally, regardless of your project's stack. Without it, every
   Edit/Write/Bash call gets blocked by a raw shell error instead of the
   hook's actual guardrail message. The docs check
-  (`.claude/skills/document/doc-check.py`) is written in it too.
+  (`.claude/skills/document/doc-check.py`) and the software factory are written
+  in it too.
 - **[`gh`](https://cli.github.com)**, authenticated — the default branch is
   PR-only, so opening PRs is part of the normal flow, starting with
   bootstrap's own setup PR. Without it nothing breaks; you just open each PR
@@ -103,6 +104,60 @@ and the reasoning behind the process is in
 time? Use the `worktree` skill (`.claude/skills/worktree/SKILL.md`) instead of
 switching branches in place.
 
+## Running a brief unattended
+
+The software factory takes a committed brief to an open draft PR without
+asking you anything: it plans, has the plan checked, builds test by test,
+verifies, reviews, updates the docs and opens the PR. A plain Python program
+decides when each stage is done, from git and from test runs it does itself,
+never from what an agent says. It never merges: you read the PR.
+
+It needs Linux or WSL (macOS is untested), `claude` and `gh` logged in, a
+GitHub remote, and a project that is set up (`/bootstrap`, merged) with a Test
+command that passes.
+
+1. **Write the brief with Claude**, as for any piece of work (`/sdlc`), and
+   commit it on its branch, `007-csv-export` for example.
+2. **Run `/factory 007-csv-export`.** It checks that the brief leaves nothing
+   open that only you can decide, since nobody can be asked later.
+3. **Start the run** in a terminal of its own, from the main checkout. If
+   the brief's branch is checked out there, switch to your default branch
+   first:
+
+   ```
+   git switch main
+   python3 .claude/factory/run.py 007-csv-export
+   ```
+
+   It works in a worktree beside your checkout, so you can go on working.
+   Ctrl-C stops it cleanly.
+4. **Read the PR**, its Assumptions first: those are the decisions made
+   without you. Mark it ready and merge it, or close it. The factory doesn't
+   follow up on a PR; changes to it are yours, in the worktree.
+
+**If it stops**, it says why: an agent needs a decision, a check kept failing,
+or a limit was reached. Sort that out and run the same command again; it
+continues from the last commit that passed. `/factory` helps with that too,
+and you can take the stream over by hand at any commit.
+
+**What it costs.** In trials on a very small Python project, two small features
+took about 5 minutes and 1 USD each on Sonnet, and a larger one 20 minutes and
+6 USD on Opus. A larger codebase costs more. By default one run stops at 25
+USD.
+`.claude/factory/config.json` sets the limits per stage and per run, and a
+model per stage if you don't want your default one. On a subscription the USD
+figures are list price, not a charge, and the usage window is the real limit:
+a run that reaches it stops, and continues after the reset.
+
+**What it may do.** Agents run in Claude Code's `auto` permission mode, with
+your account and network, in a worktree that is not a sandbox. They are kept
+from pushing and from `gh`, though a determined command could get round that;
+only the program is meant to do either. Use it on projects
+whose code and dependencies you trust. The logs in `.factory/` stay on your
+machine, and can contain anything the agents read.
+
+How it works, and every check it makes: `.claude/factory/README.md`.
+
 ## Documentation
 
 `docs/` describes the code in three tiers — the system, its subsystems, and
@@ -133,8 +188,10 @@ git paths.
 | `.claude/skills/sdlc/` | all | `/sdlc` — which stage the branch is in, and what's next |
 | `.claude/skills/document/` | 4 | `/document` — keeps `docs/` in step with the code; templates and `doc-check.py` |
 | `.claude/skills/document-baseline/` | — | `/document-baseline` — documents an existing codebase; only when asked |
+| `.claude/factory/` | 2–4 | The software factory: runs a committed brief to a draft PR unattended |
+| `.claude/skills/factory/` | 1 | `/factory` — checks a brief before an unattended run, helps with one that stopped |
 | `.claude/hooks/` | 3, 4 | Deterministic guardrails and approval gates |
-| `.claude/agents/` | 4 | Subagents for repeated tasks (verification, docs audit) |
+| `.claude/agents/` | 2–4 | Subagents for repeated tasks (verification, docs audit), and the factory's agents |
 | `.claude/settings.json` | all | Wires hooks into tool events |
 | `REVIEW.md` | 4. Ship | PR review policy — read by the CI workflow and by local `/review`, not by the built-in `/code-review` |
 | `.github/workflows/claude-review.yml` | 4. Ship | Optional CI that runs `REVIEW.md`'s passes on every PR |

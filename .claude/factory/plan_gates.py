@@ -1,6 +1,13 @@
 """The gates on a committed plan that need no judgement."""
 
-from documents import affected_paths, placeholders, sections, shared_paths, work_steps
+from documents import (
+    affected_paths,
+    named_test,
+    placeholders,
+    sections,
+    shared_paths,
+    work_steps,
+)
 from gates import Result, branch_problem
 from repo import DEFAULT
 
@@ -58,7 +65,7 @@ def untested(plan):
         return "the Work order has no numbered steps (`1. ...`)"
     if [step.partition(".")[0] for step in steps] != [str(n + 1) for n in range(len(steps))]:
         return "number the steps of the Work order 1, 2, 3 and so on"
-    bad = [step.splitlines()[0] for step in steps if not step.partition("test:")[2].strip(" *`\n")]
+    bad = [step.splitlines()[0] for step in steps if not named_test(step)]
     if bad:
         return "these steps don't say `test:` and what it is:\n" + "\n".join(bad)
     return ""

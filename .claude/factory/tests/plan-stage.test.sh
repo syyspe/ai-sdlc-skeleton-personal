@@ -81,6 +81,12 @@ fails "a step with an empty test" "2. Tidy up the" "sed -i 's/none: no behaviour
 fails "no steps" "has no numbered steps" "sed -i 's/^[12]\\. /- /' $P; $edit"
 fails "steps out of number" "number the steps of the Work order 1, 2, 3" "sed -i 's/^2\\. /3. /' $P; $edit"
 
+# A step with several tests says "tests:".
+fixture && writes 1 "sed -i 's/ — test: export_prints/ — tests: export_prints, export_fails/' $P; $edit"
+agent 2 "$PASS" && builds 3
+factory
+same "a step with several tests" "$code" 0
+
 # Work outside the plan is undone, or the next run would take it for approved.
 fails "another file" "only $P may change. Undo your changes to:
 brief/001-export.md" "echo x >>brief/001-export.md; git commit -qam brief"
@@ -133,7 +139,7 @@ expect "no report" "$out" "ended without a report"
 
 fixture && agent 1 "$DONE" 'echo half >plans/001-export.plan.md'
 FAKE_REPLAY=max-turns factory
-expect "a limit" "$out" "Stopped: plan stage reached its limit: 60 turns"
+expect "a limit" "$out" "Stopped: plan stage reached its limit: 50 turns"
 same "a limit: leaves a clean tree" "$(git -C "$work" status --porcelain)" ""
 expect "a limit: the half plan is saved" "$(cat .factory/runs/001-export/*/set-aside.patch)" "+half"
 rm "${fake:?}"/*

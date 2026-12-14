@@ -146,6 +146,26 @@ Set in `.claude/factory/config.json`, per stage and for the whole run:
   commit. Commits that touched files the stage may not change go the same way,
   or the next run would take them for approved.
 
+**Where the defaults come from.** Three briefs for a command-line tool of
+about 50 lines of Python, run on 2026-12-14. Figures are totals over all of a
+stream's runs, at list price:
+
+| Brief | Model | Steps | Rework rounds | Turns | Tokens | Minutes | USD |
+|---|---|---|---|---|---|---|---|
+| Tags, filtering by tag | Sonnet | 5 | 0 | 50 | 142,679 | 3 | 0.81 |
+| CSV import | Sonnet | 6 | 1 | 72 | 214,943 | 5 | 1.24 |
+| HTTP server | Opus 5.5 | 10 | 1 | 81 | 543,121 | 19 | 6.24 |
+
+The stage limits are five times or more what the Opus stream used in that
+stage, and three times for the plan check, since a real codebase takes more
+reading. No gate
+failed more than once and no branch needed a second rework round, so both
+counts stay at 2: one to spare. None of the three ran the security review,
+so its cost isn't in these figures. The HTTP server should have: its file,
+`server.py`, matched nothing in `security_paths`, which is why `*server*` and
+its neighbours are in the list now. A name is all that list sees, so a project
+whose boundaries have other names has to add them.
+
 ## Logs
 
 `.factory/runs/<slug>/<timestamp>/`, gitignored, in the main checkout:
