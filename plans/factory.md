@@ -1,0 +1,261 @@
+# Software factory: plan and streams
+
+Run a stream from a committed brief to an open PR without a person in the
+loop. This file is the shared plan for building that, split into streams of
+about one session each. It is work on the skeleton itself, so there is no
+brief and no slug number: each stream is a branch and a PR.
+
+**Next: stream 1.** A stream's PR ticks its own box under "Streams" and
+corrects anything here it proved wrong. Stream 6 deletes this file, so repos
+made from the template don't inherit it.
+
+## What version 1 does
+
+```
+python3 .claude/factory/run.py 007-csv-export
+```
+
+- **In:** a committed `brief/<slug>.md`, always written with the user.
+- **Out:** a PR the user reviews and merges, or a stopped run that says which
+  gate or limit stopped it and how to continue. The factory never merges.
+- **In between:** no questions. An agent that can't go on returns `blocked`
+  with a reason, and the run stops. An agent that had to assume something
+  writes it in the plan's Assumptions section, which the PR body repeats.
+- The interactive process stays as it is. Both use the same stage files,
+  artifacts and commit rules, so a stream can move between them at any
+  commit: take over a stopped run by hand, or hand a planned stream over.
+
+## Design
+
+### The runner decides, the agents work
+
+`run.py` is plain Python (standard library only; python3 is already a
+prerequisite). It picks the next stage, starts the agent, runs the gates and
+stops the run. No model decides whether a gate passed. A gate reads git, an
+exit code or the session log, never an agent's claim. The exception is
+judgement (is the plan sound, does the diff match it), which goes to a
+separate agent with fresh context.
+
+The state stays where it is today, in the commits on the branch. Running the
+same command again continues from the last commit that passed its gates. The
+run directory is a log, never state.
+
+### Gates inside a stage: stop, check, resume
+
+A session ends its turn at each checkpoint. The runner checks, then resumes
+the *same* session with the result (`claude -p --resume <id>`): "gate passed,
+go to green", or "gate failed: <output>, fix it". The agent keeps its
+context, and it can't get past a gate by ignoring it.
+
+This is preferred over hooks for ordering rules such as red-before-code. A
+hook on Edit/Write misses files written through Bash, and can't tell an
+allowed stub from an implementation. Checking the commit catches both.
+Existing hooks keep running as guardrails.
+
+### Stages and gates
+
+| Stage | Agent | Gates, checked by the runner |
+|---|---|---|
+| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; test command set and green on the base commit; `claude` and `gh` authenticated; no other run on this slug |
+| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; every Work order step says `test:`; no overlap with another stream's Affected files |
+| Plan check | `factory-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
+| Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
+| Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass**; test files unchanged since `Red:`, or the commit message says why |
+| Build: end | same session | Every step done; required skills were loaded; lint passes |
+| Verify | `verifier` (exists) | Test command passes; verdict PASS |
+| Review | `factory-review` | No Important findings left. Runs `/security-review` too when configured paths are touched |
+| Docs | `factory-docs` | `doc-check.py` clean; only `docs/` changed |
+| Ship | none | Rebased on the default branch, tests pass again; the runner pushes and opens the PR |
+
+On every stage: the diff doesn't touch `.claude/`, `.github/` or `REVIEW.md`,
+so an agent can't loosen its own gates. A brief that needs those files is not
+factory work.
+
+**A failed gate** goes back to the same session with its output, up to
+`gate_retries` times, then the run stops. A verify or review failure goes
+back to the build session instead, and verify and review then run again from
+fresh sessions, up to `rework_rounds` times.
+
+**Relevant skills** are checked from the session log: a `Skill` call for that
+name must appear. `simple-code` is always required in build; `error-handling`
+when the plan lists failure cases; `logging` when the plan has a Logging
+contract; `frontend-design` when it has a
+UI line. This proves a skill was loaded, not that it was followed. Review
+checks that.
+
+**What gates can't tell:** whether a red test failed on its assertion rather
+than on an import error, in any language. `verifier` already judges that from
+the `Red:` commit's message.
+
+### Limits
+
+Set in `.claude/factory/config.json`, per stage and for the whole run:
+
+| Limit | How it is enforced |
+|---|---|
+| Turns | `--max-turns`, plus the runner's own count across resumes |
+| Money (USD) | `--max-budget-usd`, plus the runner's running total |
+| Tokens | The runner counts as the stream arrives and interrupts the session |
+| Wall-clock minutes | The runner interrupts the session |
+| Gate retries, rework rounds | The runner |
+
+- Turn and money caps are checked between turns, so a session can overshoot
+  by one turn.
+- The token limit counts input, cache writes and output. Cache reads are
+  logged but not counted: they are most of the volume and little of the cost.
+- On a subscription the USD figure is list price, not money charged. It still
+  works as a cap. The real limit there is the usage window, which the stream
+  reports as `rate_limit_event`: the run stops cleanly when it is reached.
+- A session cut off mid-step leaves a dirty tree. The runner saves it as a
+  patch in the run directory and resets the worktree to the last commit.
+
+### Logs
+
+`.factory/runs/<slug>/<timestamp>/`, gitignored, in the main checkout:
+
+| File | Holds |
+|---|---|
+| `NN-<stage>.stream.jsonl` | Everything the CLI emitted, unedited: each message, tool call, tool result, hook event |
+| `NN-<stage>.prompt.md` | The exact prompts the runner sent, including gate feedback |
+| `turns.jsonl` | One line per turn: stage, step, model, tools called, tokens by type, cost |
+| `gates.jsonl` | One line per gate: command, exit code, output tail, pass or fail |
+| `run.md` | Readable summary: timeline, totals per stage, how it ended |
+
+The PR body carries the summary table. The raw logs stay local: they hold
+file contents and command output, so they may contain secrets.
+
+**One gap against "exactly as it happened":** the CLI sends thinking blocks
+with their text empty, so the log shows that a turn had thinking and how many
+tokens it took, not what it said.
+
+### Isolation and permissions
+
+- Each run works in its own git worktree, named as the `worktree` skill does.
+  The runner and its config are read from the checkout the user started it in,
+  not from the worktree the agents can edit.
+- Agents run with `--permission-mode auto --permission-prompts none`: routine
+  work goes through, risky actions are refused instead of asked about.
+  `git push` and `gh` are denied to agents outright; only the runner uses them.
+- `--strict-mcp-config`, so the user's personal connectors aren't in reach.
+- A worktree is not a sandbox. Agents run the project's code with the user's
+  account and network. Running in a container is the stronger option, listed
+  under "Later".
+
+## Checked against the CLI
+
+Tried on Claude Code 2.1.346 with Haiku, 2026-12-14. Streams can rely on
+these; the first four are traps.
+
+1. **`output_tokens` on `assistant` events is a partial count** (22 summed,
+   against 855 billed). The real count per turn is in the `message_delta`
+   events (`--include-partial-messages`), which cover the main session only,
+   or in the transcript under `~/.claude/projects/`, whose per-message counts
+   summed exactly to the billed total. One message can span several events:
+   count each message id once.
+2. **After `--resume`, `total_cost_usd` and `modelUsage` are cumulative** for
+   the session, while `usage` is for that call. Adding up costs across
+   resumes double-counts.
+3. **An agent with a `tools:` list ignores `--json-schema`** unless the list
+   includes `StructuredOutput`. There is no error; the result is just missing.
+4. **`skills:` in an agent's frontmatter didn't preload the skill** when the
+   agent ran through `--agent`. The prompt has to tell it to load the skill,
+   which also produces the log entry the skills gate needs.
+5. `--max-turns` works but isn't in `--help`, so it could change. The result
+   is `error_max_turns`; for money it is `error_max_budget_usd`.
+6. SIGINT ends a session with a proper result event, cost included.
+7. `AskUserQuestion` doesn't exist in `-p` mode, so agents can't ask.
+8. No price table is needed for cost per turn. Weighting input 1, 5-minute
+   cache write 1.25, 1-hour cache write 2, cache read 0.1 and output 5
+   reproduced the billed cost exactly in two runs. Scale the weights to the
+   session's `costUSD`. Checked for Haiku only.
+9. `CLAUDE.md` loads with `--agent`, but never from a session scratchpad
+   folder. Run live tests elsewhere.
+
+Not checked yet: whether `--max-budget-usd` counts from zero after a resume;
+whether `CLAUDE.md` and hooks load in a worktree the user has never opened;
+whether the denied tools hold inside subagents.
+
+## Streams
+
+In order; each builds on the one before. Every stream ships its own tests,
+in the style of the existing `*.test.sh` files. They run against a fake
+`claude` that replays recorded streams, so they cost nothing and need no
+network.
+
+- [ ] **1. `factory-session`: run one agent, with limits and logs.**
+  A module that starts one `claude -p` session, resumes it, writes the raw
+  stream, prompt and `turns.jsonl`, enforces all limits, and returns how it
+  ended. Config file and its validation. The fake `claude`. Settle the three
+  unchecked points above.
+  *Done when:* each limit stops a replayed session with the right reason; the
+  turn costs of a live run, resumes and a subagent included, add up to the
+  billed total.
+
+- [ ] **2. `factory-plan-stage`: from brief to a checked plan.**
+  `run.py` with preflight, worktree, run lock, `gates.jsonl`, retry loop,
+  stop and continue. The `factory-plan` and `factory-plan-check` agents and
+  their gates. The SessionStart hook must recognise a factory run: today it
+  would tell the agent to call `EnterPlanMode`, or to bootstrap. An
+  Assumptions section in the plan template.
+  *Done when:* one command turns a brief into a committed plan that passed
+  its gates, and each gate has a test that fails it.
+
+- [ ] **3. `factory-build-stage`: red and green, step by step.**
+  Work order parsing, the `factory-build` agent, the red, green and end
+  gates, the skills gate, the patch-and-reset after a cut-off session, and
+  continuing from a `Red:` commit.
+  *Done when:* a small live stream builds step by step; code committed
+  without a red test, a red test that passes, and an edited test are each
+  caught.
+
+- [ ] **4. `factory-verify-stage`: verify, review, rework.**
+  `verifier` with a structured verdict (and still usable interactively), the
+  `factory-review` agent, the security review rule, and the loop back to
+  build.
+  *Done when:* a planted bug is found, sent back, fixed and re-verified, and
+  an unfixable one stops the run at `rework_rounds`.
+
+- [ ] **5. `factory-ship-stage`: docs, PR, report.**
+  The `factory-docs` agent, rebase and re-test, push, PR body (assumptions,
+  unplanned changes, gate results, cost table), `run.md`. A rebase conflict
+  stops the run.
+  *Done when:* a brief becomes an open PR on a test repo with no input.
+
+- [ ] **6. `factory-trial`: real use, then documentation.**
+  Two or three real briefs on a test repo. Set the default limits from what
+  they used. A README section, a `/factory` skill that checks a brief is
+  ready and gives the command, a bootstrap step for the config. Delete this
+  file.
+  *Done when:* the defaults come from measured runs and a new user can start
+  a run from the README alone.
+
+Streams 1 to 3 are the risky part. After 3 the factory is already useful:
+it stops at a built branch, and Ship is run by hand as today.
+
+## Decisions
+
+Confirmed by the user, 2026-12-14:
+
+1. **Permissions:** `auto` mode in a worktree, not a container.
+2. **Plan check:** on by default, since no person approves the plan. It costs
+   one extra session per run.
+3. **PR:** opened by the runner, as a draft.
+
+A default, not yet confirmed; stream 2 follows it unless the user says
+otherwise:
+
+4. **Continue past `blocked`?** No: stop, and let the user fix the brief or
+   plan.
+
+## Later, not in version 1
+
+- Running in a container, with network limits.
+- A queue: work through all not-started briefs, or several at once, under a
+  shared daily budget.
+- Waiting out a usage window and continuing on its own.
+- Following up after the PR opens: CI failures, review comments, conflicts.
+- A notification when a run ends.
+- A different model or effort per stage. The config allows it; the default
+  stays one model, per `session-economy.md`.
+- Comparing runs over time: cost per stream, which gates fail most.
+- Agents drafting briefs.
