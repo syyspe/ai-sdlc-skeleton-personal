@@ -73,7 +73,7 @@ def review(job, base):
     report = judgement(job, Session(job.run, "review", "factory-review"), prompt, skills)
     return Result(
         "no important findings", bullets(report["important"]),
-        output=f"Skills: {', '.join(skills)}\nNits:\n{bullets(report['nits'])}",
+        output=f"Skills: {', '.join(skills)}\nNits:\n{bullets(report['nits']) or 'None'}",
     )  # fmt: skip
 
 

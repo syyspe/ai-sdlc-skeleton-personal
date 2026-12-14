@@ -5,7 +5,7 @@ loop. This file is the shared plan for building that, split into streams of
 about one session each. It is work on the skeleton itself, so there is no
 brief and no slug number: each stream is a branch and a PR.
 
-**Next: stream 5.** A stream's PR ticks its own box under "Streams" and
+**Next: stream 6.** A stream's PR ticks its own box under "Streams" and
 corrects anything here it proved wrong. Stream 6 deletes this file, so repos
 made from the template don't inherit it.
 
@@ -58,17 +58,18 @@ Existing hooks keep running as guardrails.
 
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
-| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; no other run on this slug |
+| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; the stream has no open or merged PR; origin would take a push of the branch; no other run on this slug |
 | Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
 | Plan check | `factory-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
 | Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
 | Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass**; lint passes; test files unchanged since `Red:`, or the commit message says why in a `Test-change:` line |
 | Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and `CLAUDE.md`'s Test and Lint commands are unchanged |
+| Sync | none | Before verify and again before the docs, if the default branch has moved: the branch is rebased onto it, or merged with it once it has been pushed; then setup, tests and lint pass again |
 | Verify | `verifier` (fresh; also the interactive one) | Verdict PASS or PASS WITH CONCERNS, whose concerns are logged for the PR; it changed nothing. The runner's own test run on that commit is the build's last gate, or preflight's |
 | Review | `factory-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
 | Rework | the build session | A new commit, not a `Red:` one, with the `Step:` line of a built step; the plan's or the code's; the green gates |
-| Docs | `factory-docs` | `doc-check.py` clean; only `docs/` changed |
-| Ship | none | Rebased on the default branch, tests pass again; the runner pushes and opens the PR |
+| Docs | `factory-docs` | Committed; only `docs/` changed; `doc-check.py` clean; tests and lint pass. No agent starts when `doc-check.py` is clean and the plan's Docs section says None, or when it can't run, which the PR then says |
+| Ship | none | The runner pushes and opens a draft PR |
 
 Lint is checked with each step's code and skills at every checkpoint, not at
 the end of the build: a skill loaded after the code is written is no use. A step that names no test
@@ -94,6 +95,17 @@ Work order step in a `Step: <n>` line, also in an interactive build
 follow the steps, such as code with no `Red:` before it, stop the run before
 an agent starts. Between runs the user may edit the plan, but not renumber
 steps that are built.
+
+**The sync comes before the judging**, as in an interactive Ship, so what is
+verified, reviewed and documented is what will merge. The second one only
+covers what merged meanwhile: its result is tested, not judged again. A
+conflict, or tests that fail on the combined code, stops the run with the
+branch as it was, and the user rebases by hand. A pushed branch is merged into
+instead, because rebasing it would need a forced push.
+
+**After the PR** the factory is done with a stream: a run on one whose PR is
+open or merged stops at once. If only opening the PR failed, the next run
+verifies and reviews again, then opens it.
 
 **Relevant skills** are checked from the session log: a `Skill` call for that
 name must appear. `simple-code` is always required in build; `error-handling`
@@ -152,7 +164,8 @@ Set in `.claude/factory/config.json`, per stage and for the whole run:
 | `NN-<stage>.prompt.md` | The exact prompts the runner sent, including gate feedback |
 | `turns.jsonl` | One line per turn: stage, step, model, tools called, tokens by type, cost |
 | `gates.jsonl` | One line per gate: command, exit code, output tail, pass or fail |
-| `run.md` | Readable summary: timeline, totals per stage, how it ended |
+| `run.md` | Readable summary: how it ended, totals per stage, timeline. Written for a stopped run too |
+| `pr.md` | The PR's body |
 
 The PR body carries the summary table. The raw logs stay local: they hold
 file contents and command output, so they may contain secrets.
@@ -240,6 +253,8 @@ these; the first four are traps.
     `plugin:skill`. It doesn't list every built-in one: `security-review` is
     missing there and loads all the same. So the review's skills are required
     outright, not only when listed.
+19. Transcripts hold U+2028 unescaped inside strings, which JSON allows.
+    Python's `splitlines()` splits there, so `jsonl.py` reads the logs.
 
 ## Streams
 
@@ -284,12 +299,15 @@ network.
   *Done when:* a planted bug is found, sent back, fixed and re-verified, and
   an unfixable one stops the run at `rework_rounds`.
 
-- [ ] **5. `factory-ship-stage`: docs, PR, report.**
+- [x] **5. `factory-ship-stage`: docs, PR, report.**
   The `factory-docs` agent, rebase and re-test, push, PR body (assumptions,
   unplanned changes, gate results, cost table), `run.md`. A rebase conflict
   stops the run. The verifier's concerns and the review's nits are in the
   `output` of their lines in `gates.jsonl`; the PR body needs them.
   *Done when:* a brief becomes an open PR on a test repo with no input.
+  Tried live with a stand-in for `gh` and a local origin. Still open: the same
+  against GitHub, where a draft PR may be refused on a private repo of a free
+  plan.
 
 - [ ] **6. `factory-trial`: real use, then documentation.**
   Two or three real briefs on a test repo. Set the default limits,

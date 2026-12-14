@@ -35,7 +35,8 @@ session missed or rationalized away, not to rubber-stamp it.
    applies, say so and stop — don't go hunting through `plans/`.
 2. **Diff against the plan.** Compare the changed files to the plan's
    "Affected files" list. Flag anything changed that wasn't planned, and
-   anything planned that wasn't done. Pull the full diff only for the files
+   anything planned that wasn't done. Files under `docs/` are the exception:
+   Stage 4 writes them after you, so missing docs are not a finding. Pull the full diff only for the files
    the plan names — `git diff "$base" -- <paths>` — and never `cat` a file the
    diff already showed you.
 3. **Run verification.** Run the exact command from `CLAUDE.md`'s Commands

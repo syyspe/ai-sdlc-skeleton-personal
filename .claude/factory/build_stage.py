@@ -72,4 +72,4 @@ def clean_up(job):
     continues."""
     patch = job.run.dir / "set-aside.patch"
     if job.worktree.set_aside(job.slug, job.start, patch):
-        print(f"Work that hadn't passed its gates was taken off the branch and saved in {patch}")
+        job.run.note(f"Work that hadn't passed its gates was taken off the branch and saved in {patch}")

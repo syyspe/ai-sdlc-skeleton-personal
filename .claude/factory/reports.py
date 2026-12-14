@@ -14,10 +14,15 @@ DONE_OR_BLOCKED = report(
     status={"enum": ["done", "blocked"]},
     reason={"type": "string", "description": "Why it is blocked; empty when done"},
 )
+DOCS = {
+    **DONE_OR_BLOCKED["properties"],
+    "summary": {"type": "string", "description": "For the PR; empty when blocked"},
+}
 FINDINGS = {"type": "array", "items": {"type": "string"}}
 SCHEMAS = {
     "factory-plan": DONE_OR_BLOCKED,
     "factory-build": DONE_OR_BLOCKED,
+    "factory-docs": report(**DOCS),
     "factory-plan-check": report(
         verdict={"enum": ["PASS", "FAIL"]},
         findings=FINDINGS,

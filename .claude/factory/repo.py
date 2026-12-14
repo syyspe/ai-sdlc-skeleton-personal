@@ -26,7 +26,10 @@ class Commit:
 
     @property
     def is_build(self):
-        return any(not path.startswith(("brief/", "plans/")) for path in self.files)
+        """Docs are part of the build only in a step's commit. The docs stage's
+        own are for no step."""
+        others = ("brief/", "plans/") if self.step else ("brief/", "plans/", "docs/")
+        return any(not path.startswith(others) for path in self.files)
 
     @property
     def step(self):

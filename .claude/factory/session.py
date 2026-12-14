@@ -65,12 +65,18 @@ class Run:
         self.stages = config["stages"]
         self.dir = Path(run_dir)
         self.sessions = 0
+        self.notes = []
         self.meter = Meter("run", config["run"])
         self.stage_meters = {
             stage: Meter(f"{stage} stage", limits)
             for stage, limits in self.stages.items()
         }
         self.dir.mkdir(parents=True, exist_ok=True)
+
+    def note(self, text):
+        """A line of the run's timeline, on the terminal and in run.md."""
+        self.notes.append(f"{datetime.now():%H:%M:%S} {text}")
+        print(text, flush=True)
 
     def work_in(self, worktree):
         """Where the sessions run, a Repo. FACTORY_RUN keeps the SessionStart

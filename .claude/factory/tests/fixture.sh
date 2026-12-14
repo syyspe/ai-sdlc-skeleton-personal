@@ -70,13 +70,16 @@ EOF
 commit() { git add -A && git commit -q -m "$1"; }
 
 # fixture: a bootstrapped project with a merged brief, and its origin.
-# Leaves the shell in it; $work is its stream's worktree, $fake the fake's dir.
+# Leaves the shell in it; $work is its stream's worktree, $fake the fakes' dir. It
+# has no docs/, so the docs stage has nothing to do.
 fixture() {
   dir=$(mktemp -d -p "$tmp")
   fake="$dir/fake" work="$dir/app-001-export"
   mkdir -p "$fake" "$dir/app/.claude" && cd "$dir/app" || exit 1
   cp -r "$SOURCE/.claude/factory" .claude/
   rm -r .claude/factory/tests
+  mkdir -p .claude/skills/document
+  cp "$SOURCE/.claude/skills/document/doc-check.py" .claude/skills/document/
   touch .claude/.bootstrapped
   mkdir brief plans
   cp "$SOURCE/brief/TEMPLATE.md" brief/

@@ -12,6 +12,7 @@ from gates import Result, command_gate
 from progress import next_task
 from repo import DEFAULT, open_worktree, stream_ref
 from shell import Stopped
+from ship import pr_problem, push_problem
 
 STAGE = "preflight"
 MARKER = ".claude/.bootstrapped"
@@ -25,10 +26,12 @@ def preflight(job):
 
     require(command_gate("claude is logged in", "claude auth status", job.repo.path))
     require(command_gate("gh is logged in", "gh auth status", job.repo.path))
+    require(Result("the stream has no PR", pr_problem(job)))
     require(Result("the remote is readable", remote_problem(job.repo)))
     require(Result("the brief is ready", brief_problem(job)))
     worktree = open_worktree(job.repo, job.slug)
     require(Result("the worktree is clean", dirt_problem(worktree)))
+    require(Result("origin takes the branch", push_problem(worktree, job.slug)))
     job.test, job.lint = project_commands(worktree, "HEAD")
     if not job.test:
         raise Stopped("CLAUDE.md has no test command: fill in its `- Test:` line")
