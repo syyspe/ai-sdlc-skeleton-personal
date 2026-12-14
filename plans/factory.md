@@ -305,9 +305,8 @@ network.
   stops the run. The verifier's concerns and the review's nits are in the
   `output` of their lines in `gates.jsonl`; the PR body needs them.
   *Done when:* a brief becomes an open PR on a test repo with no input.
-  Tried live with a stand-in for `gh` and a local origin. Still open: the same
-  against GitHub, where a draft PR may be refused on a private repo of a free
-  plan.
+  Tried live on a private GitHub repo, `syyspe/factory-trial`, which stream 6
+  can use too.
 
 - [ ] **6. `factory-trial`: real use, then documentation.**
   Two or three real briefs on a test repo. Set the default limits,
