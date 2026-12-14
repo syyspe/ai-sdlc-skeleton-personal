@@ -26,3 +26,6 @@ __pycache__/
 # NOT ignored, deliberately: .claude/.bootstrapped. It's tracked project
 # state — git worktrees check out tracked files only, so ignoring it would
 # make every parallel worktree look unconfigured and re-run bootstrap.
+
+# Factory run logs. They hold file contents and command output.
+.factory/
