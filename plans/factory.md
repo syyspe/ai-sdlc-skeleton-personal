@@ -232,17 +232,20 @@ network.
 Streams 1 to 3 are the risky part. After 3 the factory is already useful:
 it stops at a built branch, and Ship is run by hand as today.
 
-## Decisions to confirm
+## Decisions
 
-Each has a default the streams will follow unless the user says otherwise.
+Confirmed by the user, 2026-12-14:
 
-1. **Permissions:** `auto` mode in a worktree, not a container. *Needed by
-   stream 1.*
+1. **Permissions:** `auto` mode in a worktree, not a container.
 2. **Plan check:** on by default, since no person approves the plan. It costs
-   one extra session per run. *Needed by stream 2.*
-3. **Continue past `blocked`?** No: stop, and let the user fix the brief or
-   plan. *Needed by stream 2.*
-4. **PR:** opened by the runner, as a draft. *Needed by stream 5.*
+   one extra session per run.
+3. **PR:** opened by the runner, as a draft.
+
+A default, not yet confirmed; stream 2 follows it unless the user says
+otherwise:
+
+4. **Continue past `blocked`?** No: stop, and let the user fix the brief or
+   plan.
 
 ## Later, not in version 1
 
