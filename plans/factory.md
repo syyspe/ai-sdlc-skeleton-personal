@@ -5,7 +5,7 @@ loop. This file is the shared plan for building that, split into streams of
 about one session each. It is work on the skeleton itself, so there is no
 brief and no slug number: each stream is a branch and a PR.
 
-**Next: stream 2.** A stream's PR ticks its own box under "Streams" and
+**Next: stream 3.** A stream's PR ticks its own box under "Streams" and
 corrects anything here it proved wrong. Stream 6 deletes this file, so repos
 made from the template don't inherit it.
 
@@ -38,7 +38,8 @@ separate agent with fresh context.
 
 The state stays where it is today, in the commits on the branch. Running the
 same command again continues from the last commit that passed its gates. The
-run directory is a log, never state.
+run directory is a log, never state. One consequence: a passed plan check
+isn't recorded anywhere, so it runs again until code has landed on the plan.
 
 ### Gates inside a stage: stop, check, resume
 
@@ -56,8 +57,8 @@ Existing hooks keep running as guardrails.
 
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
-| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; test command set and green on the base commit; `claude` and `gh` authenticated; no other run on this slug |
-| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; every Work order step says `test:`; no overlap with another stream's Affected files |
+| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green on the base commit, and leaves no files behind; `claude` and `gh` authenticated; no other run on this slug |
+| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; every Work order step says `test:`; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
 | Plan check | `factory-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
 | Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
 | Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass**; test files unchanged since `Red:`, or the commit message says why |
@@ -72,7 +73,10 @@ so an agent can't loosen its own gates. A brief that needs those files is not
 factory work.
 
 **A failed gate** goes back to the same session with its output, up to
-`gate_retries` times, then the run stops. A verify or review failure goes
+`gate_retries` times per gate, then the run stops. After a fix all the stage's
+gates run again. The plan check counts as the plan's last gate: its findings go
+to the plan session, and a fresh session checks again. An overlap stops the run
+at once, because which stream goes first is the user's call. A verify or review failure goes
 back to the build session instead, and verify and review then run again from
 fresh sessions, up to `rework_rounds` times.
 
@@ -109,8 +113,10 @@ Set in `.claude/factory/config.json`, per stage and for the whole run:
 - On a subscription the USD figure is list price, not money charged. It still
   works as a cap. The real limit there is the usage window, which the stream
   reports as `rate_limit_event`: the run stops cleanly when it is reached.
-- A session cut off mid-step leaves a dirty tree. The runner saves it as a
-  patch in the run directory and resets the worktree to the last commit.
+- A session cut off mid-step leaves a dirty tree. The runner saves it as
+  `set-aside.patch` in the run directory and resets the worktree to the last
+  commit. Commits that touched files the stage may not change go the same way,
+  or the next run would take them for approved.
 
 ### Logs
 
@@ -135,12 +141,17 @@ tokens it took, not what it said.
 
 - Each run works in its own git worktree, named as the `worktree` skill does.
   The runner and its config are read from the checkout the user started it in,
-  not from the worktree the agents can edit.
+  not from the worktree the agents can edit. A branch checked out elsewhere
+  stops the run: the user switches that checkout away first.
+- A fresh worktree has no installed dependencies. `setup` in `config.json` (for
+  example `npm ci`) runs there at the start of every run.
 - Agents run with `--permission-mode auto --permission-prompts none`: routine
   work goes through, risky actions are refused instead of asked about.
-  `git push` and `gh` are denied to agents; only the runner uses them. The
-  rule is a guardrail, not a wall: it matches how a command starts, so
-  `git -C . push` and `sh -c "git push"` get past it (fact 13).
+  `git push` and `gh` are denied to agents; only the runner uses them. Those
+  rules match how a command starts (fact 13), so the sessions' environment
+  also rewrites origin's address for pushes to one that doesn't exist, which
+  catches `git -C . push` and `sh -c "git push"` too. Still open: `gh` run
+  through `sh -c`, and a remote that has its own `pushurl`.
 - `--strict-mcp-config`, so the user's personal connectors aren't in reach.
 - A worktree is not a sandbox. Agents run the project's code with the user's
   account and network. Running in a container is the stronger option, listed
@@ -193,6 +204,11 @@ these; the first four are traps.
     the difference, so the costs add up.
 15. `num_turns` in the result event isn't the number of model turns (7 for 5).
     The runner counts messages.
+16. `--json-schema` works across `--resume`: each call returns its own
+    `structured_output` in the result event.
+17. A plan agent told to load skills with the Skill tool read their files with
+    `cat` instead. A prompt that has to satisfy the skills gate must name the
+    skill and the tool, and the gate will need its retry.
 
 ## Streams
 
@@ -210,12 +226,10 @@ network.
   turn costs of a live run, resumes and a subagent included, add up to the
   billed total.
 
-- [ ] **2. `factory-plan-stage`: from brief to a checked plan.**
+- [x] **2. `factory-plan-stage`: from brief to a checked plan.**
   `run.py` with preflight, worktree, run lock, `gates.jsonl`, retry loop,
-  stop and continue. It adds `gate_retries` to `config.json` (stream 4 adds
-  `rework_rounds`). Decide whether to close the push gap in fact 13, for
-  example with a `pushurl` that goes nowhere, set through the sessions'
-  environment. The `factory-plan` and `factory-plan-check` agents and
+  stop and continue. It adds `gate_retries` and `setup` to `config.json`
+  (stream 4 adds `rework_rounds`). Close the push gap in fact 13. The `factory-plan` and `factory-plan-check` agents and
   their gates. The SessionStart hook must recognise a factory run: today it
   would tell the agent to call `EnterPlanMode`, or to bootstrap. An
   Assumptions section in the plan template.
@@ -224,8 +238,10 @@ network.
 
 - [ ] **3. `factory-build-stage`: red and green, step by step.**
   Work order parsing, the `factory-build` agent, the red, green and end
-  gates, the skills gate, the patch-and-reset after a cut-off session, and
-  continuing from a `Red:` commit.
+  gates, the skills gate, and continuing from a `Red:` commit.
+  `documents.work_steps` splits the Work order, and `Repo.set_aside` is the
+  patch-and-reset after a cut-off session. Preflight stops today when code has
+  landed since the plan, and wants green tests: both change here.
   *Done when:* a small live stream builds step by step; code committed
   without a red test, a red test that passes, and an edited test are each
   caught.
@@ -263,8 +279,7 @@ Confirmed by the user, 2026-12-14:
    one extra session per run.
 3. **PR:** opened by the runner, as a draft.
 
-A default, not yet confirmed; stream 2 follows it unless the user says
-otherwise:
+A default, not yet confirmed; stream 2 follows it:
 
 4. **Continue past `blocked`?** No: stop, and let the user fix the brief or
    plan.

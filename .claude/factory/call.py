@@ -17,9 +17,10 @@ GRACE_SECONDS = 30
 
 
 class Call:
-    def __init__(self, command, cwd, limits):
+    def __init__(self, command, place, limits):
+        """place: the cwd and env to run in."""
         self.command = command
-        self.cwd = cwd
+        self.place = place
         self.limits = limits
         self.results = []
         self.result = None  # the last one, unless a new turn began after it
@@ -41,7 +42,7 @@ class Call:
             # Its own process group: Ctrl-C reaches only the runner, which
             # then interrupts the session and waits for its result.
             self.process = subprocess.Popen(
-                self.command, cwd=self.cwd, stdin=stdin, stdout=subprocess.PIPE,
+                self.command, **self.place, stdin=stdin, stdout=subprocess.PIPE,
                 stderr=stderr, start_new_session=True,
             )  # fmt: skip
             self.after(self.limits["minutes"] * 60, self.stop, "minutes")

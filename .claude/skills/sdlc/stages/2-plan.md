@@ -44,6 +44,10 @@ Record the choice under the plan's Parallel streams section. A stream with a
 brief but no plan yet can't be checked this way. If the brief's Related
 streams names one, ask the user what it's going to touch.
 
+Anything the plan decides that neither the brief nor the user said goes under
+its Assumptions, with the reason. Ask instead of assuming when the answer
+would change what gets built.
+
 Once the Affected files are settled, fill the plan's Docs section from the
 docs you read: which ones this change will make untrue, and whether it adds
 an area that needs a page of its own. Stage 4's docs step works from that

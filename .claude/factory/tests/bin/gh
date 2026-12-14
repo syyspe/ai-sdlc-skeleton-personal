@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stands in for the real gh in tests. FAKE_GH_LOGGED_OUT set: not logged in.
+[ -z "${FAKE_GH_LOGGED_OUT:-}" ]

@@ -19,6 +19,10 @@
 set -euo pipefail
 cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || exit 0
 
+# The factory tells its agents what to do. The instructions below are for a
+# session with a user in it.
+[ -z "${FACTORY_RUN:-}" ] || exit 0
+
 if [ ! -f .claude/.bootstrapped ]; then
   cat <<'EOF'
 {"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "This is an unconfigured clone of the ai-sdlc-skeleton (no .claude/.bootstrapped marker). Start the bootstrap flow immediately in your first message: a one-line intro plus the first question (project name and purpose) in the same message — don't ask permission to begin, and don't bundle further questions in with it. Follow .claude/skills/bootstrap/SKILL.md exactly: one question at a time, waiting for each reply, including its tech-stack scaffolding step."}}

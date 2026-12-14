@@ -19,6 +19,13 @@ date: <YYYY-MM-DD>
 Each step that names a test is built red, green, refactor: the test is
 committed failing before its code (`.claude/skills/sdlc/stages/3-build.md`).
 
+## Assumptions
+
+- `<what this plan decided that the brief doesn't say>` — `<why>`
+
+Write "None" rather than deleting the section, so a reader knows nothing was
+assumed.
+
 ## Contracts
 
 - Errors: `<the error contract, if this plan decides it — see the
