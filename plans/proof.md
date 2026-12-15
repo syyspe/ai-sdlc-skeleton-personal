@@ -1,0 +1,149 @@
+# Proof of work: plan and streams
+
+A factory run ends in a PR that nobody has watched being built. This adds
+proof: what the change looks like when it runs. For a web UI that means
+screenshots, for a CLI the commands and their output, collected into one HTML
+page per stream. It also brings end-to-end tests into the process where a
+project has a UI, since the screenshots come from them.
+
+Work on the skeleton itself, so there's no brief and no slug: each stream is a
+branch and a PR. **Next: stream 1.** A stream's PR ticks its own box under
+"Streams" and corrects anything here it proved wrong. Stream 5 deletes this
+file, so repos made from the template don't inherit it.
+
+## Design
+
+### The plan says what proves the change
+
+The plan gets a `## Proof` section, written in Stage 2 next to Tests and Docs.
+It lists one entry per item of the brief's "What done looks like":
+
+- **CLI:** a command and what to look for in its output, such as
+  `` `./notes add "x" && ./notes list` — the new note is listed ``.
+- **Web:** the name of an e2e test, whose screenshots show the item.
+- `None — <why>` for a change with nothing to show, such as a refactor.
+
+The plan gates require the section (or `None`). The plan check judges whether
+the entries cover "What done looks like".
+
+### The runner collects it, no agent does
+
+Following "the runner decides, the agents work": `proof.py` runs after review
+passes and before docs. It doesn't trust an agent's screenshots. It runs
+things itself, in the worktree, on the reviewed commit:
+
+- **CLI:** each command from the Proof section through `sh -c`, with a timeout.
+  It records stdout, stderr and the exit code.
+- **Web:** the `E2E:` command from `CLAUDE.md`, with Playwright's JSON reporter
+  added. It takes the named tests' screenshot attachments and their pass or
+  fail result. A test attaches each one explicitly (`testInfo.attach`) under a
+  stable screen name, such as `settings-page` or `settings-page-saved`, rather
+  than relying on `screenshot: 'on'`. Each one is taken right after reaching
+  the screen, before any assertion about new behaviour. Both rules keep the
+  before/after of stream 5 possible without changing stream 3's tests.
+
+It writes `proof.html`: one section per entry, with the brief item, the command
+or test, and its output or screenshots. The page is a single file with images
+inlined as data URIs, so it can be opened, mailed or attached as it is.
+
+**Gate:** every entry produced something. A command that exits non-zero, or a
+named test that's missing, failed or has no screenshot, fails the gate. That
+goes back to the build session, like a verify failure, within `rework_rounds`.
+
+**Interactive use:** `python3 .claude/factory/proof.py <slug>` works on its own
+too, so Stage 4 Ship can produce the same page by hand.
+
+### Where the page goes
+
+Decided: `.factory/runs/<slug>/<timestamp>/proof.html` (gitignored, like the
+other logs, since command output can hold secrets), plus a copy at
+`.factory/proof/<slug>.html` that's always the latest. The PR body gets a
+`## Proof` section: the entries and their pass or fail result as text, and
+where the page is on disk. Images don't go into git or the PR.
+
+### End-to-end tests in the process
+
+- **Bootstrap**, for UI stacks (Next.js, React + Node, Django, a UI-rendering
+  Other): after scaffolding, ask whether to add Playwright. If yes:
+  `npm init playwright@latest -- --quiet --browser=chromium --lang=ts`, or
+  `npm i -D @playwright/test && npx playwright install chromium`. Django uses
+  `pip install pytest-playwright && .venv/bin/playwright install chromium`.
+  Check the OS libraries with `npx playwright install --dry-run` and a launch.
+  When they're missing, give the user `! sudo npx playwright install-deps`,
+  because bootstrap doesn't install system packages (same boundary as the
+  Node runtime). Record the verified Playwright version.
+- **`CLAUDE.md`:** an optional `E2E:` line under Commands. The single Test
+  command stays the gate. E2E runs in verify and proof, since it's slower and
+  needs a server (Playwright's `webServer` config starts one).
+- **Factory config:** `setup` gains `&& npx playwright install chromium` (fast
+  when it's already cached). Add `e2e/*` and `*/e2e/*` to `test_files`.
+- **Stage 2 (`2-plan.md`, plan template):** when `E2E:` is set and a step
+  changes what a user sees or does in the UI, that step's `test:` is an e2e
+  test. The `Proof` section's rules go here as well.
+- **Stage 4 / verifier:** run `E2E:` when it's set, alongside Test.
+- **Bootstrap for a CLI:** no Playwright. Proof is CLI-type.
+
+## Streams
+
+- [ ] **1. Proof for CLIs.** `proof.py` (Proof section parser, command runner,
+  HTML writer), the plan section and its gate, the run.py wiring (after
+  verify, before docs), the PR body section, and tests in
+  `.claude/factory/tests/`.
+- [ ] **2. E2E in the process.** Bootstrap's Playwright step, the `E2E:`
+  command line, `test_files` patterns, the `2-plan.md` and template rules,
+  verifier and Stage 4 running E2E.
+- [ ] **3. Proof for web.** Run `E2E:` with the JSON reporter, collect the
+  named screenshots per test, inline them into the page. The plan rules and
+  `2-plan.md` state the naming and the screenshot-before-assertions rule.
+- [ ] **4. Trial and close.** One factory run each on a CLI brief and a small
+  web brief in `/projects/tests/factory-live/app` (or a new web trial repo).
+  Fix what it shows. Update the factory README (stage table, logs table),
+  the `factory` skill and the repo README.
+- [ ] **5. Before and after, for web.** Proof also checks out the stream's
+  start commit in a second worktree, with the branch's e2e test files on top
+  of the old code. It runs the named tests there and pairs the shots by screen
+  name, side by side in the page. A screen with no before shot is marked new.
+  A test that fails on the old code before reaching its screenshot is
+  expected, not a gate failure. The shot is simply missing and noted. Before
+  shots from earlier streams' logs aren't used: they're stale once anything
+  else has merged, and only exist on the machine that ran them. Expect roughly
+  double the E2E time, so it could be a config switch, on by default for web.
+  Trial it on the web brief from stream 4, document it, and delete this
+  file.
+
+## Decisions
+
+Made 2026-12-15:
+
+1. The page stays local, under `.factory/`.
+2. A failed proof stops the run after the rework rounds, like a failed verify.
+3. Before/after screenshots come in stream 5, as fresh shots taken on the
+   stream's start commit. Stream 3's naming and timing rules prepare for it.
+
+## This machine's Playwright (not repo work)
+
+Findings from 2026-12-15:
+
+- **What's here is the standard layout.** Playwright is meant to be a
+  per-project dev dependency (`@playwright/test` pinned in `package.json`),
+  not a global install. Its browsers are Playwright's own builds, pinned per
+  Playwright version, and `npx playwright install` puts them in the shared
+  cache `~/.cache/ms-playwright` (overridable with `PLAYWRIGHT_BROWSERS_PATH`).
+  System browsers aren't used, except Chrome via `channel: 'chrome'`.
+- **Why there are three of each:** `~/.cache/ms-playwright/.links` records
+  three projects, each pinning a different version. Playwright deletes a
+  browser revision on its next install once no linked project needs it, so
+  nothing here is orphaned yet. It's about 3.5 GB.
+  - `/projects/mooc/nextjs/blogs`: 1.62.1
+  - `/projects/tests/gwt/e2e`: 1.63.0
+  - `/projects/nextpath-course/workout-app`: 1.64.1
+  - Latest on npm: 1.66.0
+- **To bring it up to date**, project by project, in the ones still in use:
+  `npm i -D @playwright/test@latest && npx playwright install`. For a project
+  that's finished, delete its `node_modules` instead. The next `playwright
+  install` anywhere then removes the revisions nobody needs. `npx playwright
+  uninstall --all` clears the cache completely; projects reinstall on demand.
+- The OS libraries (libnss3, libgbm1, libasound2) are present. `sudo npx
+  playwright install-deps` fills in any that a newer version needs.
+- No global `playwright` and no system browser are needed. The factory and
+  bootstrap use the project's own version through `npx`.
