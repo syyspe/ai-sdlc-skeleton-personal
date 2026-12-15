@@ -52,12 +52,26 @@ class Shown:
     def failed(self):
         if self.test:
             return bool(self.problem)
-        return self.command is not None and self.exit_code != 0
+        return self.command is not None and (self.exit_code != 0 or self.silent)
+
+    @property
+    def silent(self):
+        """A command that printed nothing shows the reader nothing."""
+        return not (self.stdout + self.stderr).strip()
+
+    @property
+    def outcome(self):
+        """What running the command came to, in words."""
+        if not self.failed:
+            return "ran"
+        if self.exit_code == 0:
+            return "failed, printed nothing"
+        return f"failed, exit {self.exit_code}"
 
 
 def proof_gate(job):
-    """Passes when every command exits 0 and every e2e test passes with a
-    screenshot. Writes the page into the run's logs and its latest copy."""
+    """Passes when every command exits 0 and prints something, and every e2e
+    test passes with a screenshot. Writes the page into the run's logs and its latest copy."""
     tree = job.worktree
     shown = collect(tree, job.slug)
     if not shown:
@@ -137,6 +151,12 @@ def failures(shown, plan):
 def failure(entry):
     if entry.test:
         return f"{entry.number}. e2e `{entry.test}`: {entry.problem[-2000:]}"
+    if entry.exit_code == 0:
+        return (
+            f"{entry.number}. `{entry.command}` printed nothing. If the code should "
+            "print something here, fix it. If the command hides the output, by capturing "
+            "or comparing it, the Proof section is wrong: report blocked."
+        )
     return (
         f"{entry.number}. `{entry.command}` exited {entry.exit_code}:\n"
         f"{(entry.stderr or entry.stdout).strip()[-2000:]}"
@@ -157,8 +177,7 @@ def summary(shown):
         if entry.command is None:
             lines.append(f"{entry.number}. {entry.look_for}")
             continue
-        verdict = f"failed, exit {entry.exit_code}" if entry.failed else "ran"
-        lines.append(f"{entry.number}. `{entry.command}`: {verdict}. Look for: {entry.look_for}")
+        lines.append(f"{entry.number}. `{entry.command}`: {entry.outcome}. Look for: {entry.look_for}")
     return "\n".join(lines)
 
 

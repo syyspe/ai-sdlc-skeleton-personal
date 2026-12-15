@@ -61,6 +61,14 @@ the finished build, and has to exit 0. An item with nothing a command could
 show says `None — <why>`, and so does the whole section for a change such as
 a refactor.
 
+The command shows the program's output to a person; the tests check it. So
+let what the program prints reach the page: don't capture it in a variable,
+compare it, or send it to `/dev/null`. A command that passes in silence
+shows nothing. For an item where the program is meant to fail, end the
+entry with `; echo "exit $?"`: the entry exits 0 and the page shows the
+program's error and its exit code, such as `` `./notes remove 9; echo "exit
+$?"` — the error, then exit 1 ``.
+
 An item a user sees in the browser is shown by an e2e test instead, when
 `CLAUDE.md`'s `E2E:` command runs Playwright Test: `` 1. e2e `saves the
 theme` — the saved banner over the form ``. Name the test by its title, or
@@ -88,6 +96,11 @@ build commits each named test failing before its code, and `verifier` checks
 that order (`3-build.md`), but only for the steps that name a test. A step
 with no test named escapes both. If you can't name a step's test, the step
 is too big or too vague: split it or make it concrete.
+
+A test that an earlier step's code already makes pass can't fail first, so
+it is never a step of its own. Name it as one more test of the step that
+makes it pass, such as `` test: e2e `keeps the count`, e2e `ignores a bad
+stored count` ``. That holds for a test written for the Proof section too.
 
 When `CLAUDE.md` has an `E2E:` command, a step that changes what a user sees
 or does in the UI names an end-to-end test, in `e2e/`, that drives it in the

@@ -81,7 +81,9 @@ An item a user sees in the browser can name an e2e test instead, as
 ``e2e `<test title>` — <what its screenshots show>``. The factory runs each
 command, and the e2e tests through `CLAUDE.md`'s `E2E:` command, after the
 build (`.claude/factory/proof.py`). It puts their output and screenshots on
-a page for the PR, so the user sees the change run.
+a page for the PR, so the user sees the change run. A command shows what
+the program prints, it doesn't check it: no captured output or comparisons.
+An expected failure ends with `; echo "exit $?"`, so the entry exits 0.
 An item with nothing to show says `None — <why>`. Write "None — <why>"
 rather than deleting the section for a change with nothing to show at all,
 such as a refactor.

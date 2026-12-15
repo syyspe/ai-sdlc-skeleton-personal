@@ -7,7 +7,7 @@ page per stream. It also brings end-to-end tests into the process where a
 project has a UI, since the screenshots come from them.
 
 Work on the skeleton itself, so there's no brief and no slug: each stream is a
-branch and a PR. **Next: stream 4.** A stream's PR ticks its own box under
+branch and a PR. **Next: stream 5.** A stream's PR ticks its own box under
 "Streams" and corrects anything here it proved wrong. Stream 5 deletes this
 file, so repos made from the template don't inherit it.
 
@@ -122,10 +122,30 @@ where the page is on disk. Images don't go into git or the PR.
   items are command entries that run the pytest test (output, no
   screenshots); bootstrap says so. Tested with a fake `E2E:` that writes a
   report, and by hand against Playwright 1.64.1.
-- [ ] **4. Trial and close.** One factory run each on a CLI brief and a small
-  web brief in `/projects/tests/factory-live/app` (or a new web trial repo).
-  Fix what it shows. Update the factory README (stage table, logs table),
-  the `factory` skill and the repo README.
+- [x] **4. Trial and close.** Runs on 2026-12-15, all on Sonnet: CLI briefs
+  005-search and 006-edit in `/projects/tests/factory-live/app`, and web
+  brief 001-counter-reset in a new private repo, `syyspe/factory-trial-web`
+  (React + Vite + Vitest + Playwright 1.66.0), at
+  `/projects/tests/factory-live/web`. All three ended in a draft PR, at
+  0.71 to 0.89 USD. What they showed, and fixed here:
+  - The planner wrote CLI proof commands as assertions (`out=$(…) && [
+    "$out" = … ]`), which pass in silence: the page showed "(nothing)". The
+    plan check's wording asked for that ("exits 0 only when the item
+    works"). Now a command lets the program's output through, an expected
+    failure ends `; echo "exit $?"`, and a command that prints nothing fails
+    the proof gate. 006-edit, run after the fix, shows real output.
+  - A web plan gave the test for a brief item its own step, after the code
+    that makes it pass, so it could never go red and the build stopped
+    blocked. `2-plan.md` and the plan check now say such a test is one more
+    test of the step that makes it pass. The rerun did that and passed.
+  - A fresh web project fails preflight: Playwright exits 1 with no tests,
+    and bootstrap deleted the example. Now bootstrap writes a smoke test of
+    the app's home page (the admin login page for Django) and keeps it
+    until the first UI plan replaces it. `--pass-with-no-tests` was tried
+    and dropped: a wrong `testDir` would pass too.
+  Not fixed: bootstrap's Vite scaffold has no unit test runner, so it gets
+  no Test command (the trial added Vitest by hand); and `gh repo create
+  --push` leaves origin's HEAD unset, which preflight reports clearly.
 - [ ] **5. Before and after, for web.** Proof also checks out the stream's
   start commit in a second worktree, with the branch's e2e test files on top
   of the old code. It runs the named tests there and pairs the shots by screen

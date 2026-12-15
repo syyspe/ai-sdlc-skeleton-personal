@@ -61,6 +61,14 @@ nope"
 expect "the page shows the failure" "$(page)" "failed, exit 3"
 expect "and the errors" "$(page)" '<pre class="stderr">nope'
 
+# --- A command that prints nothing shows nothing, so it fails too.
+proved "s|1. \`sh src/export.sh\`|1. \`out=\$(sh src/export.sh) \&\& [ -n \"\$out\" ]\`|"
+set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
+factory
+same "a silent command stops" "$code $(calls)" "1 0"
+expect "says it printed nothing" "$out" "printed nothing. If the code should print something here, fix it."
+expect "the page says so" "$(page)" "failed, printed nothing"
+
 # --- What the commands write is taken away again.
 proved "s|1. \`sh src/export.sh\`|1. \`echo x >out.txt; echo >>src/export.sh; sh src/export.sh\`|"
 approves 1
@@ -139,7 +147,7 @@ e2e_report true "[$SHOT]"
 factory
 same "web: a test named with its describe block" "$code" 0
 
-proof_is '1. `echo x >>src/export.sh` — x
+proof_is '1. `echo x | tee -a src/export.sh` — x
 2. e2e `export page` — the export page' "$WEB" && approves 1
 e2e_report true "[$SHOT]"
 factory

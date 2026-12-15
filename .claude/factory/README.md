@@ -57,7 +57,7 @@ Existing hooks keep running as guardrails.
 | Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass** (Test, then E2E if `CLAUDE.md` has it); lint passes; test files unchanged since `Red:`, or the commit message says why in a `Test-change:` line |
 | Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and Proof section and `CLAUDE.md`'s Test, Lint and E2E commands are unchanged |
 | Sync | none | Before verify and again before the docs, if the default branch has moved: the branch is rebased onto it, or merged with it once it has been pushed; then setup, tests and lint pass again |
-| Proof | none | `proof.py` runs each command of the plan's Proof section with `sh -c` in the worktree, 5 minutes at most, and writes stdout, stderr and exit codes to `proof.html`. For its `e2e` entries it runs `CLAUDE.md`'s E2E command once, with Playwright's JSON reporter added (`PW_TEST_REPORTER`), and puts the image attachments of each named test on the page. Every command exits 0; every named test passes and attached a screenshot. Then the worktree is put back as committed |
+| Proof | none | `proof.py` runs each command of the plan's Proof section with `sh -c` in the worktree, 5 minutes at most, and writes stdout, stderr and exit codes to `proof.html`. For its `e2e` entries it runs `CLAUDE.md`'s E2E command once, with Playwright's JSON reporter added (`PW_TEST_REPORTER`), and puts the image attachments of each named test on the page. Every command exits 0 and prints something, since a silent one shows the reader nothing; every named test passes and attached a screenshot. Then the worktree is put back as committed |
 | Verify | `verifier` (fresh; also the interactive one) | Verdict PASS or PASS WITH CONCERNS, whose concerns are logged for the PR; it changed nothing. The runner's own test run on that commit is the build's last gate, or preflight's |
 | Review | `factory-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
 | Rework | the build session | A new commit, not a `Red:` one, with the `Step:` line of a built step; the plan's or the code's; the green gates |
@@ -149,7 +149,10 @@ Set in `.claude/factory/config.json`, per stage and for the whole run:
   or the next run would take them for approved.
 
 **Where the defaults come from.** Three briefs for a command-line tool of
-about 50 lines of Python, run on 2026-12-14. Figures are totals over all of a
+about 50 lines of Python, run on 2026-12-14, and two with proof on
+2026-12-15, the second on a Vite React page with Playwright. Its first run
+stopped in the build on a step whose test couldn't fail; the plan rules
+that let it through are fixed, and the run is in its totals. Figures are totals over all of a
 stream's runs, at list price:
 
 | Brief | Model | Steps | Rework rounds | Turns | Tokens | Minutes | USD |
@@ -157,6 +160,8 @@ stream's runs, at list price:
 | Tags, filtering by tag | Sonnet | 5 | 0 | 50 | 142,679 | 3 | 0.81 |
 | CSV import | Sonnet | 6 | 1 | 72 | 214,943 | 5 | 1.24 |
 | HTTP server | Opus 5.5 | 10 | 1 | 81 | 543,121 | 19 | 6.24 |
+| Search, with proof | Sonnet | 5 | 0 | 46 | 171,539 | 2 | 0.89 |
+| React counter, e2e proof | Sonnet | 3 | 0 | 77 | 212,192 | 5 | 1.21 |
 
 The stage limits are five times or more what the Opus stream used in that
 stage, and three times for the plan check, since a real codebase takes more

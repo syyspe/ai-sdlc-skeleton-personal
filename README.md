@@ -132,8 +132,13 @@ command that passes.
    It works in a worktree beside your checkout, so you can go on working.
    Ctrl-C stops it cleanly.
 4. **Read the PR**, its Assumptions first: those are the decisions made
-   without you. Mark it ready and merge it, or close it. The factory doesn't
-   follow up on a PR; changes to it are yours, in the worktree.
+   without you. Then open its proof page, `.factory/proof/007-csv-export.html`:
+   the change running, as the plan said it would be shown. For a command-line
+   tool that's commands and their output; for a web UI, with an `E2E:`
+   command, the screenshots its e2e tests took. The program ran them on the
+   reviewed commit, not an agent. The page stays on your machine. Mark the
+   PR ready and merge it, or close it. The factory doesn't follow up on a PR;
+   changes to it are yours, in the worktree.
 
 **If it stops**, it says why: an agent needs a decision, a check kept failing,
 or a limit was reached. Sort that out and run the same command again; it
