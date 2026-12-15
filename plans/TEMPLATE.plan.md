@@ -79,9 +79,9 @@ section, so the docs step knows it was considered.
 One entry per item of the brief's "What done looks like", numbered as there.
 An item a user sees in the browser can name an e2e test instead, as
 ``e2e `<test title>` — <what its screenshots show>`` (for pytest, the test's
-function name or node id). The factory runs each
+function name or node id). The autopilot runs each
 command, and the e2e tests through `CLAUDE.md`'s `E2E:` command, after the
-build (`.claude/factory/proof.py`). It puts their output and screenshots on
+build (`.claude/autopilot/proof.py`). It puts their output and screenshots on
 a page for the PR, so the user sees the change run. A command shows what
 the program prints, it doesn't check it: no captured output or comparisons.
 An expected failure ends with `; echo "exit $?"`, so the entry exits 0.

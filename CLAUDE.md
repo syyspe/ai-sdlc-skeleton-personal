@@ -14,7 +14,7 @@
 - E2E: `<end-to-end test command>` — delete this line if the project has no UI
 
 Test is the gate before a PR. E2E is slower and starts its own server; the
-verifier, Stage 4 and the software factory run it after Test when it's set.
+verifier, Stage 4 and the autopilot run it after Test when it's set.
 
 Expected healthy output for tests: `<e.g. "N passed, 0 failed">`
 

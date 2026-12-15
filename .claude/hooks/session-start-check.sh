@@ -19,9 +19,9 @@
 set -euo pipefail
 cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || exit 0
 
-# The factory tells its agents what to do. The instructions below are for a
+# The autopilot tells its agents what to do. The instructions below are for a
 # session with a user in it.
-[ -z "${FACTORY_RUN:-}" ] || exit 0
+[ -z "${AUTOPILOT_RUN:-}" ] || exit 0
 
 if [ ! -f .claude/.bootstrapped ]; then
   cat <<'EOF'

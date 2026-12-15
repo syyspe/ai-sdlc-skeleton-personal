@@ -27,5 +27,8 @@ __pycache__/
 # state — git worktrees check out tracked files only, so ignoring it would
 # make every parallel worktree look unconfigured and re-run bootstrap.
 
-# Factory run logs. They hold file contents and command output.
+# Autopilot run logs. They hold file contents and command output.
+.autopilot/
+# Run logs from before the autopilot was renamed from the software factory.
+# Kept so a repo that syncs the rename doesn't stop ignoring its old logs.
 .factory/

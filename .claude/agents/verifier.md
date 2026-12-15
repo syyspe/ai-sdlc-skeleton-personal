@@ -83,7 +83,7 @@ explicitly rather than guessing.
 
 Change nothing: no edits, no commits, no files left in the worktree.
 
-When the session asks for structured output (the software factory does),
+When the session asks for structured output (the autopilot does),
 `verdict` is the verdict and `findings` has one string for each failure or
 concern: the file or Work order step, what is wrong, and what would put it
 right. What you checked and found in order is not a finding; with nothing

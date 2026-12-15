@@ -12,7 +12,7 @@ and the three worth keeping on every project. The others aren't policy — they 
 `bootstrap/` (one-time project setup), `worktree/` (parallel work streams),
 `review/` (`/review` — Stage 4's default local pass against
 `REVIEW.md`, run inline instead of fanning out into subagents),
-`factory/` (`/factory` — checks a brief before an unattended run),
+`autopilot/` (`/autopilot` — checks a brief before an unattended run),
 `document/` (`/document` — keeps `docs/` in step with the code, Stage 4's
 docs step) and `document-baseline/` (`/document-baseline` — documents an
 existing codebase; it sets `disable-model-invocation`, so it runs only when
