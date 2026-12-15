@@ -33,6 +33,12 @@ that file and the repository alone.
    decided yet", its Contracts section decides both. If it adds something
    that can fail, its Failure cases say what the caller gets.
 
+7. **Its proof shows the brief done.** The Proof section has an entry for
+   each item of "What done looks like", numbered as there. Each command runs
+   from the repository's root on the finished build, exits 0 only when the
+   item works, and prints what its "look for" says. `None` is only for an
+   item, or a whole change, with nothing a command could show.
+
 Wording, style and a design you would merely have done differently are not
 findings.
 

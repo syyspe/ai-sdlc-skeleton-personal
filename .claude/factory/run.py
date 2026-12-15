@@ -72,8 +72,7 @@ def only_run(directory):
 
 def execute(slug, settings):
     repo = Repo(FACTORY.parent.parent)
-    main = next(iter(repo.worktrees().values()))
-    logs = main / ".factory/runs" / slug
+    logs = repo.main_checkout() / ".factory/runs" / slug
     with only_run(logs):
         run_dir = logs / datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
         run = Run(settings, run_dir)

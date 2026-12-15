@@ -67,6 +67,19 @@ Stage 4's docs step works from this list, alongside what `doc-check.py`
 finds. Write "None — no documented area changes" rather than deleting the
 section, so the docs step knows it was considered.
 
+## Proof
+
+1. `<a command that shows brief item 1 working>` — `<what to look for in
+   its output>`
+2. ...
+
+One entry per item of the brief's "What done looks like", numbered as there.
+The factory runs each command after the build (`.claude/factory/proof.py`)
+and puts its output on a page for the PR, so the user sees the change run.
+An item with nothing to show says `None — <why>`. Write "None — <why>"
+rather than deleting the section for a change with nothing to show at all,
+such as a refactor.
+
 ## Risks / rollback
 
 Anything hard to reverse, and how to undo it. Delete this section if nothing

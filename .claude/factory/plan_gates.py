@@ -4,6 +4,7 @@ from documents import (
     affected_paths,
     named_test,
     placeholders,
+    proof_entries,
     sections,
     shared_paths,
     work_steps,
@@ -11,7 +12,7 @@ from documents import (
 from gates import Result, branch_problem
 from repo import DEFAULT
 
-SECTIONS = ("Affected files", "Work order", "Assumptions", "Tests", "Docs")
+SECTIONS = ("Affected files", "Work order", "Assumptions", "Tests", "Docs", "Proof")
 
 
 def stray_work(job):
@@ -45,11 +46,14 @@ def plan_gates(job):
     def steps():
         return Result("every step has a test", untested(tree.read("HEAD", job.plan)))
 
+    def provable():
+        return Result("every proof entry runs something", unprovable(tree.read("HEAD", job.plan)))
+
     def overlaps():
         # Which stream goes first is the user's call, so no agent is asked.
         return Result("no overlap with another stream", overlap(job), final=True)
 
-    return [committed, alone, complete, steps, overlaps]
+    return [committed, alone, complete, steps, provable, overlaps]
 
 
 def gaps(plan, template):
@@ -68,6 +72,27 @@ def untested(plan):
     bad = [step.splitlines()[0] for step in steps if not named_test(step)]
     if bad:
         return "these steps don't say `test:` and what it is:\n" + "\n".join(bad)
+    return ""
+
+
+def unprovable(plan):
+    """The Proof section is None, or numbered entries that each give a
+    command in backticks or say None."""
+    proof = sections(plan).get("Proof", "")
+    entries = proof_entries(plan)
+    if proof.lower().startswith("none"):
+        return ""
+    if not entries:
+        return "the Proof section has no numbered entries (`1. ...`), and doesn't say None"
+    bad = [
+        f"{number}. {rest}" for number, command, rest in entries
+        if command is None and not rest.lower().startswith("none")
+    ]  # fmt: skip
+    if bad:
+        return (
+            "these Proof entries give no command in backticks, and don't say "
+            "None:\n" + "\n".join(bad)
+        )
     return ""
 
 

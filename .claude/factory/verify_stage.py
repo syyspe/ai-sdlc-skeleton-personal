@@ -1,8 +1,9 @@
-"""From a built branch to one that is verified and reviewed.
+"""From a built branch to one that is proven, verified and reviewed.
 
-Two agents that didn't write the code judge it. What they find goes back to
-the build session, and then both judge again. Neither verdict is recorded on
-the branch, so the next run asks for them again.
+The runner runs the plan's Proof commands, then two agents that didn't write
+the code judge it. What fails goes back to the build session, and then all
+three judge again. No verdict is recorded on the branch, so the next run asks
+for them again.
 """
 
 from agents import ask
@@ -10,6 +11,7 @@ from build_gates import matches
 from build_stage import build, clean_up
 from gates import Result, branch_problem
 from progress import Task
+from proof import proof_gate
 from repo import DEFAULT
 from session import Session
 from shell import Stopped
@@ -35,12 +37,15 @@ def verify_stage(job, builder):
 
 
 def judge(job):
-    """The first failure, None if both agents pass the branch."""
+    """The first failure, None if the proof and both agents pass the branch.
+    The proof goes first: it costs no agent."""
     tree = job.worktree
     base = tree.git("merge-base", DEFAULT, "HEAD")
-    return job.gates.first_failure(
-        "verify", [lambda: verify(job, base)]
-    ) or job.gates.first_failure("review", [lambda: review(job, base)])
+    return (
+        job.gates.first_failure("proof", [lambda: proof_gate(job)])
+        or job.gates.first_failure("verify", [lambda: verify(job, base)])
+        or job.gates.first_failure("review", [lambda: review(job, base)])
+    )
 
 
 def verify(job, base):

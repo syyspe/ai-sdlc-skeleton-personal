@@ -30,11 +30,29 @@ def placeholders(text, template):
 
 
 def work_steps(plan):
-    """The numbered steps of the Work order, each with its whole text: up to a
-    paragraph that isn't indented, such as the template's closing one."""
-    order = sections(plan).get("Work order", "")
-    steps = re.split(r"^(?=\d+\. )", order, flags=re.MULTILINE)[1:]
-    return [re.split(r"\n\s*\n(?=\S)", step)[0].strip() for step in steps]
+    """The numbered steps of the Work order."""
+    return numbered(sections(plan).get("Work order", ""))
+
+
+def numbered(text):
+    """A numbered list's items, each with its whole text: up to a paragraph
+    that isn't indented, such as the plan template's closing one."""
+    items = re.split(r"^(?=\d+\. )", text, flags=re.MULTILINE)[1:]
+    return [re.split(r"\n\s*\n(?=\S)", item)[0].strip() for item in items]
+
+
+def proof_entries(plan):
+    """The Proof section's entries: (number, command, what to look for). The
+    command is None for an entry that says None, and there are no entries
+    when the whole section does."""
+    entries = []
+    for item in numbered(sections(plan).get("Proof", "")):
+        number, text = item.split(". ", 1)
+        text = " ".join(text.split())
+        found = re.match(r"(`+) ?(.+?) ?\1(?!`)(.*)", text)
+        command, rest = (found[2], found[3]) if found else (None, text)
+        entries.append((int(number), command, rest.strip(" —-:")))
+    return entries
 
 
 def named_test(step):
