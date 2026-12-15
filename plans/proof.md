@@ -7,7 +7,7 @@ page per stream. It also brings end-to-end tests into the process where a
 project has a UI, since the screenshots come from them.
 
 Work on the skeleton itself, so there's no brief and no slug: each stream is a
-branch and a PR. **Next: stream 3.** A stream's PR ticks its own box under
+branch and a PR. **Next: stream 4.** A stream's PR ticks its own box under
 "Streams" and corrects anything here it proved wrong. Stream 5 deletes this
 file, so repos made from the template don't inherit it.
 
@@ -21,7 +21,9 @@ as the brief's items, so the page can pair them:
 
 - **CLI:** a command and what to look for in its output, such as
   `` `./notes add "x" && ./notes list` — the new note is listed ``.
-- **Web:** the name of an e2e test, whose screenshots show the item.
+- **Web:** `` e2e `<test name>` `` and what its screenshots show, such as
+  `` e2e `saves the theme` — the saved banner over the form ``. The name is
+  the test's title, or its describe path joined with ` › `.
 - `None — <why>` for a change with nothing to show, such as a refactor.
 
 The plan gates require the section (or `None`), and that each entry gives a
@@ -44,8 +46,13 @@ things itself, in the worktree, on the reviewed commit:
   the worktree back as committed (`git reset --hard`, `git clean -d`), since
   a command like `./notes add` writes files. What a command writes outside
   the repo, such as under `$HOME`, stays, and a later run sees it.
-- **Web:** the `E2E:` command from `CLAUDE.md`, with Playwright's JSON reporter
-  added. It takes the named tests' screenshot attachments and their pass or
+- **Web:** the `E2E:` command from `CLAUDE.md`, once for all `e2e` entries,
+  with Playwright's JSON reporter added. Stream 3 adds it through
+  `PW_TEST_REPORTER=json` and `PLAYWRIGHT_JSON_OUTPUT_FILE` (exported before
+  the command), not `--reporter`: the variable adds a reporter beside the
+  config's instead of replacing it, and the `E2E:` line needn't be a bare
+  `playwright test`. It's undocumented (present in 1.62–1.64); if a
+  Playwright drops it, the run writes no report and proof says so. It takes the named tests' screenshot attachments and their pass or
   fail result. A test attaches each one explicitly (`testInfo.attach`) under a
   stable screen name, such as `settings-page` or `settings-page-saved`, rather
   than relying on `screenshot: 'on'`. Each one is taken right after reaching
@@ -108,11 +115,13 @@ where the page is on disk. Images don't go into git or the PR.
 - [x] **2. E2E in the process.** Bootstrap's Playwright step, the `E2E:`
   command line, `test_files` patterns, the `2-plan.md` and template rules,
   verifier and Stage 4 running E2E.
-- [ ] **3. Proof for web.** Run `E2E:` with the JSON reporter, collect the
-  named screenshots per test, inline them into the page. Bootstrap's Django
-  path uses pytest-playwright, which has no JSON reporter: decide whether web
-  proof covers it or only Playwright Test. The plan rules and
-  `2-plan.md` state the naming and the screenshot-before-assertions rule.
+- [x] **3. Proof for web.** `web_proof.py` runs `E2E:` with the JSON
+  reporter and inlines each named test's image attachments into the page.
+  The plan gate refuses an `e2e` entry when `CLAUDE.md` has no `E2E:`.
+  Decided: web proof covers Playwright Test only. A Django project's UI
+  items are command entries that run the pytest test (output, no
+  screenshots); bootstrap says so. Tested with a fake `E2E:` that writes a
+  report, and by hand against Playwright 1.64.1.
 - [ ] **4. Trial and close.** One factory run each on a CLI brief and a small
   web brief in `/projects/tests/factory-live/app` (or a new web trial repo).
   Fix what it shows. Update the factory README (stage table, logs table),
