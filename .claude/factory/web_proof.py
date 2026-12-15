@@ -29,7 +29,7 @@ COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 NO_SHOT = (
     'it took no screenshot. A Playwright test attaches one with testInfo.attach("<screen '
     'name>", ...); a pytest one has one if it uses the `page` fixture, with '
-    "pytest-playwright 0.10.0 or later"
+    "pytest-playwright 0.10.0 or later, and the E2E command doesn't set --screenshot itself"
 )
 
 
@@ -63,7 +63,9 @@ def e2e_run(command, cwd, names):
             return pytest_runs(folder / "junit.xml", cwd, names), ""
         return {}, (
             f"`{command}` exited {exit_code} and wrote no report. Web proof needs "
-            f"Playwright Test, or pytest-playwright 0.10.0 or later.\n{output[-2000:]}"
+            "Playwright Test, or pytest-playwright 0.10.0 or later. An E2E command that "
+            "sets pytest's --junitxml itself overrides the runner's.\n"
+            f"{output[-2000:]}"
         )
 
 
@@ -116,6 +118,7 @@ def attached(matching):
     and their errors. When the name matches tests in several files or
     describe blocks, each caption names the test's, so their shots don't
     pair with each other's."""
+    # pytest_proof.results decides the same for pytest, by module or class.
     several = len({(spec["file"], titles) for titles, spec in matching}) > 1
     shots, errors = [], []
     for titles, spec in matching:

@@ -25,8 +25,11 @@ def pytest_options(folder):
 
 
 def pytest_runs(report, cwd, names):
-    """name -> (ok, shots, errors) for each named test the report has. Shot
-    paths in it are relative to cwd, where pytest ran."""
+    """name -> (ok, shots, errors) for each named test the report has. Its
+    shot paths are absolute, since the runner's shots folder is outside the
+    project. An E2E command that sets its own --output inside the project
+    gets paths relative to where pytest started, which is cwd unless the
+    command changes folder."""
     cases = list(ElementTree.parse(report).iter("testcase"))
     runs = {}
     for name in names:
@@ -51,6 +54,8 @@ def results(cases, cwd):
     """All of the cases: one test in each browser or parameter, and, for a
     function name that tests in several modules or classes have, each of
     those. A skipped test didn't pass: it showed nothing."""
+    # web_proof.attached decides the same for Playwright, by file and describe
+    # blocks.
     several = len({case.get("classname") for case in cases}) > 1
     ok, shots, errors = True, [], []
     for case in cases:

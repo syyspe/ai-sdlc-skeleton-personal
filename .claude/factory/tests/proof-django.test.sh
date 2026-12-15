@@ -70,6 +70,7 @@ django_fails "a failing test" 'e2e `test_export_page`: it failed:
 AssertionError: no saved banner' "$BEFORE$FAILURE"
 expect "django: its last screen is still on the page" "$(page)" "YmVmb3Jl"
 django_fails "a test with no screenshot" 'it took no screenshot' ""
+expect "django: names --screenshot as a cause" "$out" "the E2E command doesn't set --screenshot itself"
 django_fails "a skipped test" 'e2e `test_export_page`: it failed:
 skipped: needs a database' '<skipped type="pytest.skip" message="needs a database" />'
 TO_DJANGO="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`test_import_page\` — x|"

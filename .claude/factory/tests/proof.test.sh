@@ -249,6 +249,7 @@ set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
 factory
 same "web: no report stops" "$code" 1
 expect "web: says why" "$out" '`fake-e2e` exited 0 and wrote no report. Web proof needs Playwright Test, or pytest-playwright 0.10.0 or later.'
+expect "web: and that --junitxml in E2E: overrides it" "$out" "An E2E command that sets pytest's --junitxml itself overrides the runner's."
 
 # --- By hand, for Stage 4.
 by_hand_proof() {
