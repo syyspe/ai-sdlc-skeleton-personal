@@ -179,6 +179,9 @@ screenshots." If yes, run at the repo root:
   `e2e/conftest.py` that sets `os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] =
   "true"`: Playwright's sync API runs an event loop, and Django refuses
   database calls from inside one. Add `.pytest_cache/` to `.gitignore`.
+  pytest-playwright has no report the proof page can read screenshots from,
+  so a Django project's proof is the e2e tests' commands and output. Say so
+  when asking.
 
 Then, for the Node stacks, edit `playwright.config.ts`:
 

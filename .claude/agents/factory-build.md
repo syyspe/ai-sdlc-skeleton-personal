@@ -35,8 +35,8 @@ differences:
 
 ## Rework
 
-When every step is built, the program runs the commands of the plan's Proof
-section and other agents judge the branch. The message brings you what failed
+When every step is built, the program runs the commands and e2e tests of
+the plan's Proof section and other agents judge the branch. The message brings you what failed
 or what they found. Fix the cause, and only that.
 
 - Give each commit the `Step:` line of the step whose work it corrects.

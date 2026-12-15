@@ -36,8 +36,10 @@ that file and the repository alone.
 7. **Its proof shows the brief done.** The Proof section has an entry for
    each item of "What done looks like", numbered as there. Each command runs
    from the repository's root on the finished build, exits 0 only when the
-   item works, and prints what its "look for" says. `None` is only for an
-   item, or a whole change, with nothing a command could show.
+   item works, and prints what its "look for" says. An `e2e` entry names a
+   test the Work order writes, whose screenshots would show what its "look
+   for" says. `None` is only for an item, or a whole change, with nothing a
+   command or a screenshot could show.
 
 Wording, style and a design you would merely have done differently are not
 findings.

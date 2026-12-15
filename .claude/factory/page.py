@@ -17,6 +17,9 @@ h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
 pre { background: #f6f6f6; padding: .6rem .8rem; overflow-x: auto; white-space: pre-wrap; margin: .3rem 0 .8rem; }
 pre.command { background: #1d1d1f; color: #f5f5f5; }
 pre.stderr { background: #fff4f4; }
+figure { margin: .3rem 0 1rem; }
+figure img { max-width: 100%; border: 1px solid #ddd; }
+figcaption { font-size: .85rem; color: #666; }
 .label { font-size: .8rem; color: #666; text-transform: uppercase; letter-spacing: .04em; }
 """
 
@@ -25,8 +28,8 @@ def render(slug, commit, shown):
     when = datetime.now().strftime("%Y-%m-%d %H:%M")
     head = (
         f"<h1>Proof: {escape(slug)}</h1>\n"
-        f'<p class="meta">Commit {commit[:10]}, run {when}. Each command ran '
-        "in the checkout, by the runner, not by an agent.</p>"
+        f'<p class="meta">Commit {commit[:10]}, run {when}. Each command and '
+        "test ran in the checkout, by the runner, not by an agent.</p>"
     )
     body = "\n".join(entry_html(entry) for entry in shown)
     return (
@@ -38,6 +41,8 @@ def render(slug, commit, shown):
 
 def entry_html(entry):
     title = f"<h2>{entry.number}. {escape(entry.item)}{verdict(entry)}</h2>"
+    if entry.test:
+        return "<section>\n" + "\n".join([title, *test_html(entry)]) + "\n</section>"
     if entry.command is None:
         return f"<section>\n{title}\n<p>{escape(entry.look_for)}</p>\n</section>"
     parts = [
@@ -52,7 +57,28 @@ def entry_html(entry):
     return "<section>\n" + "\n".join(parts) + "\n</section>"
 
 
+def test_html(entry):
+    """The e2e test's screenshots, in the order it took them."""
+    parts = [
+        f"<p><span class=\"label\">Look for</span><br>{escape(entry.look_for)}</p>",
+        block("E2E test", entry.test, "command"),
+    ]
+    parts += [figure(name, uri) for name, uri in entry.shots]
+    if entry.problem:
+        parts.append(block("Errors", entry.problem, "stderr"))
+    return parts
+
+
+def figure(name, uri):
+    name = escape(name)
+    return f'<figure><img src="{escape(uri)}" alt="{name}"><figcaption>{name}</figcaption></figure>'
+
+
 def verdict(entry):
+    if entry.test and entry.failed:
+        return '<span class="verdict failed">failed</span>'
+    if entry.test:
+        return '<span class="verdict ran">passed</span>'
     if entry.command is None:
         return '<span class="verdict none">nothing to run</span>'
     if entry.failed:

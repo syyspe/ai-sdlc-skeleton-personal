@@ -14,14 +14,14 @@ page() { cat .factory/runs/001-export/*/proof.html; }
 latest() { cat .factory/proof/001-export.html; }
 dirt() { git -C "$work" status --porcelain; }
 
-# proved <sed script>: a built stream whose plan's Proof section the script
-# changed. Call 1 is the first after the proof.
+# proved <sed script> [line for CLAUDE.md]: a built stream whose plan's
+# Proof section the script changed. Call 1 is the first after the proof.
 proved() {
-  planned
+  planned "${2:-}"
   by_hand "sed -i '$1' $P && git commit -qam 'plan proof'"
   by_hand "$RED; $GREEN; $PLAIN" && rm "$fake"/*
 }
-proof_is() { proved "/^## Proof/,\$d" && by_hand "printf '## Proof\n\n%s\n' '$1' >>$P && git commit -qam proof"; }
+proof_is() { proved "/^## Proof/,\$d" "${2:-}" && by_hand "printf '## Proof\n\n%s\n' '$1' >>$P && git commit -qam proof"; }
 
 # --- A good build: the command's output is on the page and the PR says so.
 proved "s/prints a,b/prints a,b <ok>/" && approves 1
@@ -38,14 +38,14 @@ expect "its output" "$(page)" '<pre class="stdout">a,b
 expect "what to look for, escaped" "$(page)" "prints a,b &lt;ok&gt;"
 expect "and the commit" "$(page)" "Commit $(git -C "$work" rev-parse --short=10 HEAD)"
 same "the latest copy is the same" "$(latest)" "$(page)"
-expect "proof runs before the agents" "$(cat .factory/runs/001-export/*/run.md)" "proof: ok: the proof commands succeed"
+expect "proof runs before the agents" "$(cat .factory/runs/001-export/*/run.md)" "proof: ok: the proof commands and tests succeed"
 
 # --- A command that fails goes back to the build session, before any agent.
 proved "s|1. \`sh src/export.sh\`|1. \`grep -c fixed src/export.sh\`|"
 agent 1 "$DONE" "$FIX" && echo simple-code >"$fake/1.skills" && approves 2
 factory
 same "a failed proof is reworked" "$code $(calls)" "0 3"
-expect "the builder hears why" "$(cat "$fake/1.prompt")" "the runner ran the commands of $P's Proof section"
+expect "the builder hears why" "$(cat "$fake/1.prompt")" "the runner ran the commands and e2e tests of $P's Proof section"
 expect "with the exit code" "$(cat "$fake/1.prompt")" '1. `grep -c fixed src/export.sh` exited 1:'
 same "its fix" "$(git -C "$work" log --reverse --format=%s main..HEAD | paste -sd '|')" "plan|plan proof|Red: export prints|Print it|Tidy up|Fix it"
 expect "the page shows the passing run" "$(page)" '<pre class="stdout">1'
@@ -55,7 +55,7 @@ proved "s|1. \`sh src/export.sh\`|1. \`echo nope >\&2; exit 3\`|"
 set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
 factory
 same "stops" "$code $(calls)" "1 0"
-expect "says why" "$out" "gate 'the proof commands succeed' still fails after 0 rounds"
+expect "says why" "$out" "gate 'the proof commands and tests succeed' still fails after 0 rounds"
 expect "with its errors" "$out" "exited 3:
 nope"
 expect "the page shows the failure" "$(page)" "failed, exit 3"
@@ -103,12 +103,93 @@ plan_fails() {
 }
 plan_fails "no Proof section" "section 'Proof' is missing or empty" '/^## Proof/,$d'
 plan_fails "no entries" "the Proof section has no numbered entries" 's/^1\. .sh src.export.sh. — prints a,b$/Run it./'
-plan_fails "an entry without a command" "give no command in backticks, and don't say None:
+plan_fails "an entry without a command" "give no command or e2e test in backticks, and don't say None:
 1. sh src/export.sh — prints a,b" 's/`//g'
+plan_fails "an e2e test without an E2E command" "CLAUDE.md has no E2E command to run them" 's/^1\. .sh src.export.sh. — prints a,b$/1. e2e `export page` — x/'
 plan_fails "the template's text" "template text left" 's/^1\. .sh src.export.sh. — prints a,b$/1. `<a command that shows brief item 1 working>` — x/'
 
+# --- Web: the e2e test's screenshots, from Playwright's JSON report.
+WEB='- E2E: `fake-e2e`'
+TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`export page\` — the export page|"
+SHOT='{"name": "export-page", "contentType": "image/png", "body": "c2hvdDE="}'
+
+# e2e_report <ok> <attachments> [errors]: what the fake E2E run reports, for
+# one test, "export › export page".
+e2e_report() {
+  cat >"$fake/e2e.json" <<EOF
+{"suites": [{"title": "export.spec.ts", "suites": [{"title": "export", "specs": [
+  {"title": "export page", "ok": $1, "tests": [{"projectName": "chromium",
+    "results": [{"attachments": $2, "errors": ${3:-[]}}]}]}]}]}], "errors": []}
+EOF
+}
+
+proved "$TO_TEST" "$WEB" && approves 1
+printf shot2 >"$fake/saved.png"
+e2e_report true "[$SHOT, {\"name\": \"export-page-saved\", \"contentType\": \"image/png\", \"path\": \"$fake/saved.png\"}]"
+factory
+same "web: passes" "$code $(calls)" "0 2"
+expect "web: the PR names the screens" "$(body)" '1. e2e `export page`: passed, screenshots: export-page · chromium, export-page-saved · chromium. Look for: the export page'
+expect "web: the page has the test" "$(page)" '<pre class="command">export page</pre>'
+expect "web: a shot from the report" "$(page)" '<img src="data:image/png;base64,c2hvdDE=" alt="export-page · chromium">'
+expect "web: and one from a file" "$(page)" '<img src="data:image/png;base64,c2hvdDI='
+same "web: the tree is as committed" "$(dirt)" ""
+
+proved "s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`export › export page\` — x|" "$WEB" && approves 1
+e2e_report true "[$SHOT]"
+factory
+same "web: a test named with its describe block" "$code" 0
+
+proof_is '1. `echo x >>src/export.sh` — x
+2. e2e `export page` — the export page' "$WEB" && approves 1
+e2e_report true "[$SHOT]"
+factory
+same "web: after a command that writes" "$code" 0
+same "web: the tests see the tree as committed" "$(cat "$fake/e2e.saw")" ""
+
+proved "$TO_TEST" "$WEB" && approves 1
+e2e_report true '[{"name": "x", "contentType": "image/png\" onload=\"alert(1)", "body": "c2hvdDE="}]'
+factory
+expect "web: an attachment's type is escaped" "$(page)" 'src="data:image/png&quot; onload=&quot;alert(1);base64'
+
+# web_fails <name> <expected problem> [attachments] [ok] [errors]: the run
+# stops on the proof, with nothing spent on agents.
+web_fails() {
+  proved "$TO_TEST" "$WEB"
+  set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
+  e2e_report "${4:-true}" "${3:-[$SHOT]}" "${5:-[]}"
+  factory
+  same "web: $1 stops" "$code $(calls)" "1 0"
+  expect "web: $1" "$out" "$2"
+}
+web_fails "a failing test" 'e2e `export page`: it failed:
+expected a,b' "[$SHOT]" false '[{"message": "\u001b[31mexpected a,b\u001b[39m"}]'
+expect "web: its shots are still on the page" "$(page)" "c2hvdDE="
+expect "web: and its error" "$(page)" '<pre class="stderr">it failed:'
+web_fails "a test with no screenshot" "it attached no screenshot" "[]"
+TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`import page\` — x|"
+web_fails "a test that isn't there" 'e2e `import page`: the E2E run has no test of that name'
+TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`export page\` — the export page|"
+proved "$TO_TEST" "$WEB"
+set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
+factory
+same "web: no Playwright report stops" "$code" 1
+expect "web: says why" "$out" '`fake-e2e` exited 0 and wrote no Playwright report'
+
 # --- By hand, for Stage 4.
-by_hand_proof() { out=$(cd "$1" && python3 .claude/factory/proof.py "${2:-001-export}" 2>&1); code=$?; }
+by_hand_proof() {
+  out=$(cd "$1" && FAKE_DIR="$fake" python3 .claude/factory/proof.py "${2:-001-export}" 2>&1)
+  code=$?
+}
+proved "$TO_TEST" "$WEB"
+e2e_report true "[$SHOT]"
+by_hand_proof "$work"
+same "by hand: web passes" "$code" 0
+expect "by hand: says so" "$out" '1. e2e `export page`: passed, screenshots: export-page · chromium'
+by_hand "sed -i '/^- E2E/d' CLAUDE.md && git commit -qam 'no e2e'"
+by_hand_proof "$work"
+same "by hand: no E2E command" "$code" 1
+expect "by hand: says why" "$out" '1. e2e `export page`: failed: CLAUDE.md has no E2E command to run it.'
+expect "by hand: and on the page" "$(latest)" "CLAUDE.md has no E2E command to run it"
 proved "s/prints a,b/a,b/"
 by_hand_proof "$work"
 same "by hand: passes" "$code" 0

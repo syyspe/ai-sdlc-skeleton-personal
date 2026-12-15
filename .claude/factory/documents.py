@@ -42,16 +42,21 @@ def numbered(text):
 
 
 def proof_entries(plan):
-    """The Proof section's entries: (number, command, what to look for). The
-    command is None for an entry that says None, and there are no entries
-    when the whole section does."""
+    """The Proof section's entries: (number, command, test, what to look
+    for). An entry gives a command in backticks, or `e2e` and the name of an
+    end-to-end test in backticks, or neither when it says None. There are no
+    entries when the whole section says None."""
     entries = []
     for item in numbered(sections(plan).get("Proof", "")):
         number, text = item.split(". ", 1)
         text = " ".join(text.split())
-        found = re.match(r"(`+) ?(.+?) ?\1(?!`)(.*)", text)
-        command, rest = (found[2], found[3]) if found else (None, text)
-        entries.append((int(number), command, rest.strip(" —-:")))
+        found = re.match(r"(e2e:? )?(`+) ?(.+?) ?\2(?!`)(.*)", text, flags=re.IGNORECASE)
+        if not found:
+            entries.append((int(number), None, None, text))
+            continue
+        command = None if found[1] else found[3]
+        test = found[3] if found[1] else None
+        entries.append((int(number), command, test, found[4].strip(" —-:")))
     return entries
 
 

@@ -47,7 +47,8 @@ def plan_gates(job):
         return Result("every step has a test", untested(tree.read("HEAD", job.plan)))
 
     def provable():
-        return Result("every proof entry runs something", unprovable(tree.read("HEAD", job.plan)))
+        problem = unprovable(tree.read("HEAD", job.plan), job.e2e)
+        return Result("every proof entry runs something", problem)
 
     def overlaps():
         # Which stream goes first is the user's call, so no agent is asked.
@@ -75,9 +76,10 @@ def untested(plan):
     return ""
 
 
-def unprovable(plan):
+def unprovable(plan, e2e):
     """The Proof section is None, or numbered entries that each give a
-    command in backticks or say None."""
+    command or an e2e test in backticks, or say None. An e2e test needs the
+    project's E2E command to run it."""
     proof = sections(plan).get("Proof", "")
     entries = proof_entries(plan)
     if proof.lower().startswith("none"):
@@ -85,14 +87,16 @@ def unprovable(plan):
     if not entries:
         return "the Proof section has no numbered entries (`1. ...`), and doesn't say None"
     bad = [
-        f"{number}. {rest}" for number, command, rest in entries
-        if command is None and not rest.lower().startswith("none")
+        f"{number}. {rest}" for number, command, test, rest in entries
+        if command is None and test is None and not rest.lower().startswith("none")
     ]  # fmt: skip
     if bad:
         return (
-            "these Proof entries give no command in backticks, and don't say "
-            "None:\n" + "\n".join(bad)
+            "these Proof entries give no command or e2e test in backticks, "
+            "and don't say None:\n" + "\n".join(bad)
         )
+    if not e2e and any(test for _, _, test, _ in entries):
+        return "the Proof section names e2e tests, but CLAUDE.md has no E2E command to run them"
     return ""
 
 

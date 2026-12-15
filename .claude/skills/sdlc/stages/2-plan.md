@@ -61,6 +61,26 @@ the finished build, and has to exit 0. An item with nothing a command could
 show says `None — <why>`, and so does the whole section for a change such as
 a refactor.
 
+An item a user sees in the browser is shown by an e2e test instead, when
+`CLAUDE.md`'s `E2E:` command runs Playwright Test: `` 1. e2e `saves the
+theme` — the saved banner over the form ``. Name the test by its title, or
+by its describe blocks' titles and its own joined with ` › `, as Playwright
+prints them. The runner runs `E2E:` once for all of them and puts each
+screenshot the named test attaches on the page; the test has to pass and
+attach at least one. Write the test so that it attaches each screen
+explicitly, under a stable name for that screen, as soon as it gets there
+and before any assertion about the new behaviour:
+
+```ts
+await page.goto("/settings");
+await testInfo.attach("settings-page", { body: await page.screenshot(), contentType: "image/png" });
+```
+
+Not `screenshot: 'on'` in the config: its shots have no screen names. A
+project whose `E2E:` is pytest-playwright gets no screenshots: give a
+command entry that runs the test, such as `` `.venv/bin/pytest e2e -k
+saves_theme` ``.
+
 Write the Work order as steps the build takes red, green, refactor. Each
 step that changes behaviour names its test: the one that fails until the
 step is done. A step that changes none says "none: no behaviour change". The
