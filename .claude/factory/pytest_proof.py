@@ -48,29 +48,41 @@ def case_names(case):
 
 
 def results(cases, cwd):
-    """All of the cases, which are one test in each browser or parameter."""
+    """All of the cases: one test in each browser or parameter, and, for a
+    function name that tests in several modules or classes have, each of
+    those. A skipped test didn't pass: it showed nothing."""
+    several = len({case.get("classname") for case in cases}) > 1
     ok, shots, errors = True, [], []
     for case in cases:
-        problems = case.findall("failure") + case.findall("error")
+        problems = case.findall("failure") + case.findall("error") + case.findall("skipped")
         ok = ok and not problems
-        errors += [problem.get("message", "") for problem in problems]
-        shots += screenshots(case, cwd)
+        errors += [message(problem) for problem in problems]
+        shots += screenshots(case, cwd, several)
     return ok, shots, "\n".join(errors)
 
 
-def screenshots(case, cwd):
+def message(problem):
+    text = problem.get("message", "")
+    return f"skipped: {text}" if problem.tag == "skipped" else text
+
+
+def screenshots(case, cwd, several):
     """(caption, data URI) for each page the test had open at its end. The
     caption is the same on the old code, passed or failed, so before and
-    after pair."""
+    after pair. It names the test's module or class when the entry's name
+    matches tests in several, so their shots don't pair with each other's."""
+    place = case.get("classname") if several else ""
     params = case.get("name").partition("[")[2][:-1]
     paths = [item.get("value") for item in case.iter("property") if item.get("name") == SHOT]
     shots = enumerate(paths, 1)
-    return [(caption(index, params), data_uri(Path(cwd) / path)) for index, path in shots]
+    return [(caption(index, place, params), data_uri(Path(cwd) / path)) for index, path in shots]
 
 
-def caption(index, params):
+def caption(index, place, params):
+    """Such as `last screen · chromium`, or `last screen 2 · e2e.test_a ·
+    chromium-x`."""
     screen = "last screen" if index == 1 else f"last screen {index}"
-    return f"{screen} · {params}" if params else screen
+    return " · ".join(part for part in (screen, place, params) if part)
 
 
 def data_uri(path):

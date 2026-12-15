@@ -92,7 +92,9 @@ Not `screenshot: 'on'` in the config: its shots have no screen names.
 When `E2E:` runs pytest with pytest-playwright, as a Django project's does,
 an `e2e` entry names the test by its function name or its node id, without
 the browser in brackets: `` 1. e2e `test_saves_theme` — the saved banner
-over the form `` or `` e2e `e2e/test_theme.py::test_saves_theme` ``. The
+over the form `` or `` e2e `e2e/test_theme.py::test_saves_theme` ``. A
+function name that tests in several files share names all of them; the node
+id names one. The
 runner has pytest-playwright take one screenshot per test, of the page as
 the test ends, so the test needs no screenshot code; it has to use the
 `page` fixture. End the test on the screen that shows its brief item, and

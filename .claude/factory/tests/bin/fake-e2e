@@ -22,7 +22,7 @@ junit="$FAKE_DIR/e2e.$n.xml"
 [ -e "$junit" ] || junit="$FAKE_DIR/e2e.xml"
 if [ "${PW_TEST_REPORTER:-}" = json ] && [ -e "$report" ]; then
   cp "$report" "$PLAYWRIGHT_JSON_OUTPUT_FILE"
-elif [ -n "${PYTEST_ADDOPTS:-}" ] && [ -e "$junit" ]; then
+elif [[ ${PYTEST_ADDOPTS:-} == *--junitxml=* ]] && [ -e "$junit" ]; then
   eval "set -- ${PYTEST_ADDOPTS:-}"
   for option in "$@"; do
     case $option in

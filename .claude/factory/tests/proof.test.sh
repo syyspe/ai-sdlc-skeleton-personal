@@ -273,6 +273,35 @@ django_fails "a failing test" 'e2e `test_export_page`: it failed:
 AssertionError: no saved banner' "$BEFORE$FAILURE"
 expect "django: its last screen is still on the page" "$(page)" "YmVmb3Jl"
 django_fails "a test with no screenshot" 'it took no screenshot' ""
+django_fails "a skipped test" 'e2e `test_export_page`: it failed:
+skipped: needs a database' '<skipped type="pytest.skip" message="needs a database" />'
+TO_DJANGO="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`test_import_page\` — x|"
+django_fails "a test that isn't there" 'e2e `test_import_page`: the E2E run has no test of that name' "$AFTER"
+TO_DJANGO="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`test_export_page\` — the export page|"
+
+proved "$TO_DJANGO" "$WEB" && approves 1
+junit "$AFTER"
+PYTEST_ADDOPTS=-q factory
+same "django: passes with the user's PYTEST_ADDOPTS" "$code" 0
+expect "django: and keeps them" "$(cat "$fake/e2e.2.opts")" "-q --screenshot=on --output="
+
+# A function name that tests in two modules have: each shot names its
+# module, so before and after pair test by test.
+proved "$TO_DJANGO" "$WEB" && approves 1
+junit "$AFTER"
+cat >"$fake/e2e.xml" <<EOF
+<testsuites><testsuite name="pytest">
+<testcase classname="e2e.test_a" name="test_export_page[chromium-x]"><properties>
+ <property name="playwright_screenshot" value="OUTPUT/test-finished-1.png" />
+ <property name="playwright_screenshot" value="OUTPUT/test-failed-1.png" /></properties></testcase>
+<testcase classname="e2e.test_b" name="test_export_page[chromium-x]">$BEFORE</testcase>
+</testsuite></testsuites>
+EOF
+factory
+same "django: a name two modules use passes" "$code" 0
+expect "django: their shots name the module" "$(body)" "screenshots: last screen · e2e.test_a · chromium-x, last screen 2 · e2e.test_a · chromium-x, last screen · e2e.test_b · chromium-x."
+expect "django: and pair by it" "$(page)" '<figure><img src="data:image/png;base64,YmVmb3Jl" alt="last screen · e2e.test_b · chromium-x, before">'
+
 
 # --- By hand, for Stage 4.
 by_hand_proof() {

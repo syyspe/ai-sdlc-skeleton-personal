@@ -1,11 +1,11 @@
 """Proof for a web UI: the screenshots that the plan's e2e tests take.
 
-The runner runs the project's E2E command once, asking for a report in a way
-that leaves the command as it is, and each test runner ignores the other's
-way: Playwright's JSON reporter, added beside the ones its config names, or
-pytest-playwright's shots and JUnit report (pytest_proof.py). It takes each
-named test's result and screenshots from the report. A Playwright test
-attaches a screen with `testInfo.attach("<screen name>", ...)`.
+The runner runs the project's E2E command once, unchanged, and asks for a
+report through environment variables, one for each test runner, which the
+other ignores: Playwright's JSON reporter, added beside the ones its config
+names, or pytest-playwright's shots and JUnit report (pytest_proof.py). It
+takes each named test's result and screenshots from the report. A Playwright
+test attaches a screen with `testInfo.attach("<screen name>", ...)`.
 """
 
 import base64
@@ -19,10 +19,11 @@ from pytest_proof import pytest_options, pytest_runs
 from shell import run_command
 
 # PW_TEST_REPORTER is undocumented, but unlike --reporter it adds a reporter
-# rather than replacing the config's.
+# rather than replacing the config's. PYTEST_ADDOPTS keeps what the user's
+# environment already gives it.
 REPORTERS = (
     "export PW_TEST_REPORTER=json PLAYWRIGHT_JSON_OUTPUT_FILE={report} "
-    "PYTEST_ADDOPTS={pytest}; {command}"
+    'PYTEST_ADDOPTS="${{PYTEST_ADDOPTS:-}} "{pytest}; {command}'
 )
 COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 NO_SHOT = (
