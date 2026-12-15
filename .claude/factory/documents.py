@@ -37,11 +37,16 @@ def work_steps(plan):
     return [re.split(r"\n\s*\n(?=\S)", step)[0].strip() for step in steps]
 
 
+def named_test(step):
+    """What a step says after `test:`, or `tests:` when it has several."""
+    found = re.search(r"\btests?:(.*)", step, flags=re.DOTALL)
+    return found[1].strip(" *`\n") if found else ""
+
+
 def needs_test(step):
     """Not when it says "test: none", alone or followed by the reason. A test
     may be called none_found."""
-    test = step.partition("test:")[2].strip(" *`\n")
-    return not re.match(r"none\s*([^\w\s]|$)", test, flags=re.IGNORECASE)
+    return not re.match(r"none\s*([^\w\s]|$)", named_test(step), flags=re.IGNORECASE)
 
 
 def has_line(plan, section, name):

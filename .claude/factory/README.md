@@ -1,15 +1,9 @@
-# Software factory: plan and streams
+# The software factory
 
-Run a stream from a committed brief to an open PR without a person in the
-loop. This file is the shared plan for building that, split into streams of
-about one session each. It is work on the skeleton itself, so there is no
-brief and no slug number: each stream is a branch and a PR.
-
-**Next: stream 6.** A stream's PR ticks its own box under "Streams" and
-corrects anything here it proved wrong. Stream 6 deletes this file, so repos
-made from the template don't inherit it.
-
-## What version 1 does
+`run.py` takes a stream from its committed brief to an open draft PR without a
+person in the loop. How to use it is in the repo's `README.md` and the
+`factory` skill; this file is for whoever changes it or wants to know why a
+run stopped.
 
 ```
 python3 .claude/factory/run.py 007-csv-export
@@ -25,9 +19,7 @@ python3 .claude/factory/run.py 007-csv-export
   artifacts and commit rules, so a stream can move between them at any
   commit: take over a stopped run by hand, or hand a planned stream over.
 
-## Design
-
-### The runner decides, the agents work
+## The runner decides, the agents work
 
 `run.py` is plain Python (standard library only; python3 is already a
 prerequisite). It picks the next stage, starts the agent, runs the gates and
@@ -42,7 +34,7 @@ run directory is a log, never state. One consequence: a passed plan check
 isn't recorded anywhere, so it runs again until code has landed on the plan.
 Verify and review run again on every run for the same reason.
 
-### Gates inside a stage: stop, check, resume
+## Gates inside a stage: stop, check, resume
 
 A session ends its turn at each checkpoint. The runner checks, then resumes
 the *same* session with the result (`claude -p --resume <id>`): "gate passed,
@@ -54,7 +46,7 @@ hook on Edit/Write misses files written through Bash, and can't tell an
 allowed stub from an implementation. Checking the commit catches both.
 Existing hooks keep running as guardrails.
 
-### Stages and gates
+## Stages and gates
 
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
@@ -127,7 +119,7 @@ command runs, a script in `package.json` for example: the gate sees only the
 command's line in `CLAUDE.md`. And tests that share a file with the code, as
 Rust's unit tests do, can't be told from it, so they need files of their own.
 
-### Limits
+## Limits
 
 Set in `.claude/factory/config.json`, per stage and for the whole run:
 
@@ -154,7 +146,27 @@ Set in `.claude/factory/config.json`, per stage and for the whole run:
   commit. Commits that touched files the stage may not change go the same way,
   or the next run would take them for approved.
 
-### Logs
+**Where the defaults come from.** Three briefs for a command-line tool of
+about 50 lines of Python, run on 2026-12-14. Figures are totals over all of a
+stream's runs, at list price:
+
+| Brief | Model | Steps | Rework rounds | Turns | Tokens | Minutes | USD |
+|---|---|---|---|---|---|---|---|
+| Tags, filtering by tag | Sonnet | 5 | 0 | 50 | 142,679 | 3 | 0.81 |
+| CSV import | Sonnet | 6 | 1 | 72 | 214,943 | 5 | 1.24 |
+| HTTP server | Opus 5.5 | 10 | 1 | 81 | 543,121 | 19 | 6.24 |
+
+The stage limits are five times or more what the Opus stream used in that
+stage, and three times for the plan check, since a real codebase takes more
+reading. No gate
+failed more than once and no branch needed a second rework round, so both
+counts stay at 2: one to spare. None of the three ran the security review,
+so its cost isn't in these figures. The HTTP server should have: its file,
+`server.py`, matched nothing in `security_paths`, which is why `*server*` and
+its neighbours are in the list now. A name is all that list sees, so a project
+whose boundaries have other names has to add them.
+
+## Logs
 
 `.factory/runs/<slug>/<timestamp>/`, gitignored, in the main checkout:
 
@@ -174,7 +186,7 @@ file contents and command output, so they may contain secrets.
 with their text empty, so the log shows that a turn had thinking and how many
 tokens it took, not what it said.
 
-### Isolation and permissions
+## Isolation and permissions
 
 - Each run works in its own git worktree, named as the `worktree` skill does.
   The runner and its config are read from the checkout the user started it in,
@@ -256,84 +268,15 @@ these; the first four are traps.
 19. Transcripts hold U+2028 unescaped inside strings, which JSON allows.
     Python's `splitlines()` splits there, so `jsonl.py` reads the logs.
 
-## Streams
-
-In order; each builds on the one before. Every stream ships its own tests,
-in the style of the existing `*.test.sh` files. They run against a fake
-`claude` that replays recorded streams, so they cost nothing and need no
-network.
-
-- [x] **1. `factory-session`: run one agent, with limits and logs.**
-  A module that starts one `claude -p` session, resumes it, writes the raw
-  stream, prompt and `turns.jsonl`, enforces all limits, and returns how it
-  ended. Config file and its validation. The fake `claude`. Settle the three
-  unchecked points above.
-  *Done when:* each limit stops a replayed session with the right reason; the
-  turn costs of a live run, resumes and a subagent included, add up to the
-  billed total.
-
-- [x] **2. `factory-plan-stage`: from brief to a checked plan.**
-  `run.py` with preflight, worktree, run lock, `gates.jsonl`, retry loop,
-  stop and continue. It adds `gate_retries` and `setup` to `config.json`
-  (stream 4 adds `rework_rounds`). Close the push gap in fact 13. The `factory-plan` and `factory-plan-check` agents and
-  their gates. The SessionStart hook must recognise a factory run: today it
-  would tell the agent to call `EnterPlanMode`, or to bootstrap. An
-  Assumptions section in the plan template.
-  *Done when:* one command turns a brief into a committed plan that passed
-  its gates, and each gate has a test that fails it.
-
-- [x] **3. `factory-build-stage`: red and green, step by step.**
-  Work order parsing, the `factory-build` agent, the red, green and end
-  gates, the skills gate, and continuing from a `Red:` commit. It adds
-  `test_files` to `config.json`.
-  *Done when:* a small live stream builds step by step; code committed
-  without a red test, a red test that passes, and an edited test are each
-  caught.
-
-- [x] **4. `factory-verify-stage`: verify, review, rework.**
-  `verifier` with a structured verdict (and still usable interactively), the
-  `factory-review` agent, the security review rule, and the loop back to
-  build. A rework commit needs a `Step:` line like any other, or the next run
-  can't read the branch; `progress.py` takes one for a step that is built.
-  A built branch starts no agent today: the new stages start there.
-  *Done when:* a planted bug is found, sent back, fixed and re-verified, and
-  an unfixable one stops the run at `rework_rounds`.
-
-- [x] **5. `factory-ship-stage`: docs, PR, report.**
-  The `factory-docs` agent, rebase and re-test, push, PR body (assumptions,
-  unplanned changes, gate results, cost table), `run.md`. A rebase conflict
-  stops the run. The verifier's concerns and the review's nits are in the
-  `output` of their lines in `gates.jsonl`; the PR body needs them.
-  *Done when:* a brief becomes an open PR on a test repo with no input.
-  Tried live on a private GitHub repo, `syyspe/factory-trial`, which stream 6
-  can use too.
-
-- [ ] **6. `factory-trial`: real use, then documentation.**
-  Two or three real briefs on a test repo. Set the default limits,
-  `rework_rounds` and `security_paths` from what they used. A README section, a `/factory` skill that checks a brief is
-  ready and gives the command, a bootstrap step for the config. Delete this
-  file.
-  *Done when:* the defaults come from measured runs and a new user can start
-  a run from the README alone.
-
-Streams 1 to 3 are the risky part. After 3 the factory is already useful:
-it stops at a built branch, and Ship is run by hand as today.
-
 ## Decisions
 
-Confirmed by the user, 2026-12-14:
-
-1. **Permissions:** `auto` mode in a worktree, not a container.
-2. **Plan check:** on by default, since no person approves the plan. It costs
+1. Agents run in `auto` permission mode in a worktree, not in a container.
+2. The plan check is always on, since no person approves the plan. It costs
    one extra session per run.
-3. **PR:** opened by the runner, as a draft.
+3. The runner opens the PR, as a draft, and never merges.
+4. A `blocked` agent stops the run. The user fixes the brief or the plan.
 
-A default, not yet confirmed; stream 2 follows it:
-
-4. **Continue past `blocked`?** No: stop, and let the user fix the brief or
-   plan.
-
-## Later, not in version 1
+## Not built
 
 - Running in a container, with network limits.
 - A queue: work through all not-started briefs, or several at once, under a
