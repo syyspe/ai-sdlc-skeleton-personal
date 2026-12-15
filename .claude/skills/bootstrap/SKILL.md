@@ -164,10 +164,13 @@ changes in a real browser, and the software factory's proof page gets
 screenshots." If yes, run at the repo root:
 
 - **Next.js, React + Node:** `npm init playwright@latest -- --quiet
-  --browser=chromium --lang=ts`. It writes `playwright.config.ts`, an
-  example in `e2e/` and the `.gitignore` entries. If that fails, `npm i -D
-  @playwright/test && npx playwright install chromium` and write the config
-  yourself.
+  --browser=chromium --lang=ts`. It writes `playwright.config.ts`, the
+  `.gitignore` entries and an example test. Don't rely on where the example
+  lands: it's usually `tests/`, where unit tests live, and there may be a
+  `tests-examples/` folder too. Move the example spec into `e2e/` and delete
+  `tests-examples/`. If the init fails, `npm i -D @playwright/test && npx
+  playwright install chromium` and write the config and one example in
+  `e2e/` yourself.
 - **Django:** `.venv/bin/pip install pytest-playwright pytest-django &&
   .venv/bin/playwright install chromium && .venv/bin/pip freeze >
   requirements.txt`. Tests go in `e2e/` and use pytest-django's
@@ -186,6 +189,9 @@ Then, for the Node stacks, edit `playwright.config.ts`:
   so the tests would pass against code that isn't this branch's; a port
   that's taken fails loudly instead.
 - Only the `chromium` project, so a run takes one browser.
+- `reporter: 'list'`. The generated `'html'` reporter opens its report when
+  a test fails and waits for Ctrl+C unless `CI` is set, so the factory's
+  red gate, whose test is meant to fail, would hang until its timeout.
 
 Check it works before recording it: `npx playwright install --dry-run`
 shows what's installed, and running the example test proves a browser
