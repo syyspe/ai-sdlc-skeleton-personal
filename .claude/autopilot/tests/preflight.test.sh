@@ -52,8 +52,8 @@ untidy'
 fixture && set_config 's/"setup": ""/"setup": "exit 4"/'
 stops "failing setup" '`exit 4` exited 4'
 
-fixture && mkdir -p .factory/runs/001-export
-exec 9>.factory/runs/001-export/lock && flock 9
+fixture && mkdir -p .autopilot/runs/001-export
+exec 9>.autopilot/runs/001-export/lock && flock 9
 stops "a second run" "already running on this stream"
 exec 9>&-
 
@@ -65,13 +65,13 @@ same "bad config" "$code" 2
 expect "bad config: says where" "$out" "config: 'setup' is missing"
 
 # --- A brief on its own branch, pushed but not merged; and a setup command.
-fixture && set_config 's/"setup": ""/"setup": "echo ready >.factory"/'
-echo '.factory' >.gitignore && echo 'cat .factory' >check.sh && publish
+fixture && set_config 's/"setup": ""/"setup": "echo ready >.autopilot"/'
+echo '.autopilot' >.gitignore && echo 'cat .autopilot' >check.sh && publish
 git checkout -q -b 003-late && brief 003-late >brief/003-late.md && commit brief
 git push -q origin 003-late && git checkout -q main && git branch -q -D 003-late
 agent 1 "$BLOCKED"
 factory 003-late
 expect "finds the brief on origin's branch" "$out" "stop here"
-expect "setup runs before the tests" "$(cat .factory/runs/003-late/*/gates.jsonl)" '"output": "ready"'
+expect "setup runs before the tests" "$(cat .autopilot/runs/003-late/*/gates.jsonl)" '"output": "ready"'
 
 finish

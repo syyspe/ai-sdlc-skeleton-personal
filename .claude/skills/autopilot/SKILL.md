@@ -67,12 +67,12 @@ python3 .claude/autopilot/run.py <slug>
 If the stream's branch is checked out there, switch to the default branch
 first: the factory works in a worktree beside the checkout. Say what it may
 cost at most (`run.usd` in `config.json`) and that it ends in a draft PR for
-the user to read, with a proof page at `.factory/proof/<slug>.html`, or
+the user to read, with a proof page at `.autopilot/proof/<slug>.html`, or
 stops and says why.
 
 ## When a run stopped
 
-Read the newest `.factory/runs/<slug>/*/run.md`, then the last lines of
+Read the newest `.autopilot/runs/<slug>/*/run.md`, then the last lines of
 `gates.jsonl` next to it. The same command continues from the last commit that
 passed its gates, once the cause is gone:
 

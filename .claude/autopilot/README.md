@@ -175,7 +175,7 @@ whose boundaries have other names has to add them.
 
 ## Logs
 
-`.factory/runs/<slug>/<timestamp>/`, gitignored, in the main checkout:
+`.autopilot/runs/<slug>/<timestamp>/`, gitignored, in the main checkout:
 
 | File | Holds |
 |---|---|
@@ -185,7 +185,7 @@ whose boundaries have other names has to add them.
 | `gates.jsonl` | One line per gate: command, exit code, output tail, pass or fail |
 | `run.md` | Readable summary: how it ended, totals per stage, timeline. Written for a stopped run too |
 | `pr.md` | The PR's body |
-| `proof.html` | The proof page: each Proof entry with the brief's item, the command, its output and exit code, or the e2e test and its screenshots, inlined, each beside its shot on the code the branch started from. One file, nothing outside it. The latest is copied to `.factory/proof/<slug>.html`, where `proof.py <slug>` run by hand writes too |
+| `proof.html` | The proof page: each Proof entry with the brief's item, the command, its output and exit code, or the e2e test and its screenshots, inlined, each beside its shot on the code the branch started from. One file, nothing outside it. The latest is copied to `.autopilot/proof/<slug>.html`, where `proof.py <slug>` run by hand writes too |
 
 The PR body carries the summary table, and the proof as a line per entry
 with where the page is. The raw logs, and the page, stay local: they hold

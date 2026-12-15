@@ -30,7 +30,7 @@ from summary import write_run_summary
 from sync import sync
 from verify_stage import verify_stage
 
-FACTORY = Path(__file__).resolve().parent
+AUTOPILOT = Path(__file__).resolve().parent
 
 
 @dataclass
@@ -72,8 +72,8 @@ def only_run(directory):
 
 
 def execute(slug, settings):
-    repo = Repo(FACTORY.parent.parent)
-    logs = repo.main_checkout() / ".factory/runs" / slug
+    repo = Repo(AUTOPILOT.parent.parent)
+    logs = repo.main_checkout() / ".autopilot/runs" / slug
     with only_run(logs):
         run_dir = logs / datetime.now().strftime("%Y-%m-%dT%H-%M-%S")
         run = Run(settings, run_dir)
@@ -113,7 +113,7 @@ def main(args):
         print("usage: python3 .claude/autopilot/run.py <slug, like 007-csv-export>", file=sys.stderr)
         return 2
     try:
-        execute(args[0], config.load(FACTORY / "config.json"))
+        execute(args[0], config.load(AUTOPILOT / "config.json"))
     except config.ConfigError as err:
         print(err, file=sys.stderr)
         return 2

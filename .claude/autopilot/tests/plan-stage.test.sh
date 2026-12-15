@@ -8,7 +8,7 @@ set -uo pipefail
 
 # --- Brief to checked plan.
 fixture
-writes 1 'echo "$FACTORY_RUN" >"$FAKE_DIR/env"
+writes 1 'echo "$AUTOPILOT_RUN" >"$FAKE_DIR/env"
 git -C . push origin HEAD:main 2>"$FAKE_DIR/push"
 git fetch origin && echo fetched >>"$FAKE_DIR/env"'
 agent 2 "$PASS"
@@ -23,7 +23,7 @@ expect "marks the run for the hook" "$(cat "$fake/env")" "1"
 expect "a push goes nowhere" "$(cat "$fake/push")" "agents-do-not-push"
 expect "a fetch works" "$(cat "$fake/env")" "fetched"
 same "nothing was pushed" "$(git ls-remote origin | grep -c refs/heads)" 1
-log=$(cat .factory/runs/001-export/*/gates.jsonl)
+log=$(cat .autopilot/runs/001-export/*/gates.jsonl)
 expect "logs a command gate" "$log" '"passed": true, "gate": "the tests pass", "problem": "", "final": false, "command": "sh check.sh", "exit_code": 0, "output": "checked"'
 expect "logs the verdict" "$log" '"stage": "plan", "passed": true, "gate": "the plan check"'
 same "leaves the user's checkout alone" "$(git status --porcelain)$(git branch --show-current)" main
@@ -69,7 +69,7 @@ edit="git commit -qa --amend -m plan"
 P=plans/001-export.plan.md
 fails "no plan" "$P isn't committed" 'git rm -q plans/001-export.plan.md; git commit -qm gone'
 fails "uncommitted changes" "remove everything else:" 'echo x >notes'
-expect "they are saved" "$(cat .factory/runs/001-export/*/set-aside.patch)" "+x"
+expect "they are saved" "$(cat .autopilot/runs/001-export/*/set-aside.patch)" "+x"
 fails "no Work order" "section 'Work order' is missing" "sed -i '/^## Work/d' $P; $edit"
 fails "template line left" "template text left: - \`<path>\` — \`<what changes and why>\`" \
   "sed -i 's/^- .src.*/- \`<path>\` — \`<what changes and why>\`/' $P; $edit"
@@ -91,7 +91,7 @@ same "a step with several tests" "$code" 0
 fails "another file" "only $P may change. Undo your changes to:
 brief/001-export.md" "echo x >>brief/001-export.md; git commit -qam brief"
 same "the branch is back at its start" "$(git -C "$work" rev-parse HEAD)" "$(git rev-parse main)"
-expect "the work is saved" "$(cat .factory/runs/001-export/*/set-aside.patch)" "+x"
+expect "the work is saved" "$(cat .autopilot/runs/001-export/*/set-aside.patch)" "+x"
 fails "another branch" "the worktree is on other" "git checkout -qb other"
 same "back on the stream's branch" "$(git -C "$work" branch --show-current)" 001-export
 fails "rewritten history" "is gone from the branch" "git commit -q --amend -m x; git checkout -q --orphan new; git commit -qm new; git branch -qM 001-export"
@@ -141,7 +141,7 @@ fixture && agent 1 "$DONE" 'echo half >plans/001-export.plan.md'
 FAKE_REPLAY=max-turns factory
 expect "a limit" "$out" "Stopped: plan stage reached its limit: 50 turns"
 same "a limit: leaves a clean tree" "$(git -C "$work" status --porcelain)" ""
-expect "a limit: the half plan is saved" "$(cat .factory/runs/001-export/*/set-aside.patch)" "+half"
+expect "a limit: the half plan is saved" "$(cat .autopilot/runs/001-export/*/set-aside.patch)" "+half"
 rm "${fake:?}"/*
 writes 1 && agent 2 "$PASS" && builds 3
 factory

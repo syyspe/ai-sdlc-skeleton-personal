@@ -7,7 +7,7 @@
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-FACTORY="$(dirname "$HERE")"
+AUTOPILOT="$(dirname "$HERE")"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -109,7 +109,7 @@ try:
     config.load(sys.argv[2])
     print("valid")
 except config.ConfigError as err:
-    print(err)' "$FACTORY" "$1" 2>&1
+    print(err)' "$AUTOPILOT" "$1" 2>&1
 }
 
 # bad_config <expected message> <Python that changes the config `c`>
@@ -117,11 +117,11 @@ bad_config() {
   python3 -c 'import json, sys
 c = json.load(open(sys.argv[1]))
 exec(sys.argv[3])
-json.dump(c, open(sys.argv[2], "w"))' "$FACTORY/config.json" "$tmp/bad.json" "$2"
+json.dump(c, open(sys.argv[2], "w"))' "$AUTOPILOT/config.json" "$tmp/bad.json" "$2"
   expect "config: $2" "$(check_config "$tmp/bad.json")" "$1"
 }
 
-expect "the shipped config" "$(check_config "$FACTORY/config.json")" "valid"
+expect "the shipped config" "$(check_config "$AUTOPILOT/config.json")" "valid"
 bad_config "valid" 'c["stages"]["build"].update(model="sonnet", effort="high")'
 bad_config "config: 'run' is missing" 'del c["run"]'
 bad_config "config: 'setup' is missing" 'del c["setup"]'

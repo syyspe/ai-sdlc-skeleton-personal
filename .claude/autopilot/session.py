@@ -79,9 +79,9 @@ class Run:
         print(text, flush=True)
 
     def work_in(self, worktree):
-        """Where the sessions run, a Repo. FACTORY_RUN keeps the SessionStart
+        """Where the sessions run, a Repo. AUTOPILOT_RUN keeps the SessionStart
         hook from giving them its instructions for interactive sessions."""
-        env = {**os.environ, "FACTORY_RUN": "1", **no_push(worktree)}
+        env = {**os.environ, "AUTOPILOT_RUN": "1", **no_push(worktree)}
         self.place = {"cwd": worktree.path, "env": env}
 
 

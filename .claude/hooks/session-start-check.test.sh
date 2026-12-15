@@ -123,7 +123,7 @@ git -C "$repo" checkout -q -b docs-baseline
 check 'run /document-baseline again'
 
 # The factory's own agents get no instructions from here.
-if [ -z "$(FACTORY_RUN=1 CLAUDE_PROJECT_DIR="$repo" bash "$HOOK")" ]; then
+if [ -z "$(AUTOPILOT_RUN=1 CLAUDE_PROJECT_DIR="$repo" bash "$HOOK")" ]; then
   pass=$((pass + 1))
 else
   fail=$((fail + 1))

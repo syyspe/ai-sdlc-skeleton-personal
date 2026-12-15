@@ -10,8 +10,8 @@ set -uo pipefail
 BUILT="plan|Red: export prints|Print it|Tidy up"
 FIX="echo '# fixed' >>src/export.sh; git commit -qam 'Fix it' -m 'Step: 1'"
 body() { cat "$(tail -1 "$fake/pr")"; }
-page() { cat .factory/runs/001-export/*/proof.html; }
-latest() { cat .factory/proof/001-export.html; }
+page() { cat .autopilot/runs/001-export/*/proof.html; }
+latest() { cat .autopilot/proof/001-export.html; }
 dirt() { git -C "$work" status --porcelain; }
 
 # proved <sed script> [line for CLAUDE.md]: a built stream whose plan's
@@ -30,7 +30,7 @@ same "passes" "$code $(calls)" "0 2"
 expect "the PR has a Proof section" "$(body)" '## Proof
 
 1. `sh src/export.sh`: ran. Look for: prints a,b <ok>'
-expect "and where the page is" "$(body)" "The page: $PWD/.factory/proof/001-export.html"
+expect "and where the page is" "$(body)" "The page: $PWD/.autopilot/proof/001-export.html"
 expect "the page has the brief's item" "$(page)" '<h2>1. `export` prints a &lt;slug&gt;.'
 expect "the command" "$(page)" '<pre class="command">$ sh src/export.sh</pre>'
 expect "its output" "$(page)" '<pre class="stdout">a,b
@@ -38,7 +38,7 @@ expect "its output" "$(page)" '<pre class="stdout">a,b
 expect "what to look for, escaped" "$(page)" "prints a,b &lt;ok&gt;"
 expect "and the commit" "$(page)" "Commit $(git -C "$work" rev-parse --short=10 HEAD)"
 same "the latest copy is the same" "$(latest)" "$(page)"
-expect "proof runs before the agents" "$(cat .factory/runs/001-export/*/run.md)" "proof: ok: the proof commands and tests succeed"
+expect "proof runs before the agents" "$(cat .autopilot/runs/001-export/*/run.md)" "proof: ok: the proof commands and tests succeed"
 
 # --- A command that fails goes back to the build session, before any agent.
 proved "s|1. \`sh src/export.sh\`|1. \`grep -c fixed src/export.sh\`|"
@@ -83,7 +83,7 @@ same "a plan with nothing to prove" "$code $(calls)" "0 2"
 expect "the PR says why" "$(body)" "## Proof
 
 None — a refactor, nothing to show"
-same "no page" "$(find .factory -name '*.html')" ""
+same "no page" "$(find .autopilot -name '*.html')" ""
 
 proof_is '1. `sh src/export.sh` — a,b
 2. None — the docs, which have no command' && approves 1
@@ -270,7 +270,7 @@ proved "s/prints a,b/a,b/"
 by_hand_proof "$work"
 same "by hand: passes" "$code" 0
 expect "by hand: says what ran" "$out" '1. `sh src/export.sh`: ran. Look for: a,b'
-expect "by hand: the page is in the main checkout" "$out" "The page: $PWD/.factory/proof/001-export.html"
+expect "by hand: the page is in the main checkout" "$out" "The page: $PWD/.autopilot/proof/001-export.html"
 expect "by hand: the page" "$(latest)" '<pre class="stdout">a,b'
 echo x >>"$work/src/export.sh"
 by_hand_proof "$work"

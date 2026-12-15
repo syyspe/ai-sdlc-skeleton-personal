@@ -23,7 +23,7 @@ until its parent has merged, then syncs onto the default branch the same way.
    paraphrase. If it says "3 failed," say that.
    Then run `python3 .claude/autopilot/proof.py <slug>`. It runs the plan's
    Proof commands and e2e tests on what is committed and writes their output
-   and screenshots to `.factory/proof/<slug>.html`, with each screen's shot
+   and screenshots to `.autopilot/proof/<slug>.html`, with each screen's shot
    on the code the branch started from beside it. A command or test that
    fails, or a test with no screenshot, is a failed step. A test failing on
    the old code isn't: that is what the change is for.

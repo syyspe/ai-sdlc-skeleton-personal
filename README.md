@@ -132,7 +132,7 @@ command that passes.
    It works in a worktree beside your checkout, so you can go on working.
    Ctrl-C stops it cleanly.
 4. **Read the PR**, its Assumptions first: those are the decisions made
-   without you. Then open its proof page, `.factory/proof/007-csv-export.html`:
+   without you. Then open its proof page, `.autopilot/proof/007-csv-export.html`:
    the change running, as the plan said it would be shown. For a command-line
    tool that's commands and their output; for a web UI, with an `E2E:`
    command, the screenshots its e2e tests took. The program ran them on the
@@ -158,7 +158,7 @@ a run that reaches it stops, and continues after the reset.
 your account and network, in a worktree that is not a sandbox. They are kept
 from pushing and from `gh`, though a determined command could get round that;
 only the program is meant to do either. Use it on projects
-whose code and dependencies you trust. The logs in `.factory/` stay on your
+whose code and dependencies you trust. The logs in `.autopilot/` stay on your
 machine, and can contain anything the agents read.
 
 How it works, and every check it makes: `.claude/autopilot/README.md`.

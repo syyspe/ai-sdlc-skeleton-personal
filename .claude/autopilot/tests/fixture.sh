@@ -96,7 +96,7 @@ for t in ${1:-tests}/*.sh; do
 done
 echo checked
 EOF
-  echo '.factory/' >.gitignore
+  echo '.autopilot/' >.gitignore
   git init -q . && commit init
   git init -q --bare ../origin.git
   git remote add origin "$dir/origin.git"
@@ -160,8 +160,8 @@ factory() {
 
 P=plans/001-export.plan.md
 subjects() { git -C "$work" log --reverse --format=%s main..HEAD | paste -sd '|'; }
-patch() { cat .factory/runs/001-export/*/set-aside.patch; }
-gate_log() { cat .factory/runs/001-export/*/gates.jsonl; }
+patch() { cat .autopilot/runs/001-export/*/set-aside.patch; }
+gate_log() { cat .autopilot/runs/001-export/*/gates.jsonl; }
 
 # planned [line for CLAUDE.md]: a fixture whose stream has a plan. Call 1 is
 # the plan's check.

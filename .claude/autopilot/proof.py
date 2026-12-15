@@ -9,7 +9,7 @@ it. By hand, for Stage 4, in the checkout it's run from:
     python3 .claude/autopilot/proof.py 007-csv-export
 
 Exits 0 when every entry succeeded, 1 when one didn't, 2 when it couldn't
-start. The page goes to .factory/proof/<slug>.html in the main checkout.
+start. The page goes to .autopilot/proof/<slug>.html in the main checkout.
 """
 
 import os
@@ -29,7 +29,7 @@ from repo import Repo
 from shell import Stopped
 from web_proof import show_tests
 
-FACTORY = Path(__file__).resolve().parent
+AUTOPILOT = Path(__file__).resolve().parent
 GATE = "the proof commands and tests succeed"
 PROOF_MINUTES = 5
 KEEP = 20000  # characters of each output on the page; its end is kept
@@ -209,17 +209,17 @@ def write(paths, slug, commits, shown):
 
 
 def latest_page(repo, slug):
-    return repo.main_checkout() / ".factory/proof" / f"{slug}.html"
+    return repo.main_checkout() / ".autopilot/proof" / f"{slug}.html"
 
 
 def by_hand(slug):
     """The same page from the checkout this runs in, for Stage 4."""
-    tree = Repo(FACTORY.parent.parent)
+    tree = Repo(AUTOPILOT.parent.parent)
     if dirt := tree.dirt():
         raise Stopped(f"commit or stash first: the commands run on what is committed\n{dirt}")
     if tree.read("HEAD", f"plans/{slug}.plan.md") is None:
         raise Stopped(f"plans/{slug}.plan.md isn't committed here")
-    shown, base = collect(tree, slug, config.load(FACTORY / "config.json"))
+    shown, base = collect(tree, slug, config.load(AUTOPILOT / "config.json"))
     if not shown:
         print(nothing_to_prove(tree, slug))
         return 0

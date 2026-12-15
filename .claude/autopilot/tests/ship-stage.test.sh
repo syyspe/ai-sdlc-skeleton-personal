@@ -12,7 +12,7 @@ DOCS_DONE='{"status": "done", "reason": "", "summary": "Updated the export page.
 forget_calls() { rm "${fake:?}"/*; }
 built() { planned && by_hand "$RED; $GREEN; $PLAIN" && forget_calls; }
 body() { cat "$(tail -1 "$fake/pr")"; }
-summary() { cat .factory/runs/001-export/*/run.md; }
+summary() { cat .autopilot/runs/001-export/*/run.md; }
 pushed() { git --git-dir "$dir/origin.git" rev-parse --verify -q 001-export; }
 tip() { git -C "$work" rev-parse HEAD; }
 dirt() { git -C "$work" status --porcelain; }

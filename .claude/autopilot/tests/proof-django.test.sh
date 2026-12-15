@@ -10,7 +10,7 @@ set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"
 
 body() { cat "$(tail -1 "$fake/pr")"; }
-page() { cat .factory/runs/001-export/*/proof.html; }
+page() { cat .autopilot/runs/001-export/*/proof.html; }
 dirt() { git -C "$work" status --porcelain; }
 
 # proved <sed script> [line for CLAUDE.md]: a built stream whose plan's
