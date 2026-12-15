@@ -75,7 +75,7 @@ def review(job, base):
             " Then load the `security-review` skill the same way and follow it "
             "too, because the branch changes:\n" + "\n".join(exposed)
         )
-    report = judgement(job, Session(job.run, "review", "factory-review"), prompt, skills)
+    report = judgement(job, Session(job.run, "review", "autopilot-review"), prompt, skills)
     return Result(
         "no important findings", bullets(report["important"]),
         output=f"Skills: {', '.join(skills)}\nNits:\n{bullets(report['nits']) or 'None'}",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for what run.py checks before it starts an agent. No network, no cost.
 #
-# Run: bash .claude/factory/tests/preflight.test.sh
+# Run: bash .claude/autopilot/tests/preflight.test.sh
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"

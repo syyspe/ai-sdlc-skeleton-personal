@@ -21,7 +21,7 @@ until its parent has merged, then syncs onto the default branch the same way.
 1. **Verify.** Run the verification command from `CLAUDE.md`, then its
    `E2E:` command if it has one, and report their real output, not a
    paraphrase. If it says "3 failed," say that.
-   Then run `python3 .claude/factory/proof.py <slug>`. It runs the plan's
+   Then run `python3 .claude/autopilot/proof.py <slug>`. It runs the plan's
    Proof commands and e2e tests on what is committed and writes their output
    and screenshots to `.factory/proof/<slug>.html`, with each screen's shot
    on the code the branch started from beside it. A command or test that

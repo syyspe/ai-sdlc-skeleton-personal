@@ -33,7 +33,7 @@ def docs_stage(job):
 
 
 def write_docs(job, findings):
-    writer = Session(job.run, "docs", "factory-docs")
+    writer = Session(job.run, "docs", "autopilot-docs")
     reports = [work(writer, (
         f"Bring the docs in step with this branch, built from {job.plan}. "
         f"doc-check says:\n\n{findings}"

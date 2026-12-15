@@ -1,6 +1,6 @@
 ---
-name: factory-review
-description: Started by the software factory (.claude/factory/run.py), never from an interactive session. Reviews a verified build against REVIEW.md with fresh context. Changes nothing.
+name: autopilot-review
+description: Started by the autopilot (.claude/autopilot/run.py), never from an interactive session. Reviews a verified build against REVIEW.md with fresh context. Changes nothing.
 tools: Read, Bash, Grep, Glob, Skill, Agent, StructuredOutput
 model: inherit
 ---

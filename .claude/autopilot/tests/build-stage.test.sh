@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for run.py from a checked plan to a built branch. No network, no cost.
 #
-# Run: bash .claude/factory/tests/build-stage.test.sh
+# Run: bash .claude/autopilot/tests/build-stage.test.sh
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"
@@ -119,7 +119,7 @@ same "a step in two commits" "$code $(subjects)" "0 plan|Red: export prints|Prin
 
 # needs <yes or no> <what a step says after `test:`>
 needs() {
-  found=$(cd "$SOURCE/.claude/factory" && python3 -c 'import sys
+  found=$(cd "$SOURCE/.claude/autopilot" && python3 -c 'import sys
 from documents import needs_test
 print("yes" if needs_test("1. x — test: " + sys.argv[1]) else "no")' "$2")
   same "needs a test: $2" "$found" "$1"

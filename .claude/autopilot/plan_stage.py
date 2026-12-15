@@ -12,7 +12,7 @@ from session import Session
 
 
 def plan_stage(job):
-    author = Session(job.run, "plan", "factory-plan")
+    author = Session(job.run, "plan", "autopilot-plan")
 
     def fix(failed):
         work(author, (
@@ -32,7 +32,7 @@ def plan_stage(job):
 
 def plan_check(job):
     """A new session every time: it must not know the previous verdict."""
-    checker = Session(job.run, "plan-check", "factory-plan-check")
+    checker = Session(job.run, "plan-check", "autopilot-plan-check")
     report = ask(checker, f"Check {job.plan} against {job.brief}.")
     findings = "\n".join(f"- {finding}" for finding in report["findings"])
     if report["verdict"] == "PASS":

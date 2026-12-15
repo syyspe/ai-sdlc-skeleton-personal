@@ -2,7 +2,7 @@
 # Tests for run.py from a built branch to an open PR: the sync with the default
 # branch, the docs, the PR and run.md. No network, no cost.
 #
-# Run: bash .claude/factory/tests/ship-stage.test.sh
+# Run: bash .claude/autopilot/tests/ship-stage.test.sh
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"
@@ -66,7 +66,7 @@ expect "one run" "$(body)" "This was the only run."
 expect "run.md says how it ended" "$(summary)" "# 001-export
 
 The PR is open: https://gh.test/1"
-expect "run.md has the agents" "$(summary)" "build: factory-build is working (step 1 red)"
+expect "run.md has the agents" "$(summary)" "build: autopilot-build is working (step 1 red)"
 expect "run.md has the gates" "$(summary)" "build step 1 red: ok: the new test fails"
 
 # --- Failures on the way are in the PR, and how a run stopped in run.md.
@@ -76,7 +76,7 @@ echo simple-code >"$fake/2.skills" && approves 3
 factory
 expect "a failed gate" "$(body)" "| verify | 3 | the verifier's verdict (1x) |"
 built && agent 1 "$PASS" && factory
-expect "run.md of a stopped run" "$(summary)" "Stopped: the factory-review agent ended without a report"
+expect "run.md of a stopped run" "$(summary)" "Stopped: the autopilot-review agent ended without a report"
 sleep 1 # run directories are named by the second
 forget_calls && approves 1 && factory
 expect "what earlier runs cost" "$(body)" "Earlier runs on this stream: 1, 0.04 USD"
@@ -162,7 +162,7 @@ documented() {
 
 documented && agent 3 "$DOCS_DONE" "$UPDATE" && factory
 same "updates stale docs" "$code $(subjects)" "0 $BUILT|Update docs for 001-export"
-expect "by the docs agent" "$(cat "$fake/3.args")" "--agent factory-docs"
+expect "by the docs agent" "$(cat "$fake/3.args")" "--agent autopilot-docs"
 expect "that is told what is stale" "$(cat "$fake/3.prompt")" "STALE      docs/architecture.md"
 expect "the PR has its summary" "$(body)" "## Docs
 
@@ -196,7 +196,7 @@ docs_fail "broken tests" "\`sh check.sh\` exited 1" "echo TODO >>docs/architectu
 docs_fail "rewritten history" "is gone from the branch" "git commit -q --amend -m x; $UPDATE"
 docs_fail "a broken check" "content-plan.md not found" "git rm -q docs/content-plan.md; $UPDATE"
 documented && agent 3 '{"status": "blocked", "reason": "stop here", "summary": ""}'
-stopped "docs: blocked" "the factory-docs agent is blocked: stop here" "$BUILT"
+stopped "docs: blocked" "the autopilot-docs agent is blocked: stop here" "$BUILT"
 
 # --- Stopped by the user: the agent's script presses Ctrl-C on the runner.
 built && agent 1 "$PASS" 'kill -INT "$(ps -o ppid= -p "$PPID" | tr -d " ")"'

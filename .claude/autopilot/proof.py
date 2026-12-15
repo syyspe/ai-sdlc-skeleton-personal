@@ -6,7 +6,7 @@ itself, on the finished build, and writes what they printed and the
 screenshots the tests took into one HTML page. No agent's word is taken for
 it. By hand, for Stage 4, in the checkout it's run from:
 
-    python3 .claude/factory/proof.py 007-csv-export
+    python3 .claude/autopilot/proof.py 007-csv-export
 
 Exits 0 when every entry succeeded, 1 when one didn't, 2 when it couldn't
 start. The page goes to .factory/proof/<slug>.html in the main checkout.
@@ -231,7 +231,7 @@ def by_hand(slug):
 
 def main(args):
     if len(args) != 1:
-        print("usage: python3 .claude/factory/proof.py <slug>", file=sys.stderr)
+        print("usage: python3 .claude/autopilot/proof.py <slug>", file=sys.stderr)
         return 2
     try:
         return by_hand(args[0])

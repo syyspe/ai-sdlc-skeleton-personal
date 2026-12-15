@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Takes a stream from its committed brief to an open PR, unattended.
 
-    python3 .claude/factory/run.py 007-csv-export
+    python3 .claude/autopilot/run.py 007-csv-export
 
 Exits 0 when the PR is open, as a draft that the user reviews and merges, 1 when
 the run stopped (it says why), 2 when it couldn't start. Running it again
@@ -110,7 +110,7 @@ def brief_to_pr(job):
 
 def main(args):
     if len(args) != 1 or not re.fullmatch(r"[0-9]{3}-[A-Za-z0-9._-]+", args[0]):
-        print("usage: python3 .claude/factory/run.py <slug, like 007-csv-export>", file=sys.stderr)
+        print("usage: python3 .claude/autopilot/run.py <slug, like 007-csv-export>", file=sys.stderr)
         return 2
     try:
         execute(args[0], config.load(FACTORY / "config.json"))

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for run.py from a built branch to a reviewed one. No network, no cost.
 #
-# Run: bash .claude/factory/tests/verify-stage.test.sh
+# Run: bash .claude/autopilot/tests/verify-stage.test.sh
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"
@@ -30,7 +30,7 @@ expect "says what to do next" "$out" "The PR is open: https://gh.test/1"
 expect "the verifier" "$(cat "$fake/1.args")" "--agent verifier"
 expect "gets the plan and the base" "$(cat "$fake/1.prompt")" "against $P. Its base commit is $(cat "$dir/base")"
 expect "returns a verdict" "$(cat "$fake/1.args")" "PASS WITH CONCERNS"
-expect "the reviewer" "$(cat "$fake/2.args")" "--agent factory-review"
+expect "the reviewer" "$(cat "$fake/2.args")" "--agent autopilot-review"
 expect "gets the base" "$(cat "$fake/2.prompt")" "base commit is $(cat "$dir/base")"
 same "no security review" "$(grep -c security "$fake/2.prompt")" 0
 
@@ -86,7 +86,7 @@ built && set_rounds 0 && agent 1 '{"verdict": "FAIL", "findings": []}'
 stopped "no rounds" "FAIL, without findings" "$BUILT"
 same "no rounds: no rework" "$(calls)" 1
 built && agent 1 "$(fails one)" && agent 2 "$BLOCKED"
-stopped "a finding the builder disputes" "the factory-build agent is blocked: stop here" "$BUILT"
+stopped "a finding the builder disputes" "the autopilot-build agent is blocked: stop here" "$BUILT"
 
 # rework_fails <name> <expected problem> <script the build agent runs>
 rework_fails() {

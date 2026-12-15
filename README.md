@@ -126,7 +126,7 @@ command that passes.
 
    ```
    git switch main
-   python3 .claude/factory/run.py 007-csv-export
+   python3 .claude/autopilot/run.py 007-csv-export
    ```
 
    It works in a worktree beside your checkout, so you can go on working.
@@ -149,7 +149,7 @@ and you can take the stream over by hand at any commit.
 took about 5 minutes and 1 USD each on Sonnet, and a larger one 20 minutes and
 6 USD on Opus. A larger codebase costs more. By default one run stops at 25
 USD.
-`.claude/factory/config.json` sets the limits per stage and per run, and a
+`.claude/autopilot/config.json` sets the limits per stage and per run, and a
 model per stage if you don't want your default one. On a subscription the USD
 figures are list price, not a charge, and the usage window is the real limit:
 a run that reaches it stops, and continues after the reset.
@@ -161,7 +161,7 @@ only the program is meant to do either. Use it on projects
 whose code and dependencies you trust. The logs in `.factory/` stay on your
 machine, and can contain anything the agents read.
 
-How it works, and every check it makes: `.claude/factory/README.md`.
+How it works, and every check it makes: `.claude/autopilot/README.md`.
 
 ## Documentation
 
@@ -193,8 +193,8 @@ git paths.
 | `.claude/skills/sdlc/` | all | `/sdlc` — which stage the branch is in, and what's next |
 | `.claude/skills/document/` | 4 | `/document` — keeps `docs/` in step with the code; templates and `doc-check.py` |
 | `.claude/skills/document-baseline/` | — | `/document-baseline` — documents an existing codebase; only when asked |
-| `.claude/factory/` | 2–4 | The software factory: runs a committed brief to a draft PR unattended |
-| `.claude/skills/factory/` | 1 | `/factory` — checks a brief before an unattended run, helps with one that stopped |
+| `.claude/autopilot/` | 2–4 | The software factory: runs a committed brief to a draft PR unattended |
+| `.claude/skills/autopilot/` | 1 | `/factory` — checks a brief before an unattended run, helps with one that stopped |
 | `.claude/hooks/` | 3, 4 | Deterministic guardrails and approval gates |
 | `.claude/agents/` | 2–4 | Subagents for repeated tasks (verification, docs audit), and the factory's agents |
 | `.claude/settings.json` | all | Wires hooks into tool events |

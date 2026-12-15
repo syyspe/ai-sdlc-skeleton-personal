@@ -43,7 +43,7 @@ in the plan. For each such step, in order:
 End every commit message of the build with a line naming its Work order
 step, such as `Step: 2`. A commit that changes a test outside its `Red:`
 commit also gets a line `Test-change: <why the test was wrong>`. The software
-factory (`.claude/factory/`) reads both, so it can go on with a build that was
+factory (`.claude/autopilot/`) reads both, so it can go on with a build that was
 started by hand.
 
 A step with no behaviour change (a pure refactor, config, docs) has no red

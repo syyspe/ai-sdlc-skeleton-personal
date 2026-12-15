@@ -1,6 +1,6 @@
 ---
-name: factory-build
-description: Started by the software factory (.claude/factory/run.py), never from an interactive session. Builds a checked plan one Work order step at a time, stopping at each checkpoint.
+name: autopilot-build
+description: Started by the autopilot (.claude/autopilot/run.py), never from an interactive session. Builds a checked plan one Work order step at a time, stopping at each checkpoint.
 model: inherit
 ---
 

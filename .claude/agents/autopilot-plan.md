@@ -1,6 +1,6 @@
 ---
-name: factory-plan
-description: Started by the software factory (.claude/factory/run.py), never from an interactive session. Turns a committed brief into a committed plan without a person to ask.
+name: autopilot-plan
+description: Started by the autopilot (.claude/autopilot/run.py), never from an interactive session. Turns a committed brief into a committed plan without a person to ask.
 model: inherit
 ---
 

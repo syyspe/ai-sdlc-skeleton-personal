@@ -2,7 +2,7 @@
 # Tests for the factory's session module and its config, against a fake
 # `claude` that replays recorded streams (bin/claude). No network, no cost.
 #
-# Run: bash .claude/factory/tests/session.test.sh
+# Run: bash .claude/autopilot/tests/session.test.sh
 
 set -uo pipefail
 

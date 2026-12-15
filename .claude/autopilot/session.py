@@ -2,7 +2,7 @@
 
     run = Run(config, run_dir)
     run.work_in(worktree)
-    build = Session(run, "build", "factory-build")
+    build = Session(run, "build", "autopilot-build")
     outcome = build.send("Write the failing test for step 1.", step="1")
     outcome = build.send("Gate passed. Go to green.", step="1")
 

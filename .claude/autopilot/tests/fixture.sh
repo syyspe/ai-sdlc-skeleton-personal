@@ -80,8 +80,8 @@ fixture() {
   dir=$(mktemp -d -p "$tmp")
   fake="$dir/fake" work="$dir/app-001-export"
   mkdir -p "$fake" "$dir/app/.claude" && cd "$dir/app" || exit 1
-  cp -r "$SOURCE/.claude/factory" .claude/
-  rm -r .claude/factory/tests
+  cp -r "$SOURCE/.claude/autopilot" .claude/
+  rm -r .claude/autopilot/tests
   mkdir -p .claude/skills/document
   cp "$SOURCE/.claude/skills/document/doc-check.py" .claude/skills/document/
   touch .claude/.bootstrapped
@@ -154,7 +154,7 @@ change_plan() { agent "$1" "$DONE" "sed -i '$2' plans/001-export.plan.md; git co
 factory() {
   out=$(FAKE_DIR="$fake" CLAUDE_CONFIG_DIR="$dir/claude" \
     FAKE_REPLAY="${FAKE_REPLAY:-$(printf 'start %.0s' {1..20})}" \
-    python3 .claude/factory/run.py "${1:-001-export}" 2>&1)
+    python3 .claude/autopilot/run.py "${1:-001-export}" 2>&1)
   code=$?
 }
 
@@ -180,7 +180,7 @@ planned() {
 by_hand() { (cd "$work" && eval "$1"); }
 
 calls() { find "$fake" -name '*.args' | wc -l; }
-set_config() { sed -i "$1" .claude/factory/config.json; }
+set_config() { sed -i "$1" .claude/autopilot/config.json; }
 
 finish() {
   printf '\n%s passed, %s failed\n' "$pass" "$fail"

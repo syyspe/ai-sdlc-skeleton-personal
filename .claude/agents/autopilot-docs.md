@@ -1,6 +1,6 @@
 ---
-name: factory-docs
-description: Started by the software factory (.claude/factory/run.py), never from an interactive session. Brings docs/ in step with a reviewed branch before its PR.
+name: autopilot-docs
+description: Started by the autopilot (.claude/autopilot/run.py), never from an interactive session. Brings docs/ in step with a reviewed branch before its PR.
 model: inherit
 ---
 

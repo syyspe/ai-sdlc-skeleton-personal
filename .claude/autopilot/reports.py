@@ -20,10 +20,10 @@ DOCS = {
 }
 FINDINGS = {"type": "array", "items": {"type": "string"}}
 SCHEMAS = {
-    "factory-plan": DONE_OR_BLOCKED,
-    "factory-build": DONE_OR_BLOCKED,
-    "factory-docs": report(**DOCS),
-    "factory-plan-check": report(
+    "autopilot-plan": DONE_OR_BLOCKED,
+    "autopilot-build": DONE_OR_BLOCKED,
+    "autopilot-docs": report(**DOCS),
+    "autopilot-plan-check": report(
         verdict={"enum": ["PASS", "FAIL"]},
         findings=FINDINGS,
     ),
@@ -31,5 +31,5 @@ SCHEMAS = {
         verdict={"enum": ["PASS", "PASS WITH CONCERNS", "FAIL"]},
         findings=FINDINGS,
     ),
-    "factory-review": report(important=FINDINGS, nits=FINDINGS),
+    "autopilot-review": report(important=FINDINGS, nits=FINDINGS),
 }

@@ -2,7 +2,7 @@
 # Tests for the proof: the plan's Proof section, its gate, the page and the
 # PR's section, and proof.py by hand. No network, no cost.
 #
-# Run: bash .claude/factory/tests/proof.test.sh
+# Run: bash .claude/autopilot/tests/proof.test.sh
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"
@@ -253,7 +253,7 @@ expect "web: and that --junitxml in E2E: overrides it" "$out" "An E2E command th
 
 # --- By hand, for Stage 4.
 by_hand_proof() {
-  out=$(cd "$1" && FAKE_DIR="$fake" python3 .claude/factory/proof.py "${2:-001-export}" 2>&1)
+  out=$(cd "$1" && FAKE_DIR="$fake" python3 .claude/autopilot/proof.py "${2:-001-export}" 2>&1)
   code=$?
 }
 proved "$TO_TEST" "$WEB"

@@ -1,6 +1,6 @@
 ---
-name: factory-plan-check
-description: Started by the software factory (.claude/factory/run.py), never from an interactive session. Judges a committed plan against its brief with fresh context, in place of the user approving it. Read-only.
+name: autopilot-plan-check
+description: Started by the autopilot (.claude/autopilot/run.py), never from an interactive session. Judges a committed plan against its brief with fresh context, in place of the user approving it. Read-only.
 tools: Read, Grep, Glob, StructuredOutput
 model: inherit
 ---

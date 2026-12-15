@@ -4,7 +4,7 @@
 # PYTEST_ADDOPTS asks for. The rest of the proof is in proof.test.sh. No
 # network, no cost.
 #
-# Run: bash .claude/factory/tests/proof-django.test.sh
+# Run: bash .claude/autopilot/tests/proof-django.test.sh
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"

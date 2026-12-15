@@ -1,11 +1,11 @@
 ---
-name: factory
-description: Use when the user wants a brief or a planned stream built unattended by the software factory, asks whether a brief is ready for it, or asks why a factory run stopped and how to continue. Also user-invocable as /factory <slug>. Checks that the brief can be built without anyone to ask, and gives the command that starts the run.
+name: autopilot
+description: Use when the user wants a brief or a planned stream built unattended by the autopilot, asks whether a brief is ready for it, or asks why an autopilot run stopped and how to continue. Also user-invocable as /autopilot <slug>. Checks that the brief can be built without anyone to ask, and gives the command that starts the run.
 ---
 
 # Hand a brief to the factory
 
-`.claude/factory/run.py` takes a committed brief to an open draft PR with no
+`.claude/autopilot/run.py` takes a committed brief to an open draft PR with no
 person in the loop. You check the brief first, because nobody can be asked
 afterwards. You don't start the run yourself unless the user asks you to: it
 spends their money or usage window.
@@ -45,7 +45,7 @@ only commits.
 ## 3. Check the project, once
 
 - `CLAUDE.md` has a real Test command, in backticks on the `- Test:` line.
-- `.claude/factory/config.json`: `setup` installs the dependencies in a fresh
+- `.claude/autopilot/config.json`: `setup` installs the dependencies in a fresh
   worktree, if the project has any. `test_files` matches the project's tests,
   and tests don't share files with the code.
 - If `CLAUDE.md` has an `E2E:` command, `setup` also installs its browser
@@ -61,7 +61,7 @@ From the main checkout, in a terminal of its own, since it runs for minutes to
 hours:
 
 ```
-python3 .claude/factory/run.py <slug>
+python3 .claude/autopilot/run.py <slug>
 ```
 
 If the stream's branch is checked out there, switch to the default branch
@@ -90,4 +90,4 @@ Work that hadn't passed its gates is in `set-aside.patch` in the run's
 directory. The stream can also be taken over by hand at any commit: `cd` to
 its worktree and run `/sdlc`.
 
-How the factory works and why: `.claude/factory/README.md`.
+How the factory works and why: `.claude/autopilot/README.md`.

@@ -301,7 +301,7 @@ Edit:
   exists.
 - **`.claude/hooks/protected-paths.sh`** — fill `PROTECTED_PATTERNS` if
   named in Step 7; otherwise leave it empty (a valid, intentional state).
-- **`.claude/factory/config.json`** — the software factory's settings. Ask
+- **`.claude/autopilot/config.json`** — the software factory's settings. Ask
   nothing; derive them:
   - `setup`: the command that installs dependencies in a fresh worktree, from
     the lockfile or manifest (`npm ci`; `python3 -m venv .venv &&

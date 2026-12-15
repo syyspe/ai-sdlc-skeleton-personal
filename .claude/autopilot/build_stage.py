@@ -32,7 +32,7 @@ def build_stage(job):
     plan = tree.read("HEAD", job.plan)
     job.skills = wanted_skills(plan)
     steps = work_steps(plan)
-    builder = Session(job.run, "build", "factory-build")
+    builder = Session(job.run, "build", "autopilot-build")
     job.start = tree.head()
     try:
         while task := next_task(tree.build_commits(job.plan), steps):

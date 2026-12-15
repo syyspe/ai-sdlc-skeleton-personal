@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for run.py from a brief to a checked plan. No network, no cost.
 #
-# Run: bash .claude/factory/tests/plan-stage.test.sh
+# Run: bash .claude/autopilot/tests/plan-stage.test.sh
 
 set -uo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/fixture.sh"
@@ -14,11 +14,11 @@ git fetch origin && echo fetched >>"$FAKE_DIR/env"'
 agent 2 "$PASS"
 agent 3 "$BLOCKED"
 factory
-expect "goes on to the build" "$out" "the factory-build agent is blocked: stop here"
+expect "goes on to the build" "$out" "the autopilot-build agent is blocked: stop here"
 same "after two sessions" "$(calls)" 3
 expect "asks for the plan" "$(cat "$fake/1.prompt")" "Write plans/001-export.plan.md for brief/001-export.md"
 expect "wants a report" "$(cat "$fake/1.args")" '--json-schema {"type": "object"'
-expect "the check is another session" "$(cat "$fake/2.args")" "--agent factory-plan-check --session-id"
+expect "the check is another session" "$(cat "$fake/2.args")" "--agent autopilot-plan-check --session-id"
 expect "marks the run for the hook" "$(cat "$fake/env")" "1"
 expect "a push goes nowhere" "$(cat "$fake/push")" "agents-do-not-push"
 expect "a fetch works" "$(cat "$fake/env")" "fetched"
@@ -33,8 +33,8 @@ agent 4 "$PASS"
 builds 5
 factory
 same "continues" "$code" 0
-expect "with the check" "$(cat "$fake/4.args")" "--agent factory-plan-check"
-expect "then the build" "$(cat "$fake/5.args")" "--agent factory-build"
+expect "with the check" "$(cat "$fake/4.args")" "--agent autopilot-plan-check"
+expect "then the build" "$(cat "$fake/5.args")" "--agent autopilot-build"
 
 # --- A gate's problem goes back to the same session, then every gate reruns.
 fixture
@@ -131,7 +131,7 @@ same "after two fixes" "$(calls)" 6
 fixture && agent 1 '{"status": "blocked", "reason": "CSV or TSV?"}'
 factory
 same "blocked: stops" "$code" 1
-expect "blocked" "$out" "the factory-plan agent is blocked: CSV or TSV?"
+expect "blocked" "$out" "the autopilot-plan agent is blocked: CSV or TSV?"
 
 fixture && writes 1 && rm "$fake/1.report"
 factory

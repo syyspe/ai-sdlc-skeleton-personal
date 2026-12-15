@@ -6,7 +6,7 @@ person in the loop. How to use it is in the repo's `README.md` and the
 run stopped.
 
 ```
-python3 .claude/factory/run.py 007-csv-export
+python3 .claude/autopilot/run.py 007-csv-export
 ```
 
 - **In:** a committed `brief/<slug>.md`, always written with the user.
@@ -51,17 +51,17 @@ Existing hooks keep running as guardrails.
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
 | Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green, with E2E if set (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; the stream has no open or merged PR; origin would take a push of the branch; no other run on this slug |
-| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; the Proof section says None, or each entry gives a command or an `e2e` test in backticks or says None, and an `e2e` test has an E2E command to run it; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
-| Plan check | `factory-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
-| Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
+| Plan | `autopilot-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; the Proof section says None, or each entry gives a command or an `e2e` test in backticks or says None, and an `e2e` test has an E2E command to run it; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
+| Plan check | `autopilot-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
+| Build: red, per step | `autopilot-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
 | Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass** (Test, then E2E if `CLAUDE.md` has it); lint passes; test files unchanged since `Red:`, or the commit message says why in a `Test-change:` line |
 | Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and Proof section and `CLAUDE.md`'s Test, Lint and E2E commands are unchanged |
 | Sync | none | Before verify and again before the docs, if the default branch has moved: the branch is rebased onto it, or merged with it once it has been pushed; then setup, tests and lint pass again |
 | Proof | none | `proof.py` runs each command of the plan's Proof section with `sh -c` in the worktree, 5 minutes at most, and writes stdout, stderr and exit codes to `proof.html`. For its `e2e` entries it runs `CLAUDE.md`'s E2E command once, asking each test runner for a report without changing the command: Playwright's JSON reporter (`PW_TEST_REPORTER`), whose image attachments of each named test go on the page, or, for pytest-playwright 0.10.0 or later (`pytest_proof.py`), a screenshot of each test's last screen and a JUnit report naming it (`PYTEST_ADDOPTS`). When those tests pass, `before.py` runs them again in a temporary worktree at the branch's merge-base with the default branch, with the branch's test files (by `test_files`) on top, the ones it deletes removed, and `setup` run first, and pairs the shots by screen name ("last screen" for pytest): before and after, side by side, or "new" for a screen the old code didn't reach. A test failing there is expected and gates nothing. `"before_after": false` in `config.json` turns this off; it doubles the E2E time of each proof. Every command exits 0 and prints something, since a silent one shows the reader nothing; every named test passes and attached a screenshot. Then the worktree is put back as committed |
 | Verify | `verifier` (fresh; also the interactive one) | Verdict PASS or PASS WITH CONCERNS, whose concerns are logged for the PR; it changed nothing. The runner's own test run on that commit is the build's last gate, or preflight's |
-| Review | `factory-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
+| Review | `autopilot-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
 | Rework | the build session | A new commit, not a `Red:` one, with the `Step:` line of a built step; the plan's or the code's; the green gates |
-| Docs | `factory-docs` | Committed; only `docs/` changed; `doc-check.py` clean; tests and lint pass. No agent starts when `doc-check.py` is clean and the plan's Docs section says None, or when it can't run, which the PR then says |
+| Docs | `autopilot-docs` | Committed; only `docs/` changed; `doc-check.py` clean; tests and lint pass. No agent starts when `doc-check.py` is clean and the plan's Docs section says None, or when it can't run, which the PR then says |
 | Ship | none | The runner pushes and opens a draft PR |
 
 Lint is checked with each step's code and skills at every checkpoint, not at
@@ -123,7 +123,7 @@ Rust's unit tests do, can't be told from it, so they need files of their own.
 
 ## Limits
 
-Set in `.claude/factory/config.json`, per stage and for the whole run:
+Set in `.claude/autopilot/config.json`, per stage and for the whole run:
 
 | Limit | How it is enforced |
 |---|---|
