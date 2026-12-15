@@ -73,7 +73,9 @@ An item a user sees in the browser is shown by an e2e test instead, when
 `CLAUDE.md`'s `E2E:` command runs Playwright Test: `` 1. e2e `saves the
 theme` — the saved banner over the form ``. Name the test by its title, or
 by its describe blocks' titles and its own joined with ` › `, as Playwright
-prints them. The runner runs `E2E:` once for all of them and puts each
+prints them. A name that tests in several files share names all of them,
+and each shot's caption says which file it came from. The runner runs
+`E2E:` once for all of them and puts each
 screenshot the named test attaches on the page; the test has to pass and
 attach at least one. Write the test so that it attaches each screen
 explicitly, under a stable name for that screen, as soon as it gets there

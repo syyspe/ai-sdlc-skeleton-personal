@@ -126,7 +126,7 @@ SHOT='{"name": "export-page", "contentType": "image/png", "body": "c2hvdDE="}'
 e2e_report() {
   cat >"$fake/e2e${4:+.$4}.json" <<EOF
 {"suites": [{"title": "export.spec.ts", "suites": [{"title": "export", "specs": [
-  {"title": "export page", "ok": $1, "tests": [{"projectName": "chromium",
+  {"title": "export page", "ok": $1, "file": "export.spec.ts", "tests": [{"projectName": "chromium",
     "results": [{"attachments": $2, "errors": ${3:-[]}}]}]}]}]}], "errors": []}
 EOF
 }
@@ -197,6 +197,22 @@ e2e_report true "[$SHOT]"
 factory
 same "before: switched off" "$code $(cat "$fake/e2e.calls")" "0 2"
 expect "before: shots stand alone" "$(page)" 'alt="export-page · chromium">'
+
+# A title that tests in two files have: each shot names its file and
+# describe blocks, so before and after pair test by test.
+proved "$TO_TEST" "$WEB" && approves 1
+cat >"$fake/e2e.json" <<EOF
+{"suites": [
+  {"title": "export.spec.ts", "specs": [{"title": "export page", "ok": true, "file": "export.spec.ts",
+    "tests": [{"projectName": "chromium", "results": [{"attachments": [$SHOT], "errors": []}]}]}]},
+  {"title": "other.spec.ts", "suites": [{"title": "group", "specs": [{"title": "export page", "ok": true,
+    "file": "other.spec.ts", "tests": [{"projectName": "chromium",
+    "results": [{"attachments": [$OLD], "errors": []}]}]}]}]}], "errors": []}
+EOF
+factory
+same "web: a title two files use passes" "$code" 0
+expect "web: their shots name the file" "$(body)" "screenshots: export-page · export.spec.ts · chromium, export-page · other.spec.ts › group · chromium."
+expect "web: and pair by it" "$(page)" '<figure><img src="data:image/png;base64,b2xk" alt="export-page · other.spec.ts › group · chromium, before">'
 
 # web_fails <name> <expected problem> [attachments] [ok] [errors]: the run
 # stops on the proof, with nothing spent on agents.

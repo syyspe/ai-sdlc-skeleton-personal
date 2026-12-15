@@ -106,36 +106,42 @@ def show(entry, run):
 
 
 def named(test, found):
-    """A Playwright test is named by its title, or its titles joined with
-    ` › ` as Playwright prints them."""
-    return [spec for titles, spec in found if test in (titles[-1], " › ".join(titles))]
+    """(titles, spec) for each test of that name: its title, or its titles
+    joined with ` › ` as Playwright prints them."""
+    return [(titles, spec) for titles, spec in found if test in (titles[-1], " › ".join(titles))]
 
 
-def attached(specs):
-    """Whether the specs passed, their screenshots as (caption, data URI),
-    and their errors."""
+def attached(matching):
+    """Whether the tests passed, their screenshots as (caption, data URI),
+    and their errors. When the name matches tests in several files or
+    describe blocks, each caption names the test's, so their shots don't
+    pair with each other's."""
+    several = len({(spec["file"], titles) for titles, spec in matching}) > 1
     shots, errors = [], []
-    for project, result in last_tries(specs):
-        images = [item for item in result["attachments"] if is_image(item)]
-        shots += [(caption(item["name"], project), data_uri(item)) for item in images]
-        errors += [error.get("message", "") for error in result["errors"]]
-    ok = all(spec["ok"] for spec in specs)
+    for titles, spec in matching:
+        place = " › ".join((spec["file"], *titles[:-1])) if several else ""
+        for project, result in last_tries(spec):
+            images = [item for item in result["attachments"] if is_image(item)]
+            shots += [(caption(item["name"], place, project), data_uri(item)) for item in images]
+            errors += [error.get("message", "") for error in result["errors"]]
+    ok = all(spec["ok"] for _, spec in matching)
     return ok, shots, COLOURS.sub("", "\n".join(errors)).strip()
 
 
-def last_tries(specs):
-    """(project, its last try), for each project a spec's test ran in."""
-    for spec in specs:
-        for test in spec["tests"]:
-            yield from ((test["projectName"], result) for result in test["results"][-1:])
+def last_tries(spec):
+    """(project, its last try), for each project the spec's test ran in."""
+    for test in spec["tests"]:
+        yield from ((test["projectName"], result) for result in test["results"][-1:])
 
 
 def is_image(attachment):
     return attachment["contentType"].startswith("image/")
 
 
-def caption(name, project):
-    return f"{name} · {project}" if project else name
+def caption(name, place, project):
+    """Such as `export-page · chromium`, or `export-page · a.spec.ts › group ·
+    chromium`."""
+    return " · ".join(part for part in (name, place, project) if part)
 
 
 def data_uri(attachment):
