@@ -100,7 +100,7 @@ protects "REVIEW.md" "echo x >REVIEW.md"
 protects "brief/001-export.md" "echo x >>brief/001-export.md"
 protects "plans/002-other.plan.md" "echo x >plans/002-other.plan.md"
 protects "$P: its Work order" "sed -i 's/test: export_prints/test: none/' $P"
-protects "CLAUDE.md: its Test and Lint commands" "sed -i 's/sh check.sh/true/' CLAUDE.md"
+protects "CLAUDE.md: its Test, Lint and E2E commands" "sed -i 's/sh check.sh/true/' CLAUDE.md"
 
 # --- A test may change with a reason, and the rest of the plan may change.
 planned && builds 2
@@ -133,6 +133,18 @@ needs yes "nonempty list is printed"
 # --- Lint, on a step's code but not on its red test.
 planned '- Lint: `! grep -rn "[:b]$" src`' && one_try && builds 2
 stopped "lint" 'src/export.sh:1:echo a,b' "plan|Red: export prints"
+
+# --- E2E, when CLAUDE.md has it: a step's test may be an e2e test.
+E2E='- E2E: `sh check.sh e2e`'
+E2E_RED=$(echo "$RED" | sed 's/tests/e2e/g')
+planned "$E2E" && builds 2 && agent 2 "$DONE" "$E2E_RED"
+factory
+same "an e2e test goes red and green" "$code $(subjects)" "0 plan|Red: export prints|Print it|Tidy up"
+expect "the gates run both" "$(gate_log)" '"command": "sh check.sh && sh check.sh e2e", "exit_code": 1'
+planned "$E2E" && one_try && builds 2 && agent 2 "$DONE" "$E2E_RED" && agent 3 "$DONE" "echo 'echo b' >src/export.sh; git commit -qam x -m 'Step: 1'"
+stopped "a failing e2e test" "\`sh check.sh && sh check.sh e2e\` exited 1" "plan|Red: export prints"
+planned "$E2E" && one_try && builds 2 && agent 3 "$DONE" "sed -i 's/check.sh e2e/true/' CLAUDE.md; git add -A; $GREEN"
+stopped "E2E changed" "CLAUDE.md: its Test, Lint and E2E commands" "plan|Red: export prints"
 
 # --- Skills.
 planned && one_try && builds 2 && rm "$fake/2.skills"

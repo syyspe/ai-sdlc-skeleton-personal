@@ -31,7 +31,7 @@ isn't right:
   guess mean building the wrong thing? If so, the user answers it now.
 - **It fits one PR.** Two features that could merge separately are two briefs.
 - **It doesn't need files the factory may not change:** `.claude/`,
-  `.github/`, `REVIEW.md`, or the Test and Lint commands in `CLAUDE.md`. Such
+  `.github/`, `REVIEW.md`, or the Test, Lint and E2E commands in `CLAUDE.md`. Such
   work is done interactively.
 - **Tests can show it.** Work whose result has to be looked at, such as a
   visual design, passes the gates without being right. Say so.
@@ -48,6 +48,9 @@ only commits.
 - `.claude/factory/config.json`: `setup` installs the dependencies in a fresh
   worktree, if the project has any. `test_files` matches the project's tests,
   and tests don't share files with the code.
+- If `CLAUDE.md` has an `E2E:` command, `setup` also installs its browser
+  (`npx playwright install chromium`), and the tests start their own server
+  rather than reusing one that's running.
 
 The run checks the rest itself before it spends anything: logins, a clean
 tree, passing tests, whether origin takes the branch.

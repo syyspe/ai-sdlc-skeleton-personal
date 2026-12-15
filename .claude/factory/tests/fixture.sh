@@ -91,7 +91,7 @@ fixture() {
   brief 001-export >brief/001-export.md
   echo '- Test: `sh check.sh` — the gate before a PR' >CLAUDE.md
   cat >check.sh <<'EOF'
-for t in tests/*.sh; do
+for t in ${1:-tests}/*.sh; do
   [ ! -e "$t" ] || sh "$t" || exit 1
 done
 echo checked

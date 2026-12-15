@@ -18,6 +18,8 @@ date: <YYYY-MM-DD>
 
 Each step that names a test is built red, green, refactor: the test is
 committed failing before its code (`.claude/skills/sdlc/stages/3-build.md`).
+When `CLAUDE.md` has an `E2E:` command, a step that changes the UI names an
+e2e test.
 
 ## Assumptions
 
@@ -55,7 +57,8 @@ drives.
 - Updated: `<test to update>`
 - Failure cases: `<each way a new boundary can fail, and what the caller
   gets — see the error-handling skill; delete if nothing new can fail>`
-- Verification command: `<the command from CLAUDE.md that must pass>`
+- Verification command: `<the command from CLAUDE.md that must pass, and
+  its E2E command if it has one>`
 
 ## Docs
 

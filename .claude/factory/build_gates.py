@@ -54,7 +54,7 @@ def green_tests(job, commits=None):
     """commits: the ones to look for edited tests in, if not the new ones."""
     gates = [
         lambda: edited_tests_gate(job, new_commits(job) if commits is None else commits),
-        lambda: command_gate("the tests pass", job.test, job.worktree.path),
+        lambda: command_gate("the tests pass", test_command(job), job.worktree.path),
     ]
     if job.lint:
         gates.append(lambda: command_gate("lint passes", job.lint, job.worktree.path))
@@ -62,18 +62,19 @@ def green_tests(job, commits=None):
 
 
 def red_gate(job):
-    exit_code, output = run_command(job.test, job.worktree.path)
+    command = test_command(job)
+    exit_code, output = run_command(command, job.worktree.path)
     problem = ""
     if exit_code == 0:
         problem = (
-            f"`{job.test}` passes, so the new test proves nothing. It has to fail "
+            f"`{command}` passes, so the new test proves nothing. It has to fail "
             f"until the step's code exists, and that command has to run it:\n{output}"
         )
     elif exit_code < 0:
-        problem = f"`{job.test}` didn't finish, which isn't a failing test:\n{output}"
+        problem = f"`{command}` didn't finish, which isn't a failing test:\n{output}"
     return Result(
         "the new test fails", problem,
-        command=job.test, exit_code=exit_code, output=output,
+        command=command, exit_code=exit_code, output=output,
     )  # fmt: skip
 
 
@@ -151,8 +152,8 @@ def protected_changes(job):
         problems.append(f"{job.plan}: its Work order. Note departures under Assumptions")
     if before.get("Proof") != now.get("Proof"):
         problems.append(f"{job.plan}: its Proof section")
-    if project_commands(tree, "HEAD") != (job.test, job.lint):
-        problems.append("CLAUDE.md: its Test and Lint commands")
+    if project_commands(tree, "HEAD") != (job.test, job.lint, job.e2e):
+        problems.append("CLAUDE.md: its Test, Lint and E2E commands")
     if not problems:
         return ""
     return "these may not change. Take them out of your commits:\n" + "\n".join(problems)
@@ -160,7 +161,12 @@ def protected_changes(job):
 
 def project_commands(tree, ref):
     instructions = tree.read(ref, "CLAUDE.md") or ""
-    return tuple(project_command(instructions, name) for name in ("Test", "Lint"))
+    return tuple(project_command(instructions, name) for name in ("Test", "Lint", "E2E"))
+
+
+def test_command(job):
+    """A step's test may be an end-to-end test, so both run."""
+    return f"{job.test} && {job.e2e}" if job.e2e else job.test
 
 
 def new_commits(job):

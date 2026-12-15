@@ -7,7 +7,7 @@ page per stream. It also brings end-to-end tests into the process where a
 project has a UI, since the screenshots come from them.
 
 Work on the skeleton itself, so there's no brief and no slug: each stream is a
-branch and a PR. **Next: stream 2.** A stream's PR ticks its own box under
+branch and a PR. **Next: stream 3.** A stream's PR ticks its own box under
 "Streams" and corrects anything here it proved wrong. Stream 5 deletes this
 file, so repos made from the template don't inherit it.
 
@@ -85,7 +85,12 @@ where the page is on disk. Images don't go into git or the PR.
   Node runtime). Record the verified Playwright version.
 - **`CLAUDE.md`:** an optional `E2E:` line under Commands. The single Test
   command stays the gate. E2E runs in verify and proof, since it's slower and
-  needs a server (Playwright's `webServer` config starts one).
+  needs a server (Playwright's `webServer` config starts one, with
+  `reuseExistingServer: false`, so it never tests another checkout's server).
+- **Factory build gates** (stream 2 found this): with `E2E:` set, every red
+  and green gate runs `Test && E2E`. Otherwise a step whose test is an e2e
+  test can't go red, since Test alone passes. Each step pays for an E2E run.
+  The build may not change the `E2E:` line, like Test and Lint.
 - **Factory config:** `setup` gains `&& npx playwright install chromium` (fast
   when it's already cached). Add `e2e/*` and `*/e2e/*` to `test_files`.
 - **Stage 2 (`2-plan.md`, plan template):** when `E2E:` is set and a step
@@ -100,11 +105,13 @@ where the page is on disk. Images don't go into git or the PR.
   HTML writer), the plan section and its gate, the run.py wiring (after
   verify, before docs), the PR body section, and tests in
   `.claude/factory/tests/`.
-- [ ] **2. E2E in the process.** Bootstrap's Playwright step, the `E2E:`
+- [x] **2. E2E in the process.** Bootstrap's Playwright step, the `E2E:`
   command line, `test_files` patterns, the `2-plan.md` and template rules,
   verifier and Stage 4 running E2E.
 - [ ] **3. Proof for web.** Run `E2E:` with the JSON reporter, collect the
-  named screenshots per test, inline them into the page. The plan rules and
+  named screenshots per test, inline them into the page. Bootstrap's Django
+  path uses pytest-playwright, which has no JSON reporter: decide whether web
+  proof covers it or only Playwright Test. The plan rules and
   `2-plan.md` state the naming and the screenshot-before-assertions rule.
 - [ ] **4. Trial and close.** One factory run each on a CLI brief and a small
   web brief in `/projects/tests/factory-live/app` (or a new web trial repo).

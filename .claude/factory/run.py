@@ -46,6 +46,7 @@ class Job:
     start: str = None  # the last commit that passed its gates
     test: str = None  # the project's commands, from its CLAUDE.md
     lint: str = None  # None if it has no linter
+    e2e: str = None  # None if it has no end-to-end tests
     building: bool = False  # code has landed, so the plan isn't checked again
     skills: list = None  # the ones the build has to load
 

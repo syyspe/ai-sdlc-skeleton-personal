@@ -18,8 +18,9 @@ than just how two edits fit together, the plan no longer describes it: that
 is a return to Stage 3, as in "When a step fails". A stacked branch waits
 until its parent has merged, then syncs onto the default branch the same way.
 
-1. **Verify.** Run the verification command from `CLAUDE.md` and report its
-   real output, not a paraphrase. If it says "3 failed," say that.
+1. **Verify.** Run the verification command from `CLAUDE.md`, then its
+   `E2E:` command if it has one, and report their real output, not a
+   paraphrase. If it says "3 failed," say that.
    Then run `python3 .claude/factory/proof.py <slug>`. It runs the plan's
    Proof commands on what is committed and writes their output to
    `.factory/proof/<slug>.html`. A command that fails is a failed step.
