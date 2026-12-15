@@ -179,6 +179,16 @@ screenshots." If yes, run at the repo root:
   `e2e/conftest.py` that sets `os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] =
   "true"`: Playwright's sync API runs an event loop, and Django refuses
   database calls from inside one. Add `.pytest_cache/` to `.gitignore`.
+  Nothing generates an example, so write one, `e2e/test_example.py`:
+
+  ```python
+  def test_admin_login_page(live_server, page):
+      page.goto(f"{live_server.url}/admin/login/")
+      assert page.title().startswith("Log in")
+  ```
+
+  It opens the admin login page: tests run with `DEBUG` off, so a fresh
+  project's home page is a 404, but `startproject`'s URLs include the admin.
   pytest-playwright has no report the proof page can read screenshots from,
   so a Django project's proof is the e2e tests' commands and output. Say so
   when asking.
@@ -207,7 +217,8 @@ Playwright Test example once it has run: the first plan with UI writes the
 real ones, and `--pass-with-no-tests` in the `E2E:` command keeps the empty
 `e2e/` passing until then. Without it Playwright exits 1, and the factory's
 preflight, which runs E2E, refuses the repo. A Django project keeps its
-example test: pytest has no such option and exits 5 when it finds no tests.
+example test until the first UI plan replaces it: pytest has no such option
+and exits 5 when it finds no tests.
 
 ## Step 5 — commands
 

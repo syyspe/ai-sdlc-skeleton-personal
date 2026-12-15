@@ -150,7 +150,9 @@ Set in `.claude/factory/config.json`, per stage and for the whole run:
 
 **Where the defaults come from.** Three briefs for a command-line tool of
 about 50 lines of Python, run on 2026-12-14, and two with proof on
-2026-12-15, the second on a Vite React page with Playwright. Figures are totals over all of a
+2026-12-15, the second on a Vite React page with Playwright. Its first run
+stopped in the build on a step whose test couldn't fail; the plan rules
+that let it through are fixed, and the run is in its totals. Figures are totals over all of a
 stream's runs, at list price:
 
 | Brief | Model | Steps | Rework rounds | Turns | Tokens | Minutes | USD |
@@ -159,7 +161,7 @@ stream's runs, at list price:
 | CSV import | Sonnet | 6 | 1 | 72 | 214,943 | 5 | 1.24 |
 | HTTP server | Opus 5.5 | 10 | 1 | 81 | 543,121 | 19 | 6.24 |
 | Search, with proof | Sonnet | 5 | 0 | 46 | 171,539 | 2 | 0.89 |
-| React counter, e2e proof | Sonnet | 3 | 0 | 45 | 128,249 | 3 | 0.71 |
+| React counter, e2e proof | Sonnet | 3 | 0 | 77 | 212,192 | 5 | 1.21 |
 
 The stage limits are five times or more what the Opus stream used in that
 stage, and three times for the plan check, since a real codebase takes more
