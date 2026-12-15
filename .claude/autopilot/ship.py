@@ -36,7 +36,7 @@ def title(job):
 
 
 def pr_problem(job):
-    """Following up on a PR isn't the factory's work. A closed one is no
+    """Following up on a PR isn't the autopilot's work. A closed one is no
     obstacle: the user may want another try."""
     done = run_program(
         ["gh", "pr", "list", "--head", job.slug, "--state", "all", "--json", "state,url"],

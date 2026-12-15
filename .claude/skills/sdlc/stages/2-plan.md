@@ -119,7 +119,7 @@ stored count` ``. That holds for a test written for the Proof section too.
 When `CLAUDE.md` has an `E2E:` command, a step that changes what a user sees
 or does in the UI names an end-to-end test, in `e2e/`, that drives it in the
 browser. A unit test of the component can come with it, but doesn't replace
-it. The factory runs `E2E:` after `Test` at every red and green, so the e2e
+it. The autopilot runs `E2E:` after `Test` at every red and green, so the e2e
 test going red counts.
 
 If the plan adds code that can fail at a boundary, follow the `error-handling`

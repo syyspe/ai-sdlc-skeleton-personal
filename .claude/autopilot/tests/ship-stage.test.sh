@@ -26,7 +26,7 @@ merged() {
 
 # stopped <name> <expected problem> <commits left on the branch>
 stopped() {
-  factory
+  autopilot
   same "$1: stops" "$code" 1
   expect "$1" "$out" "$2"
   same "$1: its commits" "$(subjects)" "$3"
@@ -38,7 +38,7 @@ stopped() {
 fixture && writes 1 && agent 2 "$PASS" && builds 3
 agent 6 '{"verdict": "PASS WITH CONCERNS", "findings": ["odd name"]}'
 agent 7 '{"important": [], "nits": ["long line"]}'
-factory
+autopilot
 same "ships" "$code $(calls)" "0 7"
 expect "prints the address" "$out" "The PR is open: https://gh.test/1"
 same "pushes the branch" "$(pushed)" "$(tip)"
@@ -73,26 +73,26 @@ expect "run.md has the gates" "$(summary)" "build step 1 red: ok: the new test f
 built && agent 1 '{"verdict": "FAIL", "findings": ["x"]}'
 agent 2 "$DONE" "echo '# f' >>src/export.sh; git commit -qam Fix -m 'Step: 1'"
 echo simple-code >"$fake/2.skills" && approves 3
-factory
+autopilot
 expect "a failed gate" "$(body)" "| verify | 3 | the verifier's verdict (1x) |"
-built && agent 1 "$PASS" && factory
+built && agent 1 "$PASS" && autopilot
 expect "run.md of a stopped run" "$(summary)" "Stopped: the autopilot-review agent ended without a report"
 sleep 1 # run directories are named by the second
-forget_calls && approves 1 && factory
+forget_calls && approves 1 && autopilot
 expect "what earlier runs cost" "$(body)" "Earlier runs on this stream: 1, 0.04 USD"
 
 # --- The PR.
 built && approves 1
 FAKE_GH_REFUSES=1 stopped "no PR" "the branch is pushed, but the PR couldn't be opened: fake gh: no" "$BUILT"
 same "no PR: pushed" "$(pushed)" "$(tip)"
-approves 3 && factory
+approves 3 && autopilot
 same "no PR: the next run opens it" "$code" 0
 closed='{"state": "CLOSED", "url": "u1"}'
 built
 FAKE_GH_PRS="[$closed, {\"state\": \"OPEN\", \"url\": \"u2\"}]" \
   stopped "a PR that exists" "it has one already, open: u2" "$BUILT"
 same "a PR that exists: no agent" "$(calls)" 0
-approves 1 && FAKE_GH_PRS="[$closed]" factory
+approves 1 && FAKE_GH_PRS="[$closed]" autopilot
 same "a closed PR is no obstacle" "$code" 0
 built && by_hand "git push -q origin 001-export; git commit -q --amend -m y -m 'Step: 2'"
 stopped "a branch origin won't take" "rejected" "plan|Red: export prints|Print it|y"
@@ -101,7 +101,7 @@ same "a branch origin won't take: no agent" "$(calls)" 0
 # --- The sync.
 built && approves 1 && merged "echo x >theirs"
 by_hand "GIT_COMMITTER_EMAIL=own@example.com git commit -q --amend --no-edit"
-factory
+autopilot
 same "rebases" "$code $(git log --format=%s origin/main..001-export | wc -l)" "0 4"
 same "onto what merged" "$(git show 001-export:theirs)" x
 same "with the same committer" "$(git log -1 --format=%ce 001-export)" own@example.com
@@ -110,14 +110,14 @@ expect "before it is judged" "$(cat "$fake/1.prompt")" "base commit is $(git rev
 same "the PR has only its own files" "$(body | grep -c theirs)" 0
 
 built && approves 1 && by_hand "git push -q origin 001-export" && merged "echo x >theirs"
-factory
+autopilot
 same "merges into a pushed branch" "$code $(git log --merges --format=%h origin/main..001-export | wc -l)" "0 1"
-approves 3 && factory
+approves 3 && autopilot
 same "the next run can read that" "$code" 0
 
 built && approves 1
 agent 2 "$CLEAN" "unset GIT_CONFIG_COUNT; dir='$dir'; $(declare -f merged); merged 'echo x >theirs'"
-factory
+autopilot
 same "syncs again after the review" "$code $(git show 001-export:theirs)" "0 x"
 
 # undone <name>: the branch and tree are as they were before the run.
@@ -126,22 +126,22 @@ undone() {
   same "$1: undone" "$(tip) $(dirt) $(git -C "$work" branch --show-current)" "$before  001-export"
 }
 conflict="mkdir src; echo 'echo c' >src/export.sh"
-built && merged "$conflict" && before=$(tip) && factory
+built && merged "$conflict" && before=$(tip) && autopilot
 undone "a conflict"
 expect "a conflict" "$out" "conflicts with the default branch:
 src/export.sh
 In $work, run \`git rebase origin/HEAD\`"
-built && by_hand "git push -q origin 001-export" && merged "$conflict" && before=$(tip) && factory
+built && by_hand "git push -q origin 001-export" && merged "$conflict" && before=$(tip) && autopilot
 undone "a conflict in a merge"
 expect "a conflict in a merge" "$out" "run \`git merge origin/HEAD\`"
-built && merged "mkdir tests; echo 'echo >junk; exit 3' >tests/a.sh" && before=$(tip) && factory
+built && merged "mkdir tests; echo 'echo >junk; exit 3' >tests/a.sh" && before=$(tip) && autopilot
 undone "broken by a merge"
 expect "broken by a merge" "$out" "not together with the default branch: \`sh check.sh\` exited 1"
 
 built && set_config 's/"setup": ""/"setup": "[ ! -e install.sh ] || sh install.sh"/' && approves 1
 merged "echo 'echo ready >ok' >install.sh; echo ok >>.gitignore
 echo 'cat ok' >new.sh; sed -i 's/check.sh/new.sh/' CLAUDE.md"
-factory
+autopilot
 same "runs setup again, and the new test command" "$code" 0
 expect "the PR names that" "$(body)" "\`sh new.sh\` passes on"
 
@@ -160,7 +160,7 @@ documented() {
   by_hand "git add -A; git commit -qm plan; $RED; $GREEN; $PLAIN" && approves 1
 }
 
-documented && agent 3 "$DOCS_DONE" "$UPDATE" && factory
+documented && agent 3 "$DOCS_DONE" "$UPDATE" && autopilot
 same "updates stale docs" "$code $(subjects)" "0 $BUILT|Update docs for 001-export"
 expect "by the docs agent" "$(cat "$fake/3.args")" "--agent autopilot-docs"
 expect "that is told what is stale" "$(cat "$fake/3.prompt")" "STALE      docs/architecture.md"
@@ -169,15 +169,15 @@ expect "the PR has its summary" "$(body)" "## Docs
 Updated the export page."
 same "docs aren't unplanned" "$(body | grep -c '^- .docs/')" 0
 same "pushes them" "$(pushed)" "$(tip)"
-forget_calls && approves 1 && factory
+forget_calls && approves 1 && autopilot
 same "the next run can read the branch" "$code $(calls)" "0 2"
 expect "and has no docs to write" "$(body)" "doc-check is clean, and the plan expects no change"
 
 documented && by_hand "sed -i 's/^None — no doc.*/- Update: the page/' $P; $UPDATE"
-agent 3 "$DOCS_DONE" && factory
+agent 3 "$DOCS_DONE" && autopilot
 same "a clean check, but the plan names docs" "$code $(calls)" "0 3"
 
-documented && agent 3 "$DOCS_DONE" && agent 4 "${DOCS_DONE/export/other}" "$UPDATE" && factory
+documented && agent 3 "$DOCS_DONE" && agent 4 "${DOCS_DONE/export/other}" "$UPDATE" && autopilot
 same "stale docs are sent back" "$code $(calls)" "0 4"
 expect "with the finding" "$(cat "$fake/4.prompt")" "This failed the gate 'doc-check is clean'"
 expect "the last summary counts" "$(body)" "Updated the other page."
@@ -200,7 +200,7 @@ stopped "docs: blocked" "the autopilot-docs agent is blocked: stop here" "$BUILT
 
 # --- Stopped by the user: the agent's script presses Ctrl-C on the runner.
 built && agent 1 "$PASS" 'kill -INT "$(ps -o ppid= -p "$PPID" | tr -d " ")"'
-FAKE_REPLAY=interrupted factory
+FAKE_REPLAY=interrupted autopilot
 same "Ctrl-C: stops" "$code" 1
 expect "Ctrl-C: run.md" "$(summary)" "Stopped: stopped by the user"
 

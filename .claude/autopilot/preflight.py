@@ -61,7 +61,7 @@ def starting_point(job):
 
 def remote_problem(repo):
     if not repo.ok("remote", "get-url", "origin"):
-        return "there is no remote named origin, and the factory ends in a PR"
+        return "there is no remote named origin, and the autopilot ends in a PR"
     repo.git("fetch", "--quiet", "origin")
     if not repo.ok("rev-parse", "--verify", "--quiet", DEFAULT):
         return "origin's default branch isn't known here: run `git remote set-head origin --auto`"

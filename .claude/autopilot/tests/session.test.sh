@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the factory's session module and its config, against a fake
+# Tests for the autopilot's session module and its config, against a fake
 # `claude` that replays recorded streams (bin/claude). No network, no cost.
 #
 # Run: bash .claude/autopilot/tests/session.test.sh

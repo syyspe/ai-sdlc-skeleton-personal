@@ -25,7 +25,7 @@ def pr_body(job, docs):
         "Cost": f"{cost_table(job.run)}\n\n{earlier_runs(job)}",
     }
     intro = (
-        f"Built by the software factory from `{job.brief}` and `{job.plan}`, "
+        f"Built by the autopilot from `{job.brief}` and `{job.plan}`, "
         "with no person in the loop. Nobody has read this code yet."
     )
     return "\n\n".join([intro, *(f"## {name}\n\n{text}" for name, text in parts.items())])

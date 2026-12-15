@@ -11,7 +11,7 @@ one_try() { set_config 's/"gate_retries": 2/"gate_retries": 0/'; }
 
 # --- Step by step, in one session.
 planned && builds 2
-factory
+autopilot
 same "succeeds" "$code" 0
 expect "says what to do next" "$out" "The PR is open: https://gh.test/1"
 same "commits" "$(subjects)" "plan|Red: export prints|Print it|Tidy up"
@@ -26,7 +26,7 @@ expect "no test for a step without one" "$(cat "$fake/4.prompt")" "Do step 2, wh
 expect "logs the failing run" "$(gate_log)" '"stage": "build step 1 red", "passed": true, "gate": "the new test fails", "problem": "", "final": false, "command": "sh check.sh", "exit_code": 1'
 expect "lists the stubs" "$(gate_log)" '"gate": "the red commit has a test", "problem": "", "final": false, "command": null, "exit_code": null, "output": "src/export.sh"'
 approves 7
-factory
+autopilot
 same "a built stream needs no build agent" "$code $(calls)" "0 8"
 
 # --- A gate's problem goes back to the same session.
@@ -34,14 +34,14 @@ planned && echo simple-code >"$fake/2.skills"
 agent 2 "$DONE" "$RED; $GREEN"
 agent 3 "$DONE" "git reset -q --hard HEAD~"
 agent 4 "$DONE" "$GREEN" && agent 5 "$DONE" "$PLAIN" && approves 6
-factory
+autopilot
 same "ends well after a fix" "$code" 0
 expect "says which gate" "$(cat "$fake/3.prompt")" "This failed the gate 'the commits are the step's' (step 1 red)"
 expect "resumes the builder" "$(cat "$fake/3.args")" "--resume"
 
 # stopped <name> <expected problem> <commits left on the branch>
 stopped() {
-  factory
+  autopilot
   same "$1: stops" "$code" 1
   expect "$1" "$out" "$2"
   same "$1: back to the last good commit" "$(subjects)" "$3"
@@ -107,14 +107,14 @@ planned && builds 2
 agent 3 "$DONE" "echo '# ok' >>tests/export.sh; sed -i 's/^None\$/- A comma/' $P
 $GREEN; git commit -q --amend -m 'Print it' -m 'Step: 1
 Test-change: it lacked a comment' -m 'Co-Authored-By: x <x@example.com>'"
-factory
+autopilot
 same "an explained test change passes" "$code" 0
 expect "the reason is logged" "$(gate_log)" "(Print it): it lacked a comment"
 
 # --- A step may take several commits.
 planned && builds 2
 agent 3 "$DONE" "$GREEN; echo '# b' >>src/export.sh; git commit -qam 'Simplify' -m 'Step: 1'"
-factory
+autopilot
 same "a step in two commits" "$code $(subjects)" "0 plan|Red: export prints|Print it|Simplify|Tidy up"
 
 # needs <yes or no> <what a step says after `test:`>
@@ -138,7 +138,7 @@ stopped "lint" 'src/export.sh:1:echo a,b' "plan|Red: export prints"
 E2E='- E2E: `sh check.sh e2e`'
 E2E_RED=$(echo "$RED" | sed 's/tests/e2e/g')
 planned "$E2E" && builds 2 && agent 2 "$DONE" "$E2E_RED"
-factory
+autopilot
 same "an e2e test goes red and green" "$code $(subjects)" "0 plan|Red: export prints|Print it|Tidy up"
 expect "the gates run both" "$(gate_log)" '"command": "sh check.sh && sh check.sh e2e", "exit_code": 1'
 planned "$E2E" && one_try && builds 2 && agent 2 "$DONE" "$E2E_RED" && agent 3 "$DONE" "echo 'echo b' >src/export.sh; git commit -qam x -m 'Step: 1'"
@@ -153,19 +153,19 @@ planned && builds 2
 by_hand "sed -i 's/^- New: .*/&\n- Failure cases: no file/; s/^## Docs/## Contracts\n\n- Logging: none\n- UI: plain\n\n&/' $P; $reword"
 agent 3 "$DONE" true && echo "error-handling x:logging" >"$fake/3.skills"
 agent 4 "$DONE" "$GREEN" && agent 5 "$DONE" "$PLAIN" && approves 6
-factory
+autopilot
 same "ends well once they are loaded" "$code" 0
 expect "wants those the plan calls for" "$(cat "$fake/2.prompt")" "simple-code, error-handling, logging, frontend-design."
 expect "not one the session lacks" "$(cat "$fake/3.prompt")" "isn't enough: error-handling, logging. Then"
 
 # --- Continuing.
 planned && builds 2 && agent 3 "$BLOCKED"
-factory
+autopilot
 same "blocked: keeps the red commit" "$(subjects)" "plan|Red: export prints"
 rm "${fake:?}"/*
 agent 1 "$DONE" "$GREEN" && agent 2 "$DONE" "$PLAIN" && echo simple-code >"$fake/1.skills"
 approves 3
-factory
+autopilot
 same "continues from a red commit" "$code" 0
 expect "with the code" "$(cat "$fake/1.prompt")" "The failing test of step 1 is committed"
 expect "in a session that is told everything" "$(cat "$fake/1.prompt")" "You are building $P"
@@ -174,7 +174,7 @@ same "without a plan check" "$(calls)" 4
 planned && by_hand "$RED; $GREEN"
 agent 1 "$DONE" "$PLAIN" && echo simple-code >"$fake/1.skills"
 approves 2
-factory
+autopilot
 same "continues a build begun by hand" "$code" 0
 expect "at its next step" "$(cat "$fake/1.prompt")" "Do step 2"
 
@@ -182,7 +182,7 @@ expect "at its next step" "$(cat "$fake/1.prompt")" "Do step 2"
 cannot_continue() {
   planned && by_hand "$3"
   before=$(subjects)
-  factory
+  autopilot
   same "$1: stops" "$code" 1
   expect "$1" "$out" "$2"
   same "$1: no agent started" "$(calls)" 0
@@ -204,7 +204,7 @@ cannot_continue "a test edited by hand" "say why in a line" "$RED; echo true >te
 
 # --- A limit in the middle of a step.
 planned && builds 2 && agent 3 "$DONE" 'echo half >src/export.sh'
-FAKE_REPLAY="start start max-turns" factory
+FAKE_REPLAY="start start max-turns" autopilot
 expect "a limit" "$out" "Stopped: build stage reached its limit: 250 turns"
 same "a limit: back to the red commit" "$(subjects)" "plan|Red: export prints"
 expect "a limit: the half step is saved" "$(patch)" "+half"

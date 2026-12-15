@@ -88,7 +88,7 @@ class Repo:
         return found
 
     def main_checkout(self):
-        """Where the factory keeps its logs, shared by every worktree."""
+        """Where the autopilot keeps its logs, shared by every worktree."""
         return next(iter(self.worktrees().values()))
 
     def changed_since(self, start):
@@ -143,10 +143,10 @@ def open_worktree(repo, slug):
     path = main.with_name(f"{main.name}-{slug}")
     used = checkouts.get(slug)
     if used == repo.path and used == path:
-        raise Stopped(f"start the factory from {main}, not from the stream's own worktree")
+        raise Stopped(f"start the autopilot from {main}, not from the stream's own worktree")
     if used and used != path:
         raise Stopped(
-            f"branch {slug} is checked out in {used}. The factory works in a "
+            f"branch {slug} is checked out in {used}. The autopilot works in a "
             "worktree of its own: switch that checkout to another branch first"
         )
     if used and not path.is_dir():

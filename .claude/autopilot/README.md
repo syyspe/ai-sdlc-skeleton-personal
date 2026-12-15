@@ -1,9 +1,20 @@
-# The software factory
+# The autopilot
 
 `run.py` takes a stream from its committed brief to an open draft PR without a
 person in the loop. How to use it is in the repo's `README.md` and the
-`factory` skill; this file is for whoever changes it or wants to know why a
+`autopilot` skill; this file is for whoever changes it or wants to know why a
 run stopped.
+
+It builds any kind of change, not one repeated kind: the brief is the route,
+and its bounds are the run's bounds. What makes an unattended run reliable is
+the procedure around it: `/autopilot` first checks that the brief leaves
+nothing to ask, a fresh session checks the plan against the brief, and the
+build stops at every checkpoint for gates it can't argue with. When a run
+leaves those limits, it stops and hands control back. So a well-bounded brief
+matters more than a familiar kind of task.
+
+It was called the software factory before, which is the name older commits
+and repos not yet synced with this one still use.
 
 ```
 python3 .claude/autopilot/run.py 007-csv-export
@@ -11,7 +22,7 @@ python3 .claude/autopilot/run.py 007-csv-export
 
 - **In:** a committed `brief/<slug>.md`, always written with the user.
 - **Out:** a PR the user reviews and merges, or a stopped run that says which
-  gate or limit stopped it and how to continue. The factory never merges.
+  gate or limit stopped it and how to continue. The autopilot never merges.
 - **In between:** no questions. An agent that can't go on returns `blocked`
   with a reason, and the run stops. An agent that had to assume something
   writes it in the plan's Assumptions section, which the PR body repeats.
@@ -70,7 +81,7 @@ has only the green checkpoint.
 
 On every stage: no commit touches `.claude/`, `.github/`, `REVIEW.md` or the
 brief, so an agent can't loosen its own gates. A brief that needs those files is not
-factory work.
+autopilot work.
 
 **A failed gate** goes back to the same session with its output, up to
 `gate_retries` times per gate, then the run stops. After a fix all the stage's
@@ -97,7 +108,7 @@ conflict, or tests that fail on the combined code, stops the run with the
 branch as it was, and the user rebases by hand. A pushed branch is merged into
 instead, because rebasing it would need a forced push.
 
-**After the PR** the factory is done with a stream: a run on one whose PR is
+**After the PR** the autopilot is done with a stream: a run on one whose PR is
 open or merged stops at once. If only opening the PR failed, the next run
 verifies and reviews again, then opens it.
 

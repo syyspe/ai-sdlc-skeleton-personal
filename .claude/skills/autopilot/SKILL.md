@@ -3,7 +3,7 @@ name: autopilot
 description: Use when the user wants a brief or a planned stream built unattended by the autopilot, asks whether a brief is ready for it, or asks why an autopilot run stopped and how to continue. Also user-invocable as /autopilot <slug>. Checks that the brief can be built without anyone to ask, and gives the command that starts the run.
 ---
 
-# Hand a brief to the factory
+# Hand a brief to the autopilot
 
 `.claude/autopilot/run.py` takes a committed brief to an open draft PR with no
 person in the loop. You check the brief first, because nobody can be asked
@@ -14,7 +14,7 @@ spends their money or usage window.
 
 The slug is the argument, or the current branch, or else ask: `bash
 .claude/skills/sdlc/streams.sh` lists the streams. No brief yet? Write it with
-the user first (`.claude/skills/sdlc/stages/1-brief.md`). The factory never
+the user first (`.claude/skills/sdlc/stages/1-brief.md`). The autopilot never
 writes one.
 
 ## 2. Check that the brief is ready
@@ -30,7 +30,7 @@ isn't right:
   the run. For each open question, and each gap you see, ask: would a wrong
   guess mean building the wrong thing? If so, the user answers it now.
 - **It fits one PR.** Two features that could merge separately are two briefs.
-- **It doesn't need files the factory may not change:** `.claude/`,
+- **It doesn't need files the autopilot may not change:** `.claude/`,
   `.github/`, `REVIEW.md`, or the Test, Lint and E2E commands in `CLAUDE.md`. Such
   work is done interactively.
 - **Tests can show it.** Work whose result has to be looked at, such as a
@@ -39,7 +39,7 @@ isn't right:
   files**, and how the two fit together. Otherwise the run stops after the
   plan.
 
-Fix what the user agrees to in the brief, and commit it. The factory reads
+Fix what the user agrees to in the brief, and commit it. The autopilot reads
 only commits.
 
 ## 3. Check the project, once
@@ -65,7 +65,7 @@ python3 .claude/autopilot/run.py <slug>
 ```
 
 If the stream's branch is checked out there, switch to the default branch
-first: the factory works in a worktree beside the checkout. Say what it may
+first: the autopilot works in a worktree beside the checkout. Say what it may
 cost at most (`run.usd` in `config.json`) and that it ends in a draft PR for
 the user to read, with a proof page at `.autopilot/proof/<slug>.html`, or
 stops and says why.
@@ -90,4 +90,4 @@ Work that hadn't passed its gates is in `set-aside.patch` in the run's
 directory. The stream can also be taken over by hand at any commit: `cd` to
 its worktree and run `/sdlc`.
 
-How the factory works and why: `.claude/autopilot/README.md`.
+How the autopilot works and why: `.claude/autopilot/README.md`.

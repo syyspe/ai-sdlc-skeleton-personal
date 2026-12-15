@@ -40,7 +40,7 @@ sessions = {}
 for number, name in enumerate(sends, 1):
     stage = name.removeprefix("new:")
     if name != stage or stage not in sessions:
-        sessions[stage] = Session(run, stage, f"factory-{stage}")
+        sessions[stage] = Session(run, stage, f"autopilot-{stage}")
     outcome = sessions[stage].send(f"prompt {number}", step=str(number))
     print(f"{number}: {outcome.end}: {outcome.detail}")
 

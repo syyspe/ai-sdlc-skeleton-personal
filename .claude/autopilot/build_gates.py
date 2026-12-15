@@ -10,7 +10,7 @@ from shell import run_command
 from skills import skills_not_loaded
 
 # What decides how the agents' work is judged. A brief that needs these
-# changed isn't work for the factory.
+# changed isn't work for the autopilot.
 PROTECTED = (".claude/", ".github/", "brief/", "REVIEW.md")
 
 

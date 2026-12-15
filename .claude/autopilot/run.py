@@ -38,7 +38,7 @@ class Job:
     """One run on one stream."""
 
     slug: str
-    repo: Repo  # the checkout the factory was started from
+    repo: Repo  # the checkout the autopilot was started from
     config: dict
     run: Run
     gates: GateLog
@@ -67,7 +67,7 @@ def only_run(directory):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as err:
-            raise Stopped("the factory is already running on this stream") from err
+            raise Stopped("the autopilot is already running on this stream") from err
         yield
 
 

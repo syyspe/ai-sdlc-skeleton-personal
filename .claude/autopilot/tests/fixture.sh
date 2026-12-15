@@ -150,8 +150,8 @@ builds_only() {
 # change_plan <call> <sed script>: the agent commits an edit to its plan.
 change_plan() { agent "$1" "$DONE" "sed -i '$2' plans/001-export.plan.md; git commit -qam fix"; }
 
-# factory [slug]: runs it. Sets out and code.
-factory() {
+# autopilot [slug]: runs it. Sets out and code.
+autopilot() {
   out=$(FAKE_DIR="$fake" CLAUDE_CONFIG_DIR="$dir/claude" \
     FAKE_REPLAY="${FAKE_REPLAY:-$(printf 'start %.0s' {1..20})}" \
     python3 .claude/autopilot/run.py "${1:-001-export}" 2>&1)

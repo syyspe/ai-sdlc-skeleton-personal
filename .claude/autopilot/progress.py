@@ -32,7 +32,7 @@ def next_task(commits, steps):
     for commit in commits:
         if problem := misfit(commit, steps, (done, red)):
             raise Stopped(
-                f"commit {commit.title} {problem}. The factory can't continue "
+                f"commit {commit.title} {problem}. The autopilot can't continue "
                 "from that: correct the commits, or finish the build by hand"
             )
         if commit.is_red:

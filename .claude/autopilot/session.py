@@ -59,7 +59,7 @@ class Meter:
 
 
 class Run:
-    """What the sessions of one factory run share."""
+    """What the sessions of one autopilot run share."""
 
     def __init__(self, config, run_dir):
         self.stages = config["stages"]

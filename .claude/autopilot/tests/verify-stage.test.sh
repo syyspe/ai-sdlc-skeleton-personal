@@ -24,7 +24,7 @@ fixes() { agent "$1" "$DONE" "${2:-$FIX}" && echo simple-code >"$fake/$1.skills"
 # --- A good branch takes one session of each.
 built && approves 1
 by_hand "git rev-parse main" >"$dir/base"
-factory
+autopilot
 same "passes" "$code $(calls)" "0 2"
 expect "says what to do next" "$out" "The PR is open: https://gh.test/1"
 expect "the verifier" "$(cat "$fake/1.args")" "--agent verifier"
@@ -37,7 +37,7 @@ same "no security review" "$(grep -c security "$fake/2.prompt")" 0
 # --- Concerns and nits are logged, and stop nothing.
 built && agent 1 '{"verdict": "PASS WITH CONCERNS", "findings": ["odd name"]}'
 reviews 2 '{"important": [], "nits": ["long line"]}'
-factory
+autopilot
 same "concerns pass" "$code $(calls)" "0 2"
 expect "concerns are logged" "$(gate_log)" '"output": "PASS WITH CONCERNS\n- odd name"'
 expect "nits are logged" "$(gate_log)" 'Nits:\n- long line'
@@ -45,7 +45,7 @@ expect "nits are logged" "$(gate_log)" 'Nits:\n- long line'
 # --- A bug goes to the session that built it, then both judge again.
 planned && builds 2 && reviews 6 "$(bug 'src/export.sh:1 no quotes')"
 agent 7 "$DONE" "$FIX" && approves 8
-factory
+autopilot
 same "a found bug is fixed" "$code $(calls)" "0 9"
 same "its commit" "$(subjects)" "$BUILT|Fix it"
 expect "the builder hears what" "$(cat "$fake/7.prompt")" "under Rework, and commit:
@@ -56,19 +56,19 @@ same "in the session that built it" "$(session 7)" "$(session 2)"
 expect "the verifier is a new session" "$(cat "$fake/8.args")" "--session-id"
 expect "and so is the reviewer" "$(cat "$fake/9.args")" "--session-id"
 approves 10
-factory
+autopilot
 same "the next run can read the branch" "$code $(calls)" "0 11"
 
 # --- A failed verify skips the review. The builder may be new to the plan.
 built && agent 1 "$(fails 'no test for x')" && fixes 2 && approves 3
-factory
+autopilot
 same "a failed verify is fixed" "$code $(calls)" "0 4"
 expect "by a session that is told everything" "$(cat "$fake/2.prompt")" "You are building $P"
 expect "and what was found" "$(cat "$fake/2.prompt")" "- no test for x"
 
 # stopped <name> <expected problem> <commits left on the branch>
 stopped() {
-  factory
+  autopilot
   same "$1: stops" "$code" 1
   expect "$1" "$out" "$2"
   same "$1: back to the last good commit" "$(subjects)" "$3"
@@ -107,20 +107,20 @@ rework_fails "a protected file" "these may not change" "echo x >REVIEW.md; git a
 
 built && agent 1 "$(fails 'an unplanned file')" && approves 3
 fixes 2 "sed -i 's/^None\$/- A file/' $P; git commit -qam 'Note it' -m 'Step: 1'"
-factory
+autopilot
 same "a fix to the plan alone" "$code" 0
 
 # --- The security review.
 secured() { built && by_hand "mkdir api; echo x >api/a; git add -A; git commit -qm x -m 'Step: 2'"; }
 secured && approves 1 && echo "review security-review" >"$fake/2.skills"
-factory
+autopilot
 same "a security review" "$code $(calls)" "0 2"
 expect "says for which files" "$(cat "$fake/2.prompt")" "because the branch changes:
 api/a"
 expect "is logged" "$(gate_log)" "Skills: review, security-review"
 # The session doesn't list security-review, and it counts all the same.
 secured && approves 1 && reviews 3 "$CLEAN" && echo security-review >"$fake/3.skills"
-factory
+autopilot
 same "one that was skipped is asked for" "$code $(calls)" "0 3"
 expect "in the same session" "$(cat "$fake/3.args")" "--resume"
 expect "by name" "$(cat "$fake/3.prompt")" "isn't enough: security-review"

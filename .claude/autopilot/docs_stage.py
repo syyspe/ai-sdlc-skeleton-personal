@@ -70,6 +70,6 @@ def docs_gates(job):
 
 
 def doc_check(job):
-    """The script of the checkout the factory runs from, like its config."""
+    """The script of the checkout the autopilot runs from, like its config."""
     script = job.repo.path / ".claude/skills/document/doc-check.py"
     return f"python3 {quote(str(script))}"

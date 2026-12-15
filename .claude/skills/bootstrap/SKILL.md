@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, sets up the software factory's config, starts docs/ (content plan and architecture page), and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
+description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, sets up the autopilot's config, starts docs/ (content plan and architecture page), and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
 ---
 
 # Bootstrap a new project from this skeleton
@@ -160,7 +160,7 @@ their output. An Other stack that renders a UI gets the question too, but no
 command: say Playwright is set up by hand and leave the `E2E:` line out.
 
 Ask one yes/no question: "Add Playwright end-to-end tests? Plans then test UI
-changes in a real browser, and the software factory's proof page gets
+changes in a real browser, and the autopilot's proof page gets
 screenshots." If yes, run at the repo root:
 
 - **Next.js, React + Node:** `npm init playwright@latest -- --quiet
@@ -206,7 +206,7 @@ screenshots." If yes, run at the repo root:
 
 Then, for the Node stacks, edit `playwright.config.ts`:
 
-- `testDir: './e2e'` — the factory's `test_files` count `e2e/` as tests.
+- `testDir: './e2e'` — the autopilot's `test_files` count `e2e/` as tests.
 - A `webServer` block that starts the app (`npm run dev`, or `npm run build
   && npm run start` if dev is slow to compile), with its `url` and
   `reuseExistingServer: false`, and `use.baseURL` set to that `url`, so
@@ -215,7 +215,7 @@ Then, for the Node stacks, edit `playwright.config.ts`:
   that's taken fails loudly instead.
 - Only the `chromium` project, so a run takes one browser.
 - `reporter: 'list'`. The generated `'html'` reporter opens its report when
-  a test fails and waits for Ctrl+C unless `CI` is set, so the factory's
+  a test fails and waits for Ctrl+C unless `CI` is set, so the autopilot's
   red gate, whose test is meant to fail, would hang until its timeout.
 
 Check it works before recording it: `npx playwright install --dry-run`
@@ -226,7 +226,7 @@ packages, the same boundary as the Node runtime. Read the version that actually
 landed (`npx playwright --version`, or `.venv/bin/pip show
 pytest-playwright`) for Step 5 and the final summary. Keep the example
 test until the first plan with UI replaces it. With no tests, Playwright
-exits 1 and pytest exits 5, and the factory's preflight, which runs E2E,
+exits 1 and pytest exits 5, and the autopilot's preflight, which runs E2E,
 refuses the repo. Don't make `E2E:` pass with no tests instead
 (`--pass-with-no-tests`): a wrong `testDir` would then pass too, without
 running anything.
@@ -301,7 +301,7 @@ Edit:
   exists.
 - **`.claude/hooks/protected-paths.sh`** — fill `PROTECTED_PATTERNS` if
   named in Step 7; otherwise leave it empty (a valid, intentional state).
-- **`.claude/autopilot/config.json`** — the software factory's settings. Ask
+- **`.claude/autopilot/config.json`** — the autopilot's settings. Ask
   nothing; derive them:
   - `setup`: the command that installs dependencies in a fresh worktree, from
     the lockfile or manifest (`npm ci`; `python3 -m venv .venv &&
@@ -310,7 +310,7 @@ Edit:
     ` && npx playwright install chromium` (`.venv/bin/playwright install
     chromium` for Django). It's quick when the browser is already cached,
     and `npm ci` doesn't fetch browsers. Check `.gitignore` covers
-    `test-results/` and `playwright-report/`: the factory fails a run whose
+    `test-results/` and `playwright-report/`: the autopilot fails a run whose
     tests leave files behind.
   - `test_files` and `security_paths`: add a pattern if the stack keeps its
     tests, or its request handling, where none of the present ones match

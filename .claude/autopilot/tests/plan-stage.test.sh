@@ -13,7 +13,7 @@ git -C . push origin HEAD:main 2>"$FAKE_DIR/push"
 git fetch origin && echo fetched >>"$FAKE_DIR/env"'
 agent 2 "$PASS"
 agent 3 "$BLOCKED"
-factory
+autopilot
 expect "goes on to the build" "$out" "the autopilot-build agent is blocked: stop here"
 same "after two sessions" "$(calls)" 3
 expect "asks for the plan" "$(cat "$fake/1.prompt")" "Write plans/001-export.plan.md for brief/001-export.md"
@@ -31,7 +31,7 @@ same "leaves the user's checkout alone" "$(git status --porcelain)$(git branch -
 # --- Running it again only checks the plan, also one written by hand.
 agent 4 "$PASS"
 builds 5
-factory
+autopilot
 same "continues" "$code" 0
 expect "with the check" "$(cat "$fake/4.args")" "--agent autopilot-plan-check"
 expect "then the build" "$(cat "$fake/5.args")" "--agent autopilot-build"
@@ -45,7 +45,7 @@ agent 3 '{"verdict": "FAIL", "findings": ["step 1 is vague"]}'
 change_plan 4 's/Print it/Print it as CSV/'
 agent 5 "$PASS"
 builds 6
-factory
+autopilot
 same "ends well after fixes" "$code" 0
 expect "names the missing section" "$(cat "$fake/2.prompt")" "section 'Assumptions' is missing or empty"
 expect "resumes the author" "$(cat "$fake/2.args")" "--resume"
@@ -59,7 +59,7 @@ fails() {
   set_config 's/"gate_retries": 2/"gate_retries": 0/'
   writes 1 "$3"
   agent 2 "$PASS"
-  factory
+  autopilot
   same "$1: stops" "$code" 1
   expect "$1" "$out" "$2"
   same "$1: no plan check" "$(calls)" 1
@@ -84,7 +84,7 @@ fails "steps out of number" "number the steps of the Work order 1, 2, 3" "sed -i
 # A step with several tests says "tests:".
 fixture && writes 1 "sed -i 's/ — test: export_prints/ — tests: export_prints, export_fails/' $P; $edit"
 agent 2 "$PASS" && builds 3
-factory
+autopilot
 same "a step with several tests" "$code" 0
 
 # Work outside the plan is undone, or the next run would take it for approved.
@@ -104,7 +104,7 @@ other_stream() {
   commit other && git checkout -q main
 }
 fixture && other_stream src/ && writes 1
-factory
+autopilot
 expect "an overlap" "$out" "002-other also changes src/export.sh"
 same "an overlap isn't sent back" "$(calls)" 1
 git -C "$work" show HEAD:brief/001-export.md >"$work/brief/001-export.md"
@@ -112,39 +112,39 @@ printf '\n## Related streams\n\n002-other goes first.\n' >>"$work/brief/001-expo
 git -C "$work" commit -qam "brief: related"
 agent 2 "$PASS"
 builds 3
-factory
+autopilot
 same "the brief settles an overlap" "$code" 0
 
 fixture && other_stream src/other.sh && writes 1 && agent 2 "$PASS" && builds 3
-factory
+autopilot
 same "a stream beside it is no overlap" "$code" 0
 
 # --- Retries, and agents that don't finish.
 fixture && writes 1
 for call in 2 4 6; do agent $call '{"verdict": "FAIL", "findings": ["no"]}'; done
 for call in 3 5; do agent $call "$DONE"; done
-factory
+autopilot
 expect "gives up after the retries" "$out" "gate 'the plan check' failed 3 times. The last time:
 - no"
 same "after two fixes" "$(calls)" 6
 
 fixture && agent 1 '{"status": "blocked", "reason": "CSV or TSV?"}'
-factory
+autopilot
 same "blocked: stops" "$code" 1
 expect "blocked" "$out" "the autopilot-plan agent is blocked: CSV or TSV?"
 
 fixture && writes 1 && rm "$fake/1.report"
-factory
+autopilot
 expect "no report" "$out" "ended without a report"
 
 fixture && agent 1 "$DONE" 'echo half >plans/001-export.plan.md'
-FAKE_REPLAY=max-turns factory
+FAKE_REPLAY=max-turns autopilot
 expect "a limit" "$out" "Stopped: plan stage reached its limit: 50 turns"
 same "a limit: leaves a clean tree" "$(git -C "$work" status --porcelain)" ""
 expect "a limit: the half plan is saved" "$(cat .autopilot/runs/001-export/*/set-aside.patch)" "+half"
 rm "${fake:?}"/*
 writes 1 && agent 2 "$PASS" && builds 3
-factory
+autopilot
 same "and the next run starts over" "$code" 0
 
 finish

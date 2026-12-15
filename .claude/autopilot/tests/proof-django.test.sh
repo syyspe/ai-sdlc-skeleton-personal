@@ -42,7 +42,7 @@ EOF
 proved "$TO_DJANGO" "$WEB" && approves 1
 junit "$AFTER"
 junit "$BEFORE$FAILURE" 3
-factory
+autopilot
 same "django: passes" "$code $(calls)" "0 2"
 expect "django: asks pytest for shots and a report" "$(cat "$fake/e2e.2.opts")" "--screenshot=on --output="
 expect "django: the PR names the screen" "$(body)" '1. e2e `test_export_page`: passed, screenshots: last screen · chromium. Look for: the export page'
@@ -54,7 +54,7 @@ same "django: the tree is as committed" "$(dirt)" ""
 
 proved "s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`e2e/test_export.py::TestExport::test_export_page\` — x|" "$WEB" && approves 1
 junit "$AFTER"
-factory
+autopilot
 same "django: a test named by its node id" "$code" 0
 
 # django_fails <name> <expected problem> <case's content>
@@ -62,7 +62,7 @@ django_fails() {
   proved "$TO_DJANGO" "$WEB"
   set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
   junit "$3"
-  factory
+  autopilot
   same "django: $1 stops" "$code $(calls)" "1 0"
   expect "django: $1" "$out" "$2"
 }
@@ -79,7 +79,7 @@ TO_DJANGO="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`test_export_page\` 
 
 proved "$TO_DJANGO" "$WEB" && approves 1
 junit "$AFTER"
-PYTEST_ADDOPTS=-q factory
+PYTEST_ADDOPTS=-q autopilot
 same "django: passes with the user's PYTEST_ADDOPTS" "$code" 0
 expect "django: and keeps them" "$(cat "$fake/e2e.2.opts")" "-q --screenshot=on --output="
 
@@ -95,7 +95,7 @@ cat >"$fake/e2e.xml" <<EOF
 <testcase classname="e2e.test_b" name="test_export_page[chromium-x]">$BEFORE</testcase>
 </testsuite></testsuites>
 EOF
-factory
+autopilot
 same "django: a name two modules use passes" "$code" 0
 expect "django: their shots name the module" "$(body)" "screenshots: last screen · e2e.test_a · chromium-x, last screen 2 · e2e.test_a · chromium-x, last screen · e2e.test_b · chromium-x."
 expect "django: and pair by it" "$(page)" '<figure><img src="data:image/png;base64,YmVmb3Jl" alt="last screen · e2e.test_b · chromium-x, before">'

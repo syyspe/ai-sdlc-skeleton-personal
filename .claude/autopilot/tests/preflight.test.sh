@@ -8,7 +8,7 @@ set -uo pipefail
 
 # stops <name> <expected message>
 stops() {
-  factory
+  autopilot
   same "$1: stops" "$code" 1
   expect "$1" "$out" "$2"
   same "$1: no agent started" "$(calls)" 0
@@ -35,7 +35,7 @@ stops "dirty worktree" "commit or discard these in $work:
 ?? mine"
 same "dirty worktree: kept" "$(cat "$work/mine")" x
 fixture && git worktree add -q "$work" -b 001-export && cd "$work"
-stops "started in the worktree" "start the factory from $dir/app"
+stops "started in the worktree" "start the autopilot from $dir/app"
 fixture && git worktree add -q "$work" -b 001-export && rm -r "$work"
 stops "deleted worktree" "git worktree prune"
 fixture && echo '- Test: `<test command>`' >CLAUDE.md && publish
@@ -57,10 +57,10 @@ exec 9>.autopilot/runs/001-export/lock && flock 9
 stops "a second run" "already running on this stream"
 exec 9>&-
 
-fixture && factory ../x
+fixture && autopilot ../x
 same "not a slug" "$code" 2
 expect "not a slug: usage" "$out" "usage:"
-fixture && set_config 's/"setup"/"stup"/' && factory
+fixture && set_config 's/"setup"/"stup"/' && autopilot
 same "bad config" "$code" 2
 expect "bad config: says where" "$out" "config: 'setup' is missing"
 
@@ -70,7 +70,7 @@ echo '.autopilot' >.gitignore && echo 'cat .autopilot' >check.sh && publish
 git checkout -q -b 003-late && brief 003-late >brief/003-late.md && commit brief
 git push -q origin 003-late && git checkout -q main && git branch -q -D 003-late
 agent 1 "$BLOCKED"
-factory 003-late
+autopilot 003-late
 expect "finds the brief on origin's branch" "$out" "stop here"
 expect "setup runs before the tests" "$(cat .autopilot/runs/003-late/*/gates.jsonl)" '"output": "ready"'
 
