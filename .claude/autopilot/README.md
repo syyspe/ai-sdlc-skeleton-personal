@@ -10,8 +10,8 @@ and its bounds are the run's bounds. What makes an unattended run reliable is
 the procedure around it: `/autopilot` first checks that the brief leaves
 nothing to ask, a fresh session checks the plan against the brief, and the
 build stops at every checkpoint for gates it can't argue with. When a run
-leaves those limits, it stops and hands control back. So a well-bounded brief
-matters more than a familiar kind of task.
+reaches something those checks don't allow, it stops and hands control back.
+So a well-bounded brief matters more than a familiar kind of task.
 
 It was called the software factory before, which is the name older commits
 and repos not yet synced with this one still use.
