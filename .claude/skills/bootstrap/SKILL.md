@@ -152,6 +152,50 @@ Per-stack commands, using the version chosen in Step 3:
   — doesn't generate a conflicting README, safe to run directly at the
   repo root. Write `.nvmrc`/`engines.node`.
 
+## Step 4b — end-to-end tests (UI stacks only)
+
+Only if a stack with a UI was scaffolded in Step 4: Next.js, React + Node,
+Django. Skip it for Plain Node/TS and for a CLI; their proof is commands and
+their output. An Other stack that renders a UI gets the question too, but no
+command: say Playwright is set up by hand and leave the `E2E:` line out.
+
+Ask one yes/no question: "Add Playwright end-to-end tests? Plans then test UI
+changes in a real browser, and the software factory's proof page gets
+screenshots." If yes, run at the repo root:
+
+- **Next.js, React + Node:** `npm init playwright@latest -- --quiet
+  --browser=chromium --lang=ts`. It writes `playwright.config.ts`, an
+  example in `e2e/` and the `.gitignore` entries. If that fails, `npm i -D
+  @playwright/test && npx playwright install chromium` and write the config
+  yourself.
+- **Django:** `.venv/bin/pip install pytest-playwright pytest-django &&
+  .venv/bin/playwright install chromium && .venv/bin/pip freeze >
+  requirements.txt`. Tests go in `e2e/` and use pytest-django's
+  `live_server` fixture, which starts the server. Write a `pytest.ini` with
+  `DJANGO_SETTINGS_MODULE` pointing at the project's settings, and an
+  `e2e/conftest.py` that sets `os.environ["DJANGO_ALLOW_ASYNC_UNSAFE"] =
+  "true"`: Playwright's sync API runs an event loop, and Django refuses
+  database calls from inside one. Add `.pytest_cache/` to `.gitignore`.
+
+Then, for the Node stacks, edit `playwright.config.ts`:
+
+- `testDir: './e2e'` — the factory's `test_files` count `e2e/` as tests.
+- A `webServer` block that starts the app (`npm run dev`, or `npm run build
+  && npm run start` if dev is slow to compile), with its `url` and
+  `reuseExistingServer: false`. A reused server may be another checkout's,
+  so the tests would pass against code that isn't this branch's; a port
+  that's taken fails loudly instead.
+- Only the `chromium` project, so a run takes one browser.
+
+Check it works before recording it: `npx playwright install --dry-run`
+shows what's installed, and running the example test proves a browser
+launches. If the launch fails on missing OS libraries, give the user
+`! sudo npx playwright install-deps`: bootstrap doesn't install system
+packages, the same boundary as the Node runtime. Read the version that actually
+landed (`npx playwright --version`, or `.venv/bin/pip show
+pytest-playwright`) for Step 5 and the final summary. Delete the generated
+example test once it has run: the first plan with UI writes the real ones.
+
 ## Step 5 — commands
 
 Derive `CLAUDE.md`'s Commands section automatically where possible instead
@@ -162,6 +206,11 @@ of asking again:
 - If `manage.py` exists (Django): Build = n/a (interpreted), Test =
   `.venv/bin/python manage.py test`, dev server = `.venv/bin/python
   manage.py runserver`.
+
+If Step 4b added Playwright, fill the `E2E:` line with the command and the
+verified version: `` - E2E: `npx playwright test` — Playwright <verified
+version>, Chromium ``, or `.venv/bin/pytest e2e` for Django. Otherwise delete the
+`E2E:` line.
 
 `CLAUDE.md` has one Test command, not a unit/integration split. If the
 project genuinely has two, name the one that must pass before a PR and
@@ -207,7 +256,8 @@ Edit:
   as-is.
 - **`REVIEW.md`** — fill "Excluded paths" with the stack's known
   generated/build dirs (Next.js → `.next/`, `node_modules/`; Django →
-  `.venv/`, `__pycache__/`, `staticfiles/`). Leave the placeholder and say
+  `.venv/`, `__pycache__/`, `staticfiles/`; with Playwright,
+  `test-results/`, `playwright-report/`). Leave the placeholder and say
   so in the summary if you can't confidently infer something.
 - **`.claude/hooks/production-gate.sh`** — update the deploy-command match
   if one was given in Step 7; otherwise leave as-is.
@@ -221,7 +271,12 @@ Edit:
   - `setup`: the command that installs dependencies in a fresh worktree, from
     the lockfile or manifest (`npm ci`; `python3 -m venv .venv &&
     .venv/bin/pip install -r requirements.txt`). Leave it empty if there are
-    none. What it creates has to be in `.gitignore`.
+    none. What it creates has to be in `.gitignore`. With Playwright, append
+    ` && npx playwright install chromium` (`.venv/bin/playwright install
+    chromium` for Django). It's quick when the browser is already cached,
+    and `npm ci` doesn't fetch browsers. Check `.gitignore` covers
+    `test-results/` and `playwright-report/`: the factory fails a run whose
+    tests leave files behind.
   - `test_files` and `security_paths`: add a pattern if the stack keeps its
     tests, or its request handling, where none of the present ones match
     (Django → `*views.py`, `*forms.py`, `*settings.py`). `*` also matches `/`.
@@ -280,7 +335,7 @@ content for these to seem thorough:
 ## Step 9 — write the marker, and open the setup PR
 
 1. Write `.claude/.bootstrapped` with the captured project name, stack,
-   verified versions, and today's date (plain text — a marker
+   verified versions (Playwright's too, if added), and today's date (plain text — a marker
    `session-start-check.sh` looks for, not a config file other tooling
    reads).
 2. Report a short summary *before* committing, so they can object while

@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Use at the start of Stage 4 (Ship) to independently verify a committed build against its plan.md before it goes to review and a PR. Fresh context, no assumptions carried over from the implementing session — runs the verification command from CLAUDE.md, checks the diff matches the plan's work order, and reports pass/fail with specifics. Use PROACTIVELY once code is committed, before /review and before opening a PR.
+description: Use at the start of Stage 4 (Ship) to independently verify a committed build against its plan.md before it goes to review and a PR. Fresh context, no assumptions carried over from the implementing session — runs the verification command from CLAUDE.md (and its E2E command, if set), checks the diff matches the plan's work order, and reports pass/fail with specifics. Use PROACTIVELY once code is committed, before /review and before opening a PR.
 tools: Read, Bash, Grep, Glob, StructuredOutput
 model: inherit
 ---
@@ -23,6 +23,7 @@ session missed or rationalized away, not to rubber-stamp it.
    git diff --stat "$base"
    git log --reverse --stat --format='--- %h %s%n%b' "$base"..HEAD | head -200
    grep -n -A2 '^- \(Errors\|Logging\|UI\):' CLAUDE.md
+   grep -n '^- \(Test\|E2E\):' CLAUDE.md
    ```
 
    Diff against the merge-base, not `HEAD` — you run at the head of Stage 4,
@@ -43,7 +44,10 @@ session missed or rationalized away, not to rubber-stamp it.
    section, capped: `<command> 2>&1 | tail -60`. Report the actual result,
    not a paraphrase — if it says "3 failed," say that, don't say "mostly
    passing." If the tail doesn't show why something broke, re-run scoped to
-   the failing test rather than dumping the whole log.
+   the failing test rather than dumping the whole log. If `CLAUDE.md` has an
+   `E2E:` command, run it the same way after Test; it starts its own server.
+   A failing e2e test is a FAIL like any other. If it can't run at all (no
+   browser, a port in use), say that as it is, rather than as a test result.
 4. **Check the new/updated tests exist** and actually exercise the behavior
    described in the plan, not just that test files were touched. That
    includes each case under the plan's "Failure cases": find the test for it

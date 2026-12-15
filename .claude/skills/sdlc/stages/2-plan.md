@@ -69,6 +69,12 @@ that order (`3-build.md`), but only for the steps that name a test. A step
 with no test named escapes both. If you can't name a step's test, the step
 is too big or too vague: split it or make it concrete.
 
+When `CLAUDE.md` has an `E2E:` command, a step that changes what a user sees
+or does in the UI names an end-to-end test, in `e2e/`, that drives it in the
+browser. A unit test of the component can come with it, but doesn't replace
+it. The factory runs `E2E:` after `Test` at every red and green, so the e2e
+test going red counts.
+
 If the plan adds code that can fail at a boundary, follow the `error-handling`
 skill: list the failure cases under Tests. If `CLAUDE.md`'s `Errors:` line
 says the contract isn't decided, decide it in this plan — and the `Logging:`

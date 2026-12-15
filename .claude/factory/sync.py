@@ -50,7 +50,7 @@ def combine(tree, how):
 def after_sync(job):
     """The default branch may have brought other commands and dependencies."""
     tree = job.worktree
-    job.test, job.lint = project_commands(tree, "HEAD")
+    job.test, job.lint, job.e2e = project_commands(tree, "HEAD")
     gates = green_tests(job, [])
     if setup := job.config["setup"]:
         gates.insert(0, lambda: command_gate("setup works", setup, tree.path))

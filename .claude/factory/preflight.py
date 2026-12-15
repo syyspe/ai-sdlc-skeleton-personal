@@ -32,7 +32,7 @@ def preflight(job):
     worktree = open_worktree(job.repo, job.slug)
     require(Result("the worktree is clean", dirt_problem(worktree)))
     require(Result("origin takes the branch", push_problem(worktree, job.slug)))
-    job.test, job.lint = project_commands(worktree, "HEAD")
+    job.test, job.lint, job.e2e = project_commands(worktree, "HEAD")
     if not job.test:
         raise Stopped("CLAUDE.md has no test command: fill in its `- Test:` line")
     if job.config["setup"]:
