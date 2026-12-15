@@ -199,9 +199,10 @@ screenshots." If yes, run at the repo root:
 
   It opens the admin login page: tests run with `DEBUG` off, so a fresh
   project's home page is a 404, but `startproject`'s URLs include the admin.
-  pytest-playwright has no report the proof page can read screenshots from,
-  so a Django project's proof is the e2e tests' commands and output. Say so
-  when asking.
+  The proof page gets one screenshot per named test, of its last screen,
+  which pytest-playwright takes when the runner asks for it. That needs
+  pytest-playwright 0.10.0 or later, the first to name its shots in the
+  JUnit report. Check the version that landed.
 
 Then, for the Node stacks, edit `playwright.config.ts`:
 

@@ -73,7 +73,9 @@ An item a user sees in the browser is shown by an e2e test instead, when
 `CLAUDE.md`'s `E2E:` command runs Playwright Test: `` 1. e2e `saves the
 theme` — the saved banner over the form ``. Name the test by its title, or
 by its describe blocks' titles and its own joined with ` › `, as Playwright
-prints them. The runner runs `E2E:` once for all of them and puts each
+prints them. A name that tests in several files share names all of them,
+and each shot's caption says which file it came from. The runner runs
+`E2E:` once for all of them and puts each
 screenshot the named test attaches on the page; the test has to pass and
 attach at least one. Write the test so that it attaches each screen
 explicitly, under a stable name for that screen, as soon as it gets there
@@ -87,10 +89,19 @@ await page.goto("/settings");
 await testInfo.attach("settings-page", { body: await page.screenshot(), contentType: "image/png" });
 ```
 
-Not `screenshot: 'on'` in the config: its shots have no screen names. A
-project whose `E2E:` is pytest-playwright gets no screenshots: give a
-command entry that runs the test, such as `` `.venv/bin/pytest e2e -k
-saves_theme` ``.
+Not `screenshot: 'on'` in the config: its shots have no screen names.
+
+When `E2E:` runs pytest with pytest-playwright, as a Django project's does,
+an `e2e` entry names the test by its function name or its node id, without
+the browser in brackets: `` 1. e2e `test_saves_theme` — the saved banner
+over the form `` or `` e2e `e2e/test_theme.py::test_saves_theme` ``. A
+function name that tests in several files share names all of them; the node
+id names one. The
+runner has pytest-playwright take one screenshot per test, of the page as
+the test ends, so the test needs no screenshot code; it has to use the
+`page` fixture. End the test on the screen that shows its brief item, and
+use a test per screen worth showing. On the code the branch started from,
+the same test usually fails partway, and its shot shows where it got to.
 
 Write the Work order as steps the build takes red, green, refactor. Each
 step that changes behaviour names its test: the one that fails until the

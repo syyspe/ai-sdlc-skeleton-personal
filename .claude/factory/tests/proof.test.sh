@@ -126,7 +126,7 @@ SHOT='{"name": "export-page", "contentType": "image/png", "body": "c2hvdDE="}'
 e2e_report() {
   cat >"$fake/e2e${4:+.$4}.json" <<EOF
 {"suites": [{"title": "export.spec.ts", "suites": [{"title": "export", "specs": [
-  {"title": "export page", "ok": $1, "tests": [{"projectName": "chromium",
+  {"title": "export page", "ok": $1, "file": "export.spec.ts", "tests": [{"projectName": "chromium",
     "results": [{"attachments": $2, "errors": ${3:-[]}}]}]}]}]}], "errors": []}
 EOF
 }
@@ -198,6 +198,33 @@ factory
 same "before: switched off" "$code $(cat "$fake/e2e.calls")" "0 2"
 expect "before: shots stand alone" "$(page)" 'alt="export-page · chromium">'
 
+# A title that tests in two files have: each shot names its file and
+# describe blocks, so before and after pair test by test.
+proved "$TO_TEST" "$WEB" && approves 1
+cat >"$fake/e2e.json" <<EOF
+{"suites": [
+  {"title": "export.spec.ts", "specs": [{"title": "export page", "ok": true, "file": "export.spec.ts",
+    "tests": [{"projectName": "chromium", "results": [{"attachments": [$SHOT], "errors": []}]}]}]},
+  {"title": "other.spec.ts", "suites": [{"title": "group", "specs": [{"title": "export page", "ok": true,
+    "file": "other.spec.ts", "tests": [{"projectName": "chromium",
+    "results": [{"attachments": [$OLD], "errors": []}]}]}]}]}], "errors": []}
+EOF
+factory
+same "web: a title two files use passes" "$code" 0
+expect "web: their shots name the file" "$(body)" "screenshots: export-page · export.spec.ts · chromium, export-page · other.spec.ts › group · chromium."
+expect "web: and pair by it" "$(page)" '<figure><img src="data:image/png;base64,b2xk" alt="export-page · other.spec.ts › group · chromium, before">'
+
+# A test file the branch deletes, as when it moves a test, is gone on the
+# old code too, so the same name matches the same places in both runs.
+proved "$TO_TEST" "$WEB" && approves 1
+mkdir -p tests && echo true >tests/moved.sh && commit "a test to move" && git push -q origin main
+by_hand "git rebase -q main && git rm -q tests/moved.sh && git commit -qm 'Move it' -m 'Test-change: moved' -m 'Step: 2'"
+e2e_report true "[$SHOT]"
+factory
+same "before: a test file the branch deletes passes" "$code" 0
+same "before: is gone on the old code" "$(sort "$fake/e2e.3.saw")" "A  tests/export.sh
+D  tests/moved.sh"
+
 # web_fails <name> <expected problem> [attachments] [ok] [errors]: the run
 # stops on the proof, with nothing spent on agents.
 web_fails() {
@@ -213,15 +240,16 @@ expected a,b' "[$SHOT]" false '[{"message": "\u001b[31mexpected a,b\u001b[39m"}]
 expect "web: its shots are still on the page" "$(page)" "c2hvdDE="
 expect "web: and its error" "$(page)" '<pre class="stderr">it failed:'
 same "web: no before shots for a failing test" "$(cat "$fake/e2e.calls")" 2
-web_fails "a test with no screenshot" "it attached no screenshot" "[]"
+web_fails "a test with no screenshot" "it took no screenshot" "[]"
 TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`import page\` — x|"
 web_fails "a test that isn't there" 'e2e `import page`: the E2E run has no test of that name'
 TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`export page\` — the export page|"
 proved "$TO_TEST" "$WEB"
 set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
 factory
-same "web: no Playwright report stops" "$code" 1
-expect "web: says why" "$out" '`fake-e2e` exited 0 and wrote no Playwright report'
+same "web: no report stops" "$code" 1
+expect "web: says why" "$out" '`fake-e2e` exited 0 and wrote no report. Web proof needs Playwright Test, or pytest-playwright 0.10.0 or later.'
+expect "web: and that --junitxml in E2E: overrides it" "$out" "An E2E command that sets pytest's --junitxml itself overrides the runner's."
 
 # --- By hand, for Stage 4.
 by_hand_proof() {
