@@ -203,7 +203,11 @@ launches. If the launch fails on missing OS libraries, give the user
 packages, the same boundary as the Node runtime. Read the version that actually
 landed (`npx playwright --version`, or `.venv/bin/pip show
 pytest-playwright`) for Step 5 and the final summary. Delete the generated
-example test once it has run: the first plan with UI writes the real ones.
+Playwright Test example once it has run: the first plan with UI writes the
+real ones, and `--pass-with-no-tests` in the `E2E:` command keeps the empty
+`e2e/` passing until then. Without it Playwright exits 1, and the factory's
+preflight, which runs E2E, refuses the repo. A Django project keeps its
+example test: pytest has no such option and exits 5 when it finds no tests.
 
 ## Step 5 — commands
 
@@ -217,7 +221,7 @@ of asking again:
   manage.py runserver`.
 
 If Step 4b added Playwright, fill the `E2E:` line with the command and the
-verified version: `` - E2E: `npx playwright test` — Playwright <verified
+verified version: `` - E2E: `npx playwright test --pass-with-no-tests` — Playwright <verified
 version>, Chromium ``, or `.venv/bin/pytest e2e` for Django. Otherwise delete the
 `E2E:` line.
 

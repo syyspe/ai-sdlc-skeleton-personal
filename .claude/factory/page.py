@@ -81,9 +81,8 @@ def verdict(entry):
         return '<span class="verdict ran">passed</span>'
     if entry.command is None:
         return '<span class="verdict none">nothing to run</span>'
-    if entry.failed:
-        return f'<span class="verdict failed">failed, exit {entry.exit_code}</span>'
-    return '<span class="verdict ran">ran</span>'
+    kind = "failed" if entry.failed else "ran"
+    return f'<span class="verdict {kind}">{entry.outcome}</span>'
 
 
 def block(label, text, kind):

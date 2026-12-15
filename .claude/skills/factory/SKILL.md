@@ -67,7 +67,8 @@ python3 .claude/factory/run.py <slug>
 If the stream's branch is checked out there, switch to the default branch
 first: the factory works in a worktree beside the checkout. Say what it may
 cost at most (`run.usd` in `config.json`) and that it ends in a draft PR for
-the user to read, or stops and says why.
+the user to read, with a proof page at `.factory/proof/<slug>.html`, or
+stops and says why.
 
 ## When a run stopped
 
@@ -83,6 +84,7 @@ passed its gates, once the cause is gone:
 | a limit was reached | Look at what used it up before raising it in `config.json` |
 | usage window reached | Run it again after the reset |
 | overlap with another stream | Wait for that one to merge, or settle it under Related streams |
+| a proof command printed nothing, or the build is `blocked` on the Proof section | The section is wrong, and the build may not change it. Fix the commands in the plan so they show the program's output, commit, and run again |
 
 Work that hadn't passed its gates is in `set-aside.patch` in the run's
 directory. The stream can also be taken over by hand at any commit: `cd` to

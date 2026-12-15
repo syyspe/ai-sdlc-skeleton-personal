@@ -24,7 +24,10 @@ that file and the repository alone.
 4. **It can be built from the file alone.** Each step says what to do and
    what its test asserts, with no decision left to the builder that would
    change what the user gets. The steps are in an order that works. A step
-   marked "none: no behaviour change" really changes none.
+   marked "none: no behaviour change" really changes none. Each step's test
+   fails until that step is done: one that the steps before it already make
+   pass can't go red, and the build stops there. It belongs to the step that
+   makes it pass.
 5. **Its assumptions are sound and written down.** Anything it decided that
    the brief doesn't say is under Assumptions. One that contradicts the
    brief, or that only the user could decide, is a finding.
@@ -35,8 +38,10 @@ that file and the repository alone.
 
 7. **Its proof shows the brief done.** The Proof section has an entry for
    each item of "What done looks like", numbered as there. Each command runs
-   from the repository's root on the finished build, exits 0 only when the
-   item works, and prints what its "look for" says. An `e2e` entry names a
+   from the repository's root on the finished build, exits 0, and lets the
+   program's own output through: what its "look for" names. A command that
+   captures or compares that output instead, and so prints nothing, shows
+   the reader nothing; that is a finding. An `e2e` entry names a
    test the Work order writes, whose screenshots would show what its "look
    for" says. `None` is only for an item, or a whole change, with nothing a
    command or a screenshot could show.
