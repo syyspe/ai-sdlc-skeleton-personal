@@ -165,12 +165,22 @@ screenshots." If yes, run at the repo root:
 
 - **Next.js, React + Node:** `npm init playwright@latest -- --quiet
   --browser=chromium --lang=ts`. It writes `playwright.config.ts`, the
-  `.gitignore` entries and an example test. Don't rely on where the example
-  lands: it's usually `tests/`, where unit tests live, and there may be a
-  `tests-examples/` folder too. Move the example spec into `e2e/` and delete
-  `tests-examples/`. If the init fails, `npm i -D @playwright/test && npx
-  playwright install chromium` and write the config and one example in
-  `e2e/` yourself.
+  `.gitignore` entries and example tests. Delete them, wherever they landed
+  (usually `tests/`, where unit tests live, and `tests-examples/`): they
+  test playwright.dev, not the app. Write one of your own instead,
+  `e2e/smoke.spec.ts`, that opens the app through the `webServer` below:
+
+  ```ts
+  import { test, expect } from '@playwright/test'
+
+  test('home page loads', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('body')).toContainText(/\S/)
+  })
+  ```
+
+  If the init fails, `npm i -D @playwright/test && npx playwright install
+  chromium` and write the config yourself.
 - **Django:** `.venv/bin/pip install pytest-playwright pytest-django &&
   .venv/bin/playwright install chromium && .venv/bin/pip freeze >
   requirements.txt`. Tests go in `e2e/` and use pytest-django's
@@ -198,7 +208,8 @@ Then, for the Node stacks, edit `playwright.config.ts`:
 - `testDir: './e2e'` — the factory's `test_files` count `e2e/` as tests.
 - A `webServer` block that starts the app (`npm run dev`, or `npm run build
   && npm run start` if dev is slow to compile), with its `url` and
-  `reuseExistingServer: false`. A reused server may be another checkout's,
+  `reuseExistingServer: false`, and `use.baseURL` set to that `url`, so
+  tests go to `/`. A reused server may be another checkout's,
   so the tests would pass against code that isn't this branch's; a port
   that's taken fails loudly instead.
 - Only the `chromium` project, so a run takes one browser.
@@ -208,17 +219,16 @@ Then, for the Node stacks, edit `playwright.config.ts`:
 
 Check it works before recording it: `npx playwright install --dry-run`
 shows what's installed, and running the example test proves a browser
-launches. If the launch fails on missing OS libraries, give the user
+launches and the server starts. If the launch fails on missing OS libraries, give the user
 `! sudo npx playwright install-deps`: bootstrap doesn't install system
 packages, the same boundary as the Node runtime. Read the version that actually
 landed (`npx playwright --version`, or `.venv/bin/pip show
-pytest-playwright`) for Step 5 and the final summary. Delete the generated
-Playwright Test example once it has run: the first plan with UI writes the
-real ones, and `--pass-with-no-tests` in the `E2E:` command keeps the empty
-`e2e/` passing until then. Without it Playwright exits 1, and the factory's
-preflight, which runs E2E, refuses the repo. A Django project keeps its
-example test until the first UI plan replaces it: pytest has no such option
-and exits 5 when it finds no tests.
+pytest-playwright`) for Step 5 and the final summary. Keep the example
+test until the first plan with UI replaces it. With no tests, Playwright
+exits 1 and pytest exits 5, and the factory's preflight, which runs E2E,
+refuses the repo. Don't make `E2E:` pass with no tests instead
+(`--pass-with-no-tests`): a wrong `testDir` would then pass too, without
+running anything.
 
 ## Step 5 — commands
 
@@ -232,7 +242,7 @@ of asking again:
   manage.py runserver`.
 
 If Step 4b added Playwright, fill the `E2E:` line with the command and the
-verified version: `` - E2E: `npx playwright test --pass-with-no-tests` — Playwright <verified
+verified version: `` - E2E: `npx playwright test` — Playwright <verified
 version>, Chromium ``, or `.venv/bin/pytest e2e` for Django. Otherwise delete the
 `E2E:` line.
 

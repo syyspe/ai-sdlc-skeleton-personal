@@ -139,8 +139,10 @@ where the page is on disk. Images don't go into git or the PR.
     blocked. `2-plan.md` and the plan check now say such a test is one more
     test of the step that makes it pass. The rerun did that and passed.
   - A fresh web project fails preflight: Playwright exits 1 with no tests,
-    and bootstrap deletes the example. The `E2E:` line now carries
-    `--pass-with-no-tests`; a Django project keeps its example test.
+    and bootstrap deleted the example. Now bootstrap writes a smoke test of
+    the app's home page (the admin login page for Django) and keeps it
+    until the first UI plan replaces it. `--pass-with-no-tests` was tried
+    and dropped: a wrong `testDir` would pass too.
   Not fixed: bootstrap's Vite scaffold has no unit test runner, so it gets
   no Test command (the trial added Vitest by hand); and `gh repo create
   --push` leaves origin's HEAD unset, which preflight reports clearly.
