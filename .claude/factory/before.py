@@ -31,8 +31,10 @@ def show_before(entries, tree, settings):
     tree.git("worktree", "add", "--quiet", "--detach", folder, base)
     try:
         old = Repo(folder)
-        if tests := branch_tests(tree, base, settings):
+        if tests := branch_tests(tree, base, settings, "d"):
             old.git("checkout", head, "--", *tests)
+        if gone := branch_tests(tree, base, settings, "D"):
+            old.git("rm", "--quiet", "--", *gone)
         command = project_command(tree.read("HEAD", "CLAUDE.md"), "E2E")
         names = [entry.test for entry in entries]
         found, problem = run_old(old, command, settings["setup"], names)
@@ -43,10 +45,13 @@ def show_before(entries, tree, settings):
     return base
 
 
-def branch_tests(tree, base, settings):
-    """The test files the branch adds or changes."""
-    changed = tree.git("-c", "core.quotePath=false", "diff", "--name-only", "-z",
-                       "--diff-filter=d", base, "HEAD").split("\0")  # fmt: skip
+def branch_tests(tree, base, settings, kinds):
+    """The test files the branch changes in those ways: git's --diff-filter
+    letters, "d" for all but deleted, "D" for deleted. A moved file is both,
+    so the old code runs the same test files as the branch, and a test's
+    name matches the same places in both runs."""
+    changed = tree.git("-c", "core.quotePath=false", "diff", "--name-only", "-z", "--no-renames",
+                       f"--diff-filter={kinds}", base, "HEAD").split("\0")  # fmt: skip
     return [path for path in changed if path and matches(path, settings["test_files"])]
 
 
