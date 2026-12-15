@@ -2,6 +2,7 @@
   "setup": "",
   "gate_retries": 2,
   "rework_rounds": 2,
+  "before_after": true,
   "test_files": [
     "test/*", "tests/*", "*/test/*", "*/tests/*", "__tests__/*", "*/__tests__/*",
     "spec/*", "*/spec/*", "e2e/*", "*/e2e/*", "conftest.py", "test_*", "*/test_*",

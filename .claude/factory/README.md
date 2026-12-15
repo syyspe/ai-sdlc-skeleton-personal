@@ -57,7 +57,7 @@ Existing hooks keep running as guardrails.
 | Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass** (Test, then E2E if `CLAUDE.md` has it); lint passes; test files unchanged since `Red:`, or the commit message says why in a `Test-change:` line |
 | Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and Proof section and `CLAUDE.md`'s Test, Lint and E2E commands are unchanged |
 | Sync | none | Before verify and again before the docs, if the default branch has moved: the branch is rebased onto it, or merged with it once it has been pushed; then setup, tests and lint pass again |
-| Proof | none | `proof.py` runs each command of the plan's Proof section with `sh -c` in the worktree, 5 minutes at most, and writes stdout, stderr and exit codes to `proof.html`. For its `e2e` entries it runs `CLAUDE.md`'s E2E command once, with Playwright's JSON reporter added (`PW_TEST_REPORTER`), and puts the image attachments of each named test on the page. Every command exits 0 and prints something, since a silent one shows the reader nothing; every named test passes and attached a screenshot. Then the worktree is put back as committed |
+| Proof | none | `proof.py` runs each command of the plan's Proof section with `sh -c` in the worktree, 5 minutes at most, and writes stdout, stderr and exit codes to `proof.html`. For its `e2e` entries it runs `CLAUDE.md`'s E2E command once, with Playwright's JSON reporter added (`PW_TEST_REPORTER`), and puts the image attachments of each named test on the page. When those tests pass, `before.py` runs them again in a temporary worktree at the branch's merge-base with the default branch, with the branch's test files (by `test_files`) on top and `setup` run first, and pairs the shots by screen name: before and after, side by side, or "new" for a screen the old code didn't reach. A test failing there is expected and gates nothing. `"before_after": false` in `config.json` turns this off; it doubles the E2E time of each proof. Every command exits 0 and prints something, since a silent one shows the reader nothing; every named test passes and attached a screenshot. Then the worktree is put back as committed |
 | Verify | `verifier` (fresh; also the interactive one) | Verdict PASS or PASS WITH CONCERNS, whose concerns are logged for the PR; it changed nothing. The runner's own test run on that commit is the build's last gate, or preflight's |
 | Review | `factory-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
 | Rework | the build session | A new commit, not a `Red:` one, with the `Step:` line of a built step; the plan's or the code's; the green gates |
@@ -185,7 +185,7 @@ whose boundaries have other names has to add them.
 | `gates.jsonl` | One line per gate: command, exit code, output tail, pass or fail |
 | `run.md` | Readable summary: how it ended, totals per stage, timeline. Written for a stopped run too |
 | `pr.md` | The PR's body |
-| `proof.html` | The proof page: each Proof entry with the brief's item, the command, its output and exit code, or the e2e test and its screenshots, inlined. One file, nothing outside it. The latest is copied to `.factory/proof/<slug>.html`, where `proof.py <slug>` run by hand writes too |
+| `proof.html` | The proof page: each Proof entry with the brief's item, the command, its output and exit code, or the e2e test and its screenshots, inlined, each beside its shot on the code the branch started from. One file, nothing outside it. The latest is copied to `.factory/proof/<slug>.html`, where `proof.py <slug>` run by hand writes too |
 
 The PR body carries the summary table, and the proof as a line per entry
 with where the page is. The raw logs, and the page, stay local: they hold
@@ -202,7 +202,8 @@ tokens it took, not what it said.
   not from the worktree the agents can edit. A branch checked out elsewhere
   stops the run: the user switches that checkout away first.
 - A fresh worktree has no installed dependencies. `setup` in `config.json` (for
-  example `npm ci`) runs there at the start of every run.
+  example `npm ci`) runs there at the start of every run, and in the
+  temporary worktree the proof takes its before shots in.
 - Agents run with `--permission-mode auto --permission-prompts none`: routine
   work goes through, risky actions are refused instead of asked about.
   `git push` and `gh` are denied to agents; only the runner uses them. Those
