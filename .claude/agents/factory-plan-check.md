@@ -43,8 +43,10 @@ that file and the repository alone.
    captures or compares that output instead, and so prints nothing, shows
    the reader nothing; that is a finding. An `e2e` entry names a
    test the Work order writes, whose screenshots would show what its "look
-   for" says. `None` is only for an item, or a whole change, with nothing a
-   command or a screenshot could show.
+   for" says. A pytest-playwright test's one screenshot is of the page as it
+   ends, so that page has to be the one the "look for" describes. `None` is
+   only for an item, or a whole change, with nothing a command or a
+   screenshot could show.
 
 Wording, style and a design you would merely have done differently are not
 findings.

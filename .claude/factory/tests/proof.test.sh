@@ -213,15 +213,66 @@ expected a,b' "[$SHOT]" false '[{"message": "\u001b[31mexpected a,b\u001b[39m"}]
 expect "web: its shots are still on the page" "$(page)" "c2hvdDE="
 expect "web: and its error" "$(page)" '<pre class="stderr">it failed:'
 same "web: no before shots for a failing test" "$(cat "$fake/e2e.calls")" 2
-web_fails "a test with no screenshot" "it attached no screenshot" "[]"
+web_fails "a test with no screenshot" "it took no screenshot" "[]"
 TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`import page\` — x|"
 web_fails "a test that isn't there" 'e2e `import page`: the E2E run has no test of that name'
 TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`export page\` — the export page|"
 proved "$TO_TEST" "$WEB"
 set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
 factory
-same "web: no Playwright report stops" "$code" 1
-expect "web: says why" "$out" '`fake-e2e` exited 0 and wrote no Playwright report'
+same "web: no report stops" "$code" 1
+expect "web: says why" "$out" '`fake-e2e` exited 0 and wrote no report. Web proof needs Playwright Test, or pytest-playwright 0.10.0 or later.'
+
+# --- Django: pytest-playwright's shot of each test's last screen, from the
+# JUnit report that PYTEST_ADDOPTS asks for.
+TO_DJANGO="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`test_export_page\` — the export page|"
+AFTER='<properties><property name="playwright_screenshot" value="OUTPUT/test-finished-1.png" /></properties>'
+BEFORE='<properties><property name="playwright_screenshot" value="OUTPUT/test-failed-1.png" /></properties>'
+FAILURE='<failure message="AssertionError: no saved banner">trace</failure>'
+
+# junit <case's content> [call]: what the fake E2E run reports, for one test,
+# e2e/test_export.py::TestExport::test_export_page in chromium. On every
+# call, or that one. The shots are in its folder.
+junit() {
+  printf after >"$fake/test-finished-1.png"
+  printf before >"$fake/test-failed-1.png"
+  cat >"$fake/e2e${2:+.$2}.xml" <<EOF
+<testsuites><testsuite name="pytest"><testcase classname="e2e.test_export.TestExport"
+ name="test_export_page[chromium]">$1</testcase></testsuite></testsuites>
+EOF
+}
+
+proved "$TO_DJANGO" "$WEB" && approves 1
+junit "$AFTER"
+junit "$BEFORE$FAILURE" 3
+factory
+same "django: passes" "$code $(calls)" "0 2"
+expect "django: asks pytest for shots and a report" "$(cat "$fake/e2e.2.opts")" "--screenshot=on --output="
+expect "django: the PR names the screen" "$(body)" '1. e2e `test_export_page`: passed, screenshots: last screen · chromium. Look for: the export page'
+expect "django: the page pairs the last screens" "$(page)" '<figure><img src="data:image/png;base64,YmVmb3Jl" alt="last screen · chromium, before"><figcaption>last screen · chromium, before</figcaption></figure>
+<figure><img src="data:image/png;base64,YWZ0ZXI=" alt="last screen · chromium, after">'
+expect "django: why the old code's differs" "$(page)" "it failed on the old code, as expected before the change:
+AssertionError: no saved banner"
+same "django: the tree is as committed" "$(dirt)" ""
+
+proved "s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`e2e/test_export.py::TestExport::test_export_page\` — x|" "$WEB" && approves 1
+junit "$AFTER"
+factory
+same "django: a test named by its node id" "$code" 0
+
+# django_fails <name> <expected problem> <case's content>
+django_fails() {
+  proved "$TO_DJANGO" "$WEB"
+  set_config 's/"rework_rounds": 2/"rework_rounds": 0/'
+  junit "$3"
+  factory
+  same "django: $1 stops" "$code $(calls)" "1 0"
+  expect "django: $1" "$out" "$2"
+}
+django_fails "a failing test" 'e2e `test_export_page`: it failed:
+AssertionError: no saved banner' "$BEFORE$FAILURE"
+expect "django: its last screen is still on the page" "$(page)" "YmVmb3Jl"
+django_fails "a test with no screenshot" 'it took no screenshot' ""
 
 # --- By hand, for Stage 4.
 by_hand_proof() {

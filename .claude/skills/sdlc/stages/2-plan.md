@@ -87,10 +87,17 @@ await page.goto("/settings");
 await testInfo.attach("settings-page", { body: await page.screenshot(), contentType: "image/png" });
 ```
 
-Not `screenshot: 'on'` in the config: its shots have no screen names. A
-project whose `E2E:` is pytest-playwright gets no screenshots: give a
-command entry that runs the test, such as `` `.venv/bin/pytest e2e -k
-saves_theme` ``.
+Not `screenshot: 'on'` in the config: its shots have no screen names.
+
+When `E2E:` runs pytest with pytest-playwright, as a Django project's does,
+an `e2e` entry names the test by its function name or its node id, without
+the browser in brackets: `` 1. e2e `test_saves_theme` — the saved banner
+over the form `` or `` e2e `e2e/test_theme.py::test_saves_theme` ``. The
+runner has pytest-playwright take one screenshot per test, of the page as
+the test ends, so the test needs no screenshot code; it has to use the
+`page` fixture. End the test on the screen that shows its brief item, and
+use a test per screen worth showing. On the code the branch started from,
+the same test usually fails partway, and its shot shows where it got to.
 
 Write the Work order as steps the build takes red, green, refactor. Each
 step that changes behaviour names its test: the one that fails until the
