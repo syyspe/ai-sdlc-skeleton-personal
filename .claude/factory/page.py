@@ -71,7 +71,7 @@ def test_html(entry):
 
 def figure(name, uri):
     name = escape(name)
-    return f'<figure><img src="{uri}" alt="{name}"><figcaption>{name}</figcaption></figure>'
+    return f'<figure><img src="{escape(uri)}" alt="{name}"><figcaption>{name}</figcaption></figure>'
 
 
 def verdict(entry):

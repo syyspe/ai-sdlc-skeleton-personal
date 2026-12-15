@@ -3,8 +3,10 @@
 #
 # With Playwright's JSON reporter asked for (PW_TEST_REPORTER=json), it
 # writes FAKE_DIR/e2e.json to PLAYWRIGHT_JSON_OUTPUT_FILE, if there is one.
-# Exits with what FAKE_DIR/e2e.exit says, 0 if it doesn't exist.
+# Exits with what FAKE_DIR/e2e.exit says, 0 if it doesn't exist. Leaves what
+# it found changed in the tree in FAKE_DIR/e2e.saw.
 echo "fake e2e ran"
+git status --porcelain >"$FAKE_DIR/e2e.saw"
 if [ "${PW_TEST_REPORTER:-}" = json ] && [ -e "$FAKE_DIR/e2e.json" ]; then
   cp "$FAKE_DIR/e2e.json" "$PLAYWRIGHT_JSON_OUTPUT_FILE"
 fi

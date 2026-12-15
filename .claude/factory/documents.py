@@ -54,8 +54,9 @@ def proof_entries(plan):
         if not found:
             entries.append((int(number), None, None, text))
             continue
-        named = (None, found[3]) if found[1] else (found[3], None)
-        entries.append((int(number), *named, found[4].strip(" —-:")))
+        command = None if found[1] else found[3]
+        test = found[3] if found[1] else None
+        entries.append((int(number), command, test, found[4].strip(" —-:")))
     return entries
 
 

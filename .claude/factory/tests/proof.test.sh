@@ -21,7 +21,7 @@ proved() {
   by_hand "sed -i '$1' $P && git commit -qam 'plan proof'"
   by_hand "$RED; $GREEN; $PLAIN" && rm "$fake"/*
 }
-proof_is() { proved "/^## Proof/,\$d" && by_hand "printf '## Proof\n\n%s\n' '$1' >>$P && git commit -qam proof"; }
+proof_is() { proved "/^## Proof/,\$d" "${2:-}" && by_hand "printf '## Proof\n\n%s\n' '$1' >>$P && git commit -qam proof"; }
 
 # --- A good build: the command's output is on the page and the PR says so.
 proved "s/prints a,b/prints a,b <ok>/" && approves 1
@@ -139,6 +139,18 @@ e2e_report true "[$SHOT]"
 factory
 same "web: a test named with its describe block" "$code" 0
 
+proof_is '1. `echo x >>src/export.sh` — x
+2. e2e `export page` — the export page' "$WEB" && approves 1
+e2e_report true "[$SHOT]"
+factory
+same "web: after a command that writes" "$code" 0
+same "web: the tests see the tree as committed" "$(cat "$fake/e2e.saw")" ""
+
+proved "$TO_TEST" "$WEB" && approves 1
+e2e_report true '[{"name": "x", "contentType": "image/png\" onload=\"alert(1)", "body": "c2hvdDE="}]'
+factory
+expect "web: an attachment's type is escaped" "$(page)" 'src="data:image/png&quot; onload=&quot;alert(1);base64'
+
 # web_fails <name> <expected problem> [attachments] [ok] [errors]: the run
 # stops on the proof, with nothing spent on agents.
 web_fails() {
@@ -176,7 +188,8 @@ expect "by hand: says so" "$out" '1. e2e `export page`: passed, screenshots: exp
 by_hand "sed -i '/^- E2E/d' CLAUDE.md && git commit -qam 'no e2e'"
 by_hand_proof "$work"
 same "by hand: no E2E command" "$code" 1
-expect "by hand: says so" "$(latest)" "CLAUDE.md has no E2E command to run it"
+expect "by hand: says why" "$out" '1. e2e `export page`: failed: CLAUDE.md has no E2E command to run it.'
+expect "by hand: and on the page" "$(latest)" "CLAUDE.md has no E2E command to run it"
 proved "s/prints a,b/a,b/"
 by_hand_proof "$work"
 same "by hand: passes" "$code" 0

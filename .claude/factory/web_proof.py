@@ -66,17 +66,17 @@ def show(entry, found):
     if not matching:
         entry.problem = "the E2E run has no test of that name"
         return
-    results = [
-        (test["projectName"], result)
-        for spec in matching for test in spec["tests"] for result in test["results"][-1:]
-    ]  # fmt: skip
-    entry.shots = [
-        (caption(attachment["name"], project), data_uri(attachment))
-        for project, result in results for attachment in result["attachments"]
-        if attachment["contentType"].startswith("image/")
-    ]  # fmt: skip
+    results = []  # (project, its last try), for each project the test ran in
+    for spec in matching:
+        for test in spec["tests"]:
+            results += [(test["projectName"], result) for result in test["results"][-1:]]
+    errors = []
+    for project, result in results:
+        attached = result["attachments"]
+        images = [item for item in attached if item["contentType"].startswith("image/")]
+        entry.shots += [(caption(item["name"], project), data_uri(item)) for item in images]
+        errors += [error.get("message", "") for error in result["errors"]]
     if not all(spec["ok"] for spec in matching):
-        errors = [error.get("message", "") for _, result in results for error in result["errors"]]
         entry.problem = "it failed:\n" + COLOURS.sub("", "\n".join(errors)).strip()
     elif not entry.shots:
         entry.problem = 'it attached no screenshot: use testInfo.attach("<screen name>", ...)'

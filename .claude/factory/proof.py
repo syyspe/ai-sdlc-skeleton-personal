@@ -70,7 +70,8 @@ def proof_gate(job):
 
 def collect(tree, slug):
     """Runs each entry in the tree, the e2e tests in one run of the E2E
-    command, then puts the tree back as committed."""
+    command. The tree is put back as committed after the commands, so the
+    tests see what was committed, and again after the tests."""
     plan = tree.read("HEAD", f"plans/{slug}.plan.md")
     brief = tree.read("HEAD", f"brief/{slug}.md") or ""
     done = numbered(sections(brief).get("What done looks like", ""))
@@ -84,12 +85,19 @@ def collect(tree, slug):
         for entry in shown:
             run(entry, tree.path)
         if tests:
+            restore(tree)
             e2e = project_command(tree.read("HEAD", "CLAUDE.md") or "", "E2E")
             show_tests(tests, e2e, tree.path)
     finally:
-        tree.git("reset", "--quiet", "--hard")
-        tree.git("clean", "--quiet", "--force", "-d")
+        restore(tree)
     return shown
+
+
+def restore(tree):
+    """Puts the tree back as committed. Ignored files, such as the E2E run's
+    screenshots, stay."""
+    tree.git("reset", "--quiet", "--hard")
+    tree.git("clean", "--quiet", "--force", "-d")
 
 
 def run(entry, cwd):
@@ -141,7 +149,8 @@ def summary(shown):
     for entry in shown:
         if entry.test:
             screens = ", ".join(name for name, _ in entry.shots)
-            verdict = "failed" if entry.failed else f"passed, screenshots: {screens}"
+            reason = entry.problem.split("\n")[0]
+            verdict = f"failed: {reason}" if entry.failed else f"passed, screenshots: {screens}"
             look_for = f"Look for: {entry.look_for}"
             lines.append(f"{entry.number}. e2e `{entry.test}`: {verdict}. {look_for}")
             continue
