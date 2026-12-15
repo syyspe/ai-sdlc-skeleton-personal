@@ -64,6 +64,10 @@ None
 ## Docs
 
 None — no documented area changes
+
+## Proof
+
+1. \`sh src/export.sh\` — prints a,b
 EOF
 }
 

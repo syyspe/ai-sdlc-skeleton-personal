@@ -51,12 +51,13 @@ Existing hooks keep running as guardrails.
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
 | Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; the stream has no open or merged PR; origin would take a push of the branch; no other run on this slug |
-| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
+| Plan | `factory-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; the Proof section says None, or each entry gives a command in backticks or says None; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
 | Plan check | `factory-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
 | Build: red, per step | `factory-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
 | Build: green, per step | same session | Code committed, tree clean; **the runner runs the tests and they pass**; lint passes; test files unchanged since `Red:`, or the commit message says why in a `Test-change:` line |
-| Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and `CLAUDE.md`'s Test and Lint commands are unchanged |
+| Build: every checkpoint | same session | Required skills were loaded; each commit has the step's `Step:` line; the plan's Work order and Proof section and `CLAUDE.md`'s Test and Lint commands are unchanged |
 | Sync | none | Before verify and again before the docs, if the default branch has moved: the branch is rebased onto it, or merged with it once it has been pushed; then setup, tests and lint pass again |
+| Proof | none | `proof.py` runs each command of the plan's Proof section with `sh -c` in the worktree, 5 minutes at most, and writes stdout, stderr and exit codes to `proof.html`. Every command exits 0. Then the worktree is put back as committed |
 | Verify | `verifier` (fresh; also the interactive one) | Verdict PASS or PASS WITH CONCERNS, whose concerns are logged for the PR; it changed nothing. The runner's own test run on that commit is the build's last gate, or preflight's |
 | Review | `factory-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
 | Rework | the build session | A new commit, not a `Red:` one, with the `Step:` line of a built step; the plan's or the code's; the green gates |
@@ -75,10 +76,11 @@ factory work.
 `gate_retries` times per gate, then the run stops. After a fix all the stage's
 gates run again. The plan check counts as the plan's last gate: its findings go
 to the plan session, and a fresh session checks again. An overlap stops the run
-at once, because which stream goes first is the user's call. A verify or review failure goes
-back to the build session instead, and verify and review then run again from
-fresh sessions, up to `rework_rounds` times in all. A failed verify skips the
-review of that round. A build agent that can show a finding to be wrong
+at once, because which stream goes first is the user's call. A proof, verify or review
+failure goes back to the build session instead, and all three then run again,
+verify and review from fresh sessions, up to `rework_rounds` times in all. The
+proof goes first because it costs no agent, and a failure skips the judging
+after it in that round. A build agent that can show a finding to be wrong
 reports `blocked`, and the user decides.
 
 **Continuing a build** reads the position off the commits. Each names its
@@ -178,8 +180,10 @@ whose boundaries have other names has to add them.
 | `gates.jsonl` | One line per gate: command, exit code, output tail, pass or fail |
 | `run.md` | Readable summary: how it ended, totals per stage, timeline. Written for a stopped run too |
 | `pr.md` | The PR's body |
+| `proof.html` | The proof page: each Proof entry with the brief's item, the command, its output and exit code. One file, nothing outside it. The latest is copied to `.factory/proof/<slug>.html`, where `proof.py <slug>` run by hand writes too |
 
-The PR body carries the summary table. The raw logs stay local: they hold
+The PR body carries the summary table, and the proof as a line per entry
+with where the page is. The raw logs, and the page, stay local: they hold
 file contents and command output, so they may contain secrets.
 
 **One gap against "exactly as it happened":** the CLI sends thinking blocks

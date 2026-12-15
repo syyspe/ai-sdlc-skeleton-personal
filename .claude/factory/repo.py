@@ -87,6 +87,10 @@ class Repo:
             found[lines.get("branch", path).removeprefix("refs/heads/")] = Path(path)
         return found
 
+    def main_checkout(self):
+        """Where the factory keeps its logs, shared by every worktree."""
+        return next(iter(self.worktrees().values()))
+
     def changed_since(self, start):
         """Files the commits after `start` touch."""
         return self.git("diff", "--name-only", "--no-renames", start, "HEAD").splitlines()

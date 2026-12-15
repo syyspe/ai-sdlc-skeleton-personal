@@ -19,8 +19,9 @@ PROMPTS = {
     ),
     "plain": "Do step {step}, which changes no behaviour, and commit it.",
     "rework": (
-        "The finished build was judged by an agent that didn't write it. Fix what "
-        "it found, as your instructions say under Rework, and commit:"
+        "The finished build was judged, by the runner or by an agent that didn't "
+        "write it. Fix what was found, as your instructions say under Rework, "
+        "and commit:"
     ),
 }
 

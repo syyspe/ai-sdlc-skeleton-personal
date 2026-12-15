@@ -20,6 +20,9 @@ until its parent has merged, then syncs onto the default branch the same way.
 
 1. **Verify.** Run the verification command from `CLAUDE.md` and report its
    real output, not a paraphrase. If it says "3 failed," say that.
+   Then run `python3 .claude/factory/proof.py <slug>`. It runs the plan's
+   Proof commands on what is committed and writes their output to
+   `.factory/proof/<slug>.html`. A command that fails is a failed step.
 2. **`verifier`.** The subagent re-checks the diff against
    `plans/<slug>.plan.md` with fresh context and reports PASS / FAIL / PASS
    WITH CONCERNS. It also covers scope-against-the-plan: anything changed that
@@ -40,8 +43,9 @@ until its parent has merged, then syncs onto the default branch the same way.
    one-line change.
 
    In the PR body, name anything in the diff that neither `brief/<slug>.md`
-   nor the plan asked for, and give step 5's report: the docs updated or
-   added, or "doc-check clean".
+   nor the plan asked for, give the proof's lines from step 1 and where its
+   page is, and give step 5's report: the docs updated or added, or
+   "doc-check clean".
 
 The user reviews and merges. If the PR picks up conflicts while it waits,
 because another stream merged first, that's a fresh Ship session: sync, run

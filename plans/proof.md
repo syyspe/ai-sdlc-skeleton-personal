@@ -7,7 +7,7 @@ page per stream. It also brings end-to-end tests into the process where a
 project has a UI, since the screenshots come from them.
 
 Work on the skeleton itself, so there's no brief and no slug: each stream is a
-branch and a PR. **Next: stream 1.** A stream's PR ticks its own box under
+branch and a PR. **Next: stream 2.** A stream's PR ticks its own box under
 "Streams" and corrects anything here it proved wrong. Stream 5 deletes this
 file, so repos made from the template don't inherit it.
 
@@ -16,24 +16,34 @@ file, so repos made from the template don't inherit it.
 ### The plan says what proves the change
 
 The plan gets a `## Proof` section, written in Stage 2 next to Tests and Docs.
-It lists one entry per item of the brief's "What done looks like":
+It lists one entry per item of the brief's "What done looks like", numbered
+as the brief's items, so the page can pair them:
 
 - **CLI:** a command and what to look for in its output, such as
   `` `./notes add "x" && ./notes list` — the new note is listed ``.
 - **Web:** the name of an e2e test, whose screenshots show the item.
 - `None — <why>` for a change with nothing to show, such as a refactor.
 
-The plan gates require the section (or `None`). The plan check judges whether
-the entries cover "What done looks like".
+The plan gates require the section (or `None`), and that each entry gives a
+command in backticks or says `None`. The plan check judges whether the
+entries cover "What done looks like". The build may not change the section,
+like the Work order: a rework could otherwise make a failing proof pass by
+weakening its command.
 
 ### The runner collects it, no agent does
 
-Following "the runner decides, the agents work": `proof.py` runs after review
-passes and before docs. It doesn't trust an agent's screenshots. It runs
+Following "the runner decides, the agents work": `proof.py` runs on the
+finished build, before verify and review in each round (stream 1 moved it
+there from after review: it costs no agent, so a failure shouldn't wait for
+two). All three judge the same commit, so the page still shows the reviewed
+one. It doesn't trust an agent's screenshots. It runs
 things itself, in the worktree, on the reviewed commit:
 
-- **CLI:** each command from the Proof section through `sh -c`, with a timeout.
-  It records stdout, stderr and the exit code.
+- **CLI:** each command from the Proof section through `sh -c`, with a
+  5-minute timeout. It records stdout, stderr and the exit code. Then it puts
+  the worktree back as committed (`git reset --hard`, `git clean -d`), since
+  a command like `./notes add` writes files. What a command writes outside
+  the repo, such as under `$HOME`, stays, and a later run sees it.
 - **Web:** the `E2E:` command from `CLAUDE.md`, with Playwright's JSON reporter
   added. It takes the named tests' screenshot attachments and their pass or
   fail result. A test attaches each one explicitly (`testInfo.attach`) under a
@@ -51,7 +61,8 @@ named test that's missing, failed or has no screenshot, fails the gate. That
 goes back to the build session, like a verify failure, within `rework_rounds`.
 
 **Interactive use:** `python3 .claude/factory/proof.py <slug>` works on its own
-too, so Stage 4 Ship can produce the same page by hand.
+too, so Stage 4 Ship can produce the same page by hand. It refuses a dirty
+tree, because it resets the tree afterwards, and writes only the latest copy.
 
 ### Where the page goes
 
@@ -85,7 +96,7 @@ where the page is on disk. Images don't go into git or the PR.
 
 ## Streams
 
-- [ ] **1. Proof for CLIs.** `proof.py` (Proof section parser, command runner,
+- [x] **1. Proof for CLIs.** `proof.py` (Proof section parser, command runner,
   HTML writer), the plan section and its gate, the run.py wiring (after
   verify, before docs), the PR body section, and tests in
   `.claude/factory/tests/`.

@@ -149,6 +149,8 @@ def protected_changes(job):
     before, now = (sections(tree.read(ref, job.plan) or "") for ref in (job.start, "HEAD"))
     if before["Work order"] != now.get("Work order"):
         problems.append(f"{job.plan}: its Work order. Note departures under Assumptions")
+    if before.get("Proof") != now.get("Proof"):
+        problems.append(f"{job.plan}: its Proof section")
     if project_commands(tree, "HEAD") != (job.test, job.lint):
         problems.append("CLAUDE.md: its Test and Lint commands")
     if not problems:

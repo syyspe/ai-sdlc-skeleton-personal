@@ -4,6 +4,7 @@ from collections import Counter
 
 import jsonl
 from documents import affected_paths, sections, shared_paths
+from proof import GATE
 from repo import DEFAULT
 
 
@@ -17,6 +18,7 @@ def pr_body(job, docs):
         "Changed, but not in the plan's Affected files": unplanned(job, plan),
         "Verifier": job.gates.last("the verifier's verdict").output,
         "Review": job.gates.last("no important findings").output,
+        "Proof": job.gates.last(GATE).output,
         "Docs": docs,
         "Gates": f"`{job.test}` passes on {tree.head()[:10]}.\n\n{gate_table(job.gates)}",
         "Cost": f"{cost_table(job.run)}\n\n{earlier_runs(job)}",

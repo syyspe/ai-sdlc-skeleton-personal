@@ -53,6 +53,14 @@ docs you read: which ones this change will make untrue, and whether it adds
 an area that needs a page of its own. Stage 4's docs step works from that
 list.
 
+Fill the Proof section with what shows each item of the brief's "What done
+looks like" working: a command and what to look for in its output, numbered
+as the brief's items, such as `` 1. `./notes add "x" && ./notes list` — the
+new note is listed ``. It runs with `sh -c` from the repository's root on
+the finished build, and has to exit 0. An item with nothing a command could
+show says `None — <why>`, and so does the whole section for a change such as
+a refactor.
+
 Write the Work order as steps the build takes red, green, refactor. Each
 step that changes behaviour names its test: the one that fails until the
 step is done. A step that changes none says "none: no behaviour change". The
