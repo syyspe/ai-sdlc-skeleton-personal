@@ -7,8 +7,8 @@ page per stream. It also brings end-to-end tests into the process where a
 project has a UI, since the screenshots come from them.
 
 Work on the skeleton itself, so there's no brief and no slug: each stream is a
-branch and a PR. **Next: stream 5.** A stream's PR ticks its own box under
-"Streams" and corrects anything here it proved wrong. Stream 5 deletes this
+branch and a PR. **Next: stream 6.** A stream's PR ticks its own box under
+"Streams" and corrects anything here it proved wrong. Stream 6 deletes this
 file, so repos made from the template don't inherit it.
 
 ## Design
@@ -146,17 +146,37 @@ where the page is on disk. Images don't go into git or the PR.
   Not fixed: bootstrap's Vite scaffold has no unit test runner, so it gets
   no Test command (the trial added Vitest by hand); and `gh repo create
   --push` leaves origin's HEAD unset, which preflight reports clearly.
-- [ ] **5. Before and after, for web.** Proof also checks out the stream's
-  start commit in a second worktree, with the branch's e2e test files on top
-  of the old code. It runs the named tests there and pairs the shots by screen
-  name, side by side in the page. A screen with no before shot is marked new.
-  A test that fails on the old code before reaching its screenshot is
-  expected, not a gate failure. The shot is simply missing and noted. Before
-  shots from earlier streams' logs aren't used: they're stale once anything
-  else has merged, and only exist on the machine that ran them. Expect roughly
-  double the E2E time, so it could be a config switch, on by default for web.
-  Trial it on the web brief from stream 4, document it, and delete this
-  file.
+- [x] **5. Before and after, for web.** `before.py`: when the named e2e
+  tests pass, proof runs them again in a temporary worktree at the branch's
+  merge-base with `DEFAULT`, with the branch's test files (by `test_files`)
+  checked out on top and `setup` run first. Shots pair by caption (screen
+  name and project), side by side; a screen the old code didn't reach is
+  marked new, on the page and with "(new)" in the PR. A failure there gates
+  nothing; the page notes its first lines, without the call log. No before
+  run when an after test failed. `"before_after"` in `config.json`, optional
+  and on by default. Trialled by hand on 2026-12-15 on
+  factory-trial-web's 001-counter-reset, in a scratch worktree with the new
+  code committed on top: 18 s for both runs, exit 0. The reload test showed
+  the point: "Count is 0" before, "Count is 3" after; the after-reset
+  screen came out new (no Reset button on the old code).
+- [ ] **6. Screenshots for Django.** A Django project's UI items are command
+  entries today: pytest output, no screenshots. Give them shots as a record
+  of what the UI change did, with no screenshot code in the tests. Proposed:
+  Django entries become `e2e` entries; `proof.py` runs the `E2E:` command
+  (`.venv/bin/pytest e2e`) with `PYTEST_ADDOPTS` adding pytest-playwright's
+  `--screenshot=on --output=<dir>` and `--junitxml=<file>`, so the command
+  isn't changed, as stream 3 does with `PW_TEST_REPORTER`. Pass or fail
+  comes from the JUnit report; each named test's shot is its
+  `test-finished-*.png`, which pytest-playwright takes at the end of the
+  test, passed or failed. `before.py` then works for Django unchanged, apart
+  from reading this report. Limits: one shot per test, of its last screen,
+  not named screens along the way; and it's a record, not a check. To
+  settle: how an entry names a pytest test (node id, or `-k` name), the
+  slugified folder names pytest-playwright writes, and the `2-plan.md`,
+  plan gate and bootstrap wording that now says Django gets no
+  screenshots. Verify against a real Django project with pytest-playwright
+  (a venv in a scratch project; needs the network). Then document it, and
+  delete this file.
 
 ## Decisions
 

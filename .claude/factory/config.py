@@ -9,6 +9,8 @@ test_files are patterns for the project's test files, where * also matches "/".
 Code in them can't be told from tests, so tests need files of their own.
 security_paths are such patterns too, for files that call for a security review
 when a branch changes them. The list may be empty.
+before_after, true unless it says false, runs the proof's e2e tests a second
+time, on the code the stream started from, for before shots beside the after.
 A stage may also name a "model" and an "effort"; without them the session
 uses the user's own defaults.
 """
@@ -19,6 +21,7 @@ KEYS = (
     "setup", "gate_retries", "rework_rounds", "test_files", "security_paths",
     "run", "stages",
 )  # fmt: skip
+OPTIONAL = ("before_after",)
 LIMITS = ("turns", "usd", "tokens", "minutes")
 WHOLE_NUMBERS = ("turns", "tokens")
 STAGES = ("plan", "plan-check", "build", "verify", "review", "docs")
@@ -37,9 +40,12 @@ def load(path):
         raise ConfigError(f"{path}: {err.strerror}") from err
     except ValueError as err:
         raise ConfigError(f"{path}: not valid JSON: {err}") from err
-    check_keys(config, "config", KEYS)
+    check_keys(config, "config", KEYS, OPTIONAL)
     if not isinstance(config["setup"], str):
         raise ConfigError("setup: must be a string")
+    config.setdefault("before_after", True)
+    if not isinstance(config["before_after"], bool):
+        raise ConfigError("before_after: must be true or false")
     for name in ("gate_retries", "rework_rounds"):
         check_count(config[name], name)
     for name in ("test_files", "security_paths"):

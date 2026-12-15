@@ -28,21 +28,27 @@ def show_tests(entries, command, cwd):
         for entry in entries:
             entry.problem = "CLAUDE.md has no E2E command to run it"
         return
+    found, problem = e2e_run(command, cwd)
+    for entry in entries:
+        if problem:
+            entry.problem = problem
+        else:
+            show(entry, found)
+
+
+def e2e_run(command, cwd):
+    """(titles, spec) for each test of one run of the E2E command, and why
+    there are none if it wrote no report."""
     with tempfile.TemporaryDirectory() as folder:
         report = Path(folder) / "report.json"
         line = REPORTER.format(report=shlex.quote(str(report)), command=command)
         exit_code, output = run_command(line, cwd)
         if not report.exists():
-            problem = (
+            return [], (
                 f"`{command}` exited {exit_code} and wrote no Playwright report. "
                 f"Web proof needs Playwright Test.\n{output[-2000:]}"
             )
-            for entry in entries:
-                entry.problem = problem
-            return
-        found = list(every_spec(json.loads(report.read_text(encoding="utf-8"))))
-    for entry in entries:
-        show(entry, found)
+        return list(every_spec(json.loads(report.read_text(encoding="utf-8")))), ""
 
 
 def every_spec(report):
@@ -62,24 +68,41 @@ def specs(suite, titles):
 def show(entry, found):
     """A test is named by its title, or its titles joined with ` › ` as
     Playwright prints them."""
-    matching = [spec for titles, spec in found if entry.test in (titles[-1], " › ".join(titles))]
+    matching = named(entry.test, found)
     if not matching:
         entry.problem = "the E2E run has no test of that name"
         return
-    results = []  # (project, its last try), for each project the test ran in
-    for spec in matching:
-        for test in spec["tests"]:
-            results += [(test["projectName"], result) for result in test["results"][-1:]]
-    errors = []
-    for project, result in results:
-        attached = result["attachments"]
-        images = [item for item in attached if item["contentType"].startswith("image/")]
-        entry.shots += [(caption(item["name"], project), data_uri(item)) for item in images]
-        errors += [error.get("message", "") for error in result["errors"]]
+    shots, errors = attached(matching)
+    entry.shots += shots
     if not all(spec["ok"] for spec in matching):
-        entry.problem = "it failed:\n" + COLOURS.sub("", "\n".join(errors)).strip()
+        entry.problem = "it failed:\n" + errors
     elif not entry.shots:
         entry.problem = 'it attached no screenshot: use testInfo.attach("<screen name>", ...)'
+
+
+def named(test, found):
+    return [spec for titles, spec in found if test in (titles[-1], " › ".join(titles))]
+
+
+def attached(specs):
+    """The specs' screenshots, as (caption, data URI), and their errors."""
+    shots, errors = [], []
+    for project, result in last_tries(specs):
+        images = [item for item in result["attachments"] if is_image(item)]
+        shots += [(caption(item["name"], project), data_uri(item)) for item in images]
+        errors += [error.get("message", "") for error in result["errors"]]
+    return shots, COLOURS.sub("", "\n".join(errors)).strip()
+
+
+def last_tries(specs):
+    """(project, its last try), for each project a spec's test ran in."""
+    for spec in specs:
+        for test in spec["tests"]:
+            yield from ((test["projectName"], result) for result in test["results"][-1:])
+
+
+def is_image(attachment):
+    return attachment["contentType"].startswith("image/")
 
 
 def caption(name, project):

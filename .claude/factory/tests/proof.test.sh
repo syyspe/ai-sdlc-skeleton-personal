@@ -121,10 +121,10 @@ WEB='- E2E: `fake-e2e`'
 TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`export page\` — the export page|"
 SHOT='{"name": "export-page", "contentType": "image/png", "body": "c2hvdDE="}'
 
-# e2e_report <ok> <attachments> [errors]: what the fake E2E run reports, for
-# one test, "export › export page".
+# e2e_report <ok> <attachments> [errors] [call]: what the fake E2E run
+# reports, for one test, "export › export page". On every call, or that one.
 e2e_report() {
-  cat >"$fake/e2e.json" <<EOF
+  cat >"$fake/e2e${4:+.$4}.json" <<EOF
 {"suites": [{"title": "export.spec.ts", "suites": [{"title": "export", "specs": [
   {"title": "export page", "ok": $1, "tests": [{"projectName": "chromium",
     "results": [{"attachments": $2, "errors": ${3:-[]}}]}]}]}]}], "errors": []}
@@ -138,7 +138,7 @@ factory
 same "web: passes" "$code $(calls)" "0 2"
 expect "web: the PR names the screens" "$(body)" '1. e2e `export page`: passed, screenshots: export-page · chromium, export-page-saved · chromium. Look for: the export page'
 expect "web: the page has the test" "$(page)" '<pre class="command">export page</pre>'
-expect "web: a shot from the report" "$(page)" '<img src="data:image/png;base64,c2hvdDE=" alt="export-page · chromium">'
+expect "web: a shot from the report" "$(page)" '<img src="data:image/png;base64,c2hvdDE=" alt="export-page · chromium, after">'
 expect "web: and one from a file" "$(page)" '<img src="data:image/png;base64,c2hvdDI='
 same "web: the tree is as committed" "$(dirt)" ""
 
@@ -152,12 +152,51 @@ proof_is '1. `echo x | tee -a src/export.sh` — x
 e2e_report true "[$SHOT]"
 factory
 same "web: after a command that writes" "$code" 0
-same "web: the tests see the tree as committed" "$(cat "$fake/e2e.saw")" ""
+same "web: the tests see the tree as committed" "$(cat "$fake/e2e.2.saw")" ""
 
 proved "$TO_TEST" "$WEB" && approves 1
 e2e_report true '[{"name": "x", "contentType": "image/png\" onload=\"alert(1)", "body": "c2hvdDE="}]'
 factory
 expect "web: an attachment's type is escaped" "$(page)" 'src="data:image/png&quot; onload=&quot;alert(1);base64'
+
+# --- Before and after: the tests again, on the code the stream started from.
+# E2E call 1 is preflight's, 2 the proof's, 3 the one on the old code.
+OLD='{"name": "export-page", "contentType": "image/png", "body": "b2xk"}'
+NEW='{"name": "export-page-saved", "contentType": "image/png", "body": "bmV3"}'
+proved "$TO_TEST" "$WEB" && approves 1
+e2e_report true "[$SHOT, $NEW]"
+e2e_report false "[$OLD]" '[{"message": "no saved banner"}]' 3
+factory
+same "before: passes, though the old code fails the test" "$code $(calls)" "0 2"
+same "before: E2E runs again" "$(cat "$fake/e2e.calls")" 3
+same "before: on the old code, with the branch's tests" "$(cat "$fake/e2e.3.saw")" "A  tests/export.sh"
+expect "before: the page pairs the screens" "$(page)" '<div class="pair">
+<figure><img src="data:image/png;base64,b2xk" alt="export-page · chromium, before">'
+expect "before: and the after beside it" "$(page)" 'base64,b2xk" alt="export-page · chromium, before"><figcaption>export-page · chromium, before</figcaption></figure>
+<figure><img src="data:image/png;base64,c2hvdDE=" alt="export-page · chromium, after">'
+expect "before: a screen it didn't reach is new" "$(page)" "New: the old code didn't show it"
+expect "before: why, on the page" "$(page)" "it failed on the old code, as expected before the change:
+no saved banner"
+expect "before: names the commit" "$(page)" "the same tests on $(git rev-parse --short=10 main)"
+expect "before: the PR marks the new screen" "$(body)" "screenshots: export-page · chromium, export-page-saved · chromium (new)."
+same "before: its worktree is gone" "$(git worktree list | wc -l)" 2
+
+proved "$TO_TEST" "$WEB" && approves 1
+set_config 's/"setup": ""/"setup": "test -f src\/export.sh"/'
+e2e_report true "[$SHOT]"
+factory
+same "before: setup failing on the old code passes" "$code" 0
+same "before: and runs no E2E there" "$(cat "$fake/e2e.calls")" 2
+expect "before: says why" "$(page)" '`test -f src/export.sh` exited 1 on the old code'
+same "before: and calls no screen new" "$(page | grep -c 'New:')" 0
+expect "before: not in the PR either" "$(body)" "passed, screenshots: export-page · chromium. Look for"
+
+proved "$TO_TEST" "$WEB" && approves 1
+set_config 's/"before_after": true/"before_after": false/'
+e2e_report true "[$SHOT]"
+factory
+same "before: switched off" "$code $(cat "$fake/e2e.calls")" "0 2"
+expect "before: shots stand alone" "$(page)" 'alt="export-page · chromium">'
 
 # web_fails <name> <expected problem> [attachments] [ok] [errors]: the run
 # stops on the proof, with nothing spent on agents.
@@ -173,6 +212,7 @@ web_fails "a failing test" 'e2e `export page`: it failed:
 expected a,b' "[$SHOT]" false '[{"message": "\u001b[31mexpected a,b\u001b[39m"}]'
 expect "web: its shots are still on the page" "$(page)" "c2hvdDE="
 expect "web: and its error" "$(page)" '<pre class="stderr">it failed:'
+same "web: no before shots for a failing test" "$(cat "$fake/e2e.calls")" 2
 web_fails "a test with no screenshot" "it attached no screenshot" "[]"
 TO_TEST="s|1. \`sh src/export.sh\` — prints a,b|1. e2e \`import page\` — x|"
 web_fails "a test that isn't there" 'e2e `import page`: the E2E run has no test of that name'

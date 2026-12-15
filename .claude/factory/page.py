@@ -20,16 +20,26 @@ pre.stderr { background: #fff4f4; }
 figure { margin: .3rem 0 1rem; }
 figure img { max-width: 100%; border: 1px solid #ddd; }
 figcaption { font-size: .85rem; color: #666; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.pair figure { margin: 0; }
+.missing { border: 1px dashed #bbb; min-height: 6rem; display: flex; align-items: center; justify-content: center; color: #666; font-size: .85rem; }
 .label { font-size: .8rem; color: #666; text-transform: uppercase; letter-spacing: .04em; }
 """
 
 
-def render(slug, commit, shown):
+def render(slug, commits, shown):
+    """commits: the one proven, and the one the before shots were taken on,
+    or None."""
+    commit, base = commits
     when = datetime.now().strftime("%Y-%m-%d %H:%M")
+    before = (
+        f" Before shots: the same tests on {base[:10]}, where the branch started, "
+        "with the branch's test files."
+    ) if base else ""  # fmt: skip
     head = (
         f"<h1>Proof: {escape(slug)}</h1>\n"
         f'<p class="meta">Commit {commit[:10]}, run {when}. Each command and '
-        "test ran in the checkout, by the runner, not by an agent.</p>"
+        f"test ran in the checkout, by the runner, not by an agent.{before}</p>"
     )
     body = "\n".join(entry_html(entry) for entry in shown)
     return (
@@ -63,10 +73,24 @@ def test_html(entry):
         f"<p><span class=\"label\">Look for</span><br>{escape(entry.look_for)}</p>",
         block("E2E test", entry.test, "command"),
     ]
-    parts += [figure(name, uri) for name, uri in entry.shots]
+    if entry.before is None:
+        parts += [figure(name, uri) for name, uri in entry.shots]
+    else:
+        parts += [pair(name, uri, entry.before.get(name)) for name, uri in entry.shots]
+    if entry.before_note:
+        parts.append(block("Before", entry.before_note, "stdout"))
     if entry.problem:
         parts.append(block("Errors", entry.problem, "stderr"))
     return parts
+
+
+def pair(name, uri, old):
+    """The screen on the old code and on the new, side by side."""
+    before = figure(f"{name}, before", old) if old else (
+        f'<figure><div class="missing">New: the old code didn\'t show it</div>'
+        f"<figcaption>{escape(name)}, before</figcaption></figure>"
+    )  # fmt: skip
+    return f'<div class="pair">\n{before}\n{figure(f"{name}, after", uri)}\n</div>'
 
 
 def figure(name, uri):

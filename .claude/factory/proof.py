@@ -20,7 +20,9 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import config
 import page
+from before import show_before
 from documents import numbered, project_command, proof_entries, sections
 from gates import Result
 from repo import Repo
@@ -47,6 +49,8 @@ class Shown:
     stderr: str = ""
     shots: list = field(default_factory=list)  # (caption, data URI)
     problem: str = ""  # why the e2e test proves nothing
+    before: dict = None  # caption -> data URI, on the old code; None if not compared
+    before_note: str = ""  # why some of them are missing
 
     @property
     def failed(self):
@@ -73,19 +77,21 @@ def proof_gate(job):
     """Passes when every command exits 0 and prints something, and every e2e
     test passes with a screenshot. Writes the page into the run's logs and its latest copy."""
     tree = job.worktree
-    shown = collect(tree, job.slug)
+    shown, base = collect(tree, job.slug, job.config)
     if not shown:
         return Result(GATE, output=nothing_to_prove(tree, job.slug))
     pages = [job.run.dir / "proof.html", latest_page(job.repo, job.slug)]
-    write(pages, job.slug, tree.head(), shown)
+    write(pages, job.slug, (tree.head(), base), shown)
     output = f"{summary(shown)}\n\nThe page: {pages[1]}"
     return Result(GATE, failures(shown, job.plan), output=output)
 
 
-def collect(tree, slug):
+def collect(tree, slug, settings):
     """Runs each entry in the tree, the e2e tests in one run of the E2E
     command. The tree is put back as committed after the commands, so the
-    tests see what was committed, and again after the tests."""
+    tests see what was committed, and again after the tests. When they
+    passed, they run again on the old code, for before shots. Returns the
+    entries, and the old code's commit if they ran there."""
     plan = tree.read("HEAD", f"plans/{slug}.plan.md")
     brief = tree.read("HEAD", f"brief/{slug}.md") or ""
     done = numbered(sections(brief).get("What done looks like", ""))
@@ -104,7 +110,9 @@ def collect(tree, slug):
             show_tests(tests, e2e, tree.path)
     finally:
         restore(tree)
-    return shown
+    if not tests or any(entry.failed for entry in tests) or not settings["before_after"]:
+        return shown, None
+    return shown, show_before(tests, tree, settings)
 
 
 def restore(tree):
@@ -168,7 +176,7 @@ def summary(shown):
     lines = []
     for entry in shown:
         if entry.test:
-            screens = ", ".join(name for name, _ in entry.shots)
+            screens = ", ".join(name + new(entry, name) for name, _ in entry.shots)
             reason = entry.problem.split("\n")[0]
             verdict = f"failed: {reason}" if entry.failed else f"passed, screenshots: {screens}"
             look_for = f"Look for: {entry.look_for}"
@@ -181,14 +189,20 @@ def summary(shown):
     return "\n".join(lines)
 
 
+def new(entry, name):
+    """Marks a screen that the old code didn't show."""
+    return " (new)" if entry.before is not None and name not in entry.before else ""
+
+
 def nothing_to_prove(tree, slug):
     text = sections(tree.read("HEAD", f"plans/{slug}.plan.md")).get("Proof")
     return text or "The plan has no Proof section."
 
 
-def write(paths, slug, commit, shown):
+def write(paths, slug, commits, shown):
+    """commits: the one proven, and the old code's, or None."""
     paths[0].parent.mkdir(parents=True, exist_ok=True)
-    paths[0].write_text(page.render(slug, commit, shown), encoding="utf-8")
+    paths[0].write_text(page.render(slug, commits, shown), encoding="utf-8")
     for path in paths[1:]:
         path.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(paths[0], path)
@@ -205,12 +219,12 @@ def by_hand(slug):
         raise Stopped(f"commit or stash first: the commands run on what is committed\n{dirt}")
     if tree.read("HEAD", f"plans/{slug}.plan.md") is None:
         raise Stopped(f"plans/{slug}.plan.md isn't committed here")
-    shown = collect(tree, slug)
+    shown, base = collect(tree, slug, config.load(FACTORY / "config.json"))
     if not shown:
         print(nothing_to_prove(tree, slug))
         return 0
     path = latest_page(tree, slug)
-    write([path], slug, tree.head(), shown)
+    write([path], slug, (tree.head(), base), shown)
     print(f"{summary(shown)}\n\nThe page: {path}")
     return 1 if any(entry.failed for entry in shown) else 0
 
@@ -221,7 +235,7 @@ def main(args):
         return 2
     try:
         return by_hand(args[0])
-    except Stopped as stop:
+    except (Stopped, config.ConfigError) as stop:
         print(stop, file=sys.stderr)
         return 2
 

@@ -77,7 +77,10 @@ prints them. The runner runs `E2E:` once for all of them and puts each
 screenshot the named test attaches on the page; the test has to pass and
 attach at least one. Write the test so that it attaches each screen
 explicitly, under a stable name for that screen, as soon as it gets there
-and before any assertion about the new behaviour:
+and before any assertion about the new behaviour. The runner then runs the
+same tests on the code the branch started from, and puts each screen's shot
+from there beside the new one. A test that fails there before reaching a
+screen marks it new; one that attaches first shows what the screen was:
 
 ```ts
 await page.goto("/settings");
