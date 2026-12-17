@@ -9,7 +9,9 @@ date: 2026-12-17
 ## Affected files
 
 - `.claude/skills/skeleton-update/update.py` — new: the deterministic part.
-  Subcommands `status`, `plan`, `apply`, `check` and `finish`.
+  Subcommands `status`, `plan`, `apply`, `check` and `finish`. Built as
+  three modules: `update.py` (the commands), `skeleton.py` (git, the marker,
+  the tags) and `classify.py` (the classes, and `check`'s differences).
 - `.claude/skills/skeleton-update/update.test.sh` — new: builds a throwaway
   skeleton with tagged versions and a project made from it, and runs each
   subcommand against them.
@@ -114,6 +116,9 @@ list plus anything new on the target's list. `source` stays as it is.
       and every ask, with what was done about each.
 
    — test: none, instructions only.
+
+   Built with the branch step before the claims step, since the claims are
+   committed on the update branch.
 6. `project_owned` in `.claude/skeleton.json`, holding what bootstrap
    edits: `CLAUDE.md`, `README.md`, `REVIEW.md`, `.gitignore`,
    `.claude/autopilot/config.json`, `.claude/hooks/production-gate.sh`,

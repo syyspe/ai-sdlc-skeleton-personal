@@ -100,7 +100,21 @@ A file that only makes sense in the skeleton, never in a project made from it,
 goes on `skeleton_only` in `.claude/skeleton.json`. The list has two readers:
 
 - bootstrap deletes every path on it from a new project;
-- the update skill (`meta/brief/skeleton-update.md`) will skip them.
+- the update skill (`.claude/skills/skeleton-update/`) skips them.
 
 Prefer putting skeleton-only content under `meta/`. That path is already on
 the list.
+
+## Adding a project-owned path
+
+A skeleton file that every project is expected to edit, as bootstrap edits
+`CLAUDE.md`, goes on `project_owned` in `.claude/skeleton.json`. The update
+skill merges a change to such a file into the project's copy instead of
+asking about it. When bootstrap starts editing a file, add the file here in
+the same change.
+
+The update skill takes its list of changed files from git, between the two
+versions' tags. Of a changelog entry's Updating notes, it acts on **Merge by
+hand** and **Then**. So a merge note has to say what the change means,
+because Claude resolves conflicts from it. A Then step has to be runnable as
+written.
