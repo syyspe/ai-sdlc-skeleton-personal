@@ -112,9 +112,40 @@ for command in "echo set up" "sh check.sh && fake-e2e" "echo linted" "sh src/exp
 done
 same "runner: no auth check in srt" "$(grep -c "auth status" <<<"$srt_log")" 0
 
+# without <tool>: a PATH with everything this test needs but that tool.
+without() {
+  local bin="$dir/without-$1"
+  mkdir -p "$bin"
+  for found in "$HERE"/bin/* /usr/local/bin/* /usr/bin/* /bin/*; do
+    name=${found##*/}
+    [ "$name" = "$1" ] || [ -e "$bin/$name" ] || ln -s "$found" "$bin/$name"
+  done
+  echo "$bin"
+}
+
+# A sandboxed run needs its tools, and stops before the worktree without one.
+for tool in srt bwrap socat rg; do
+  on && PATH=$(without $tool) autopilot
+  same "missing $tool: stops" "$code" 1
+  expect "missing $tool: names it" "$out" "the sandbox needs $tool, which isn't installed"
+  expect "missing $tool: how" "$out" 'or set "sandbox": false in .claude/autopilot/config.json'
+  same "missing $tool: no worktree" "$([ -e "$work" ] && echo made)" ""
+done
+expect "missing srt: install line" "$out" "npm i -g @anthropic-ai/sandbox-runtime"
+on && PATH=$(without bwrap) autopilot
+expect "missing bwrap: install line" "$out" "sudo apt-get install bubblewrap socat ripgrep"
+
+# The same check, for the /autopilot skill.
+fixture
+same "check: all there" "$(python3 .claude/autopilot/sandbox.py missing; echo "exit $?")" "exit 0"
+checked=$(PATH=$(without socat) python3 .claude/autopilot/sandbox.py missing; echo "exit $?")
+expect "check: names socat" "$checked" "the sandbox needs socat, which isn't installed"
+expect "check: exit" "$checked" "exit 1"
+
 # Off: no policy at all.
 fixture && agent 1 "$BLOCKED"
-autopilot
+PATH=$(without srt) autopilot
+same "off: no tools needed" "$(grep -c "the sandbox needs" <<<"$out")" 0
 same "off: no policy" "$(ls .autopilot/runs/001-export/*/ | grep -c sandbox)" 0
 same "off: no settings" "$(grep -c -- --settings "$fake/1.args")" 0
 same "off: nothing through srt" "$([ -e "$fake/srt.log" ] && echo some)" ""
