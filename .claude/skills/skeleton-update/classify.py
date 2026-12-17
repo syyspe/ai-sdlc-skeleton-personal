@@ -45,9 +45,10 @@ def owned_row(status, path, local):
 
 
 def changed_row(update, status, path, local):
+    if local is None and status == "A":
+        return "copy", path, "new here"
     if local is None:
-        return ("copy", path, "new here") if status == "A" else (
-            "ask", path, "the project deleted it")
+        return "ask", path, "the project deleted it"
     shipped = blob(update.base, path) if status == "M" else None
     if local in (shipped, blob(update.target, path)):
         return "copy", path, "unchanged here"

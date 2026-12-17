@@ -76,7 +76,9 @@ tags. It never comes from the changelog.
    - **Merge by hand** says what a change to a project-owned file means.
      Check that the clean merges did that, and resolve the conflicts with
      it.
-   - **Then** lists steps to run or check afterwards. Do each one.
+   - **Then** lists steps to run or check afterwards. Do each one, except
+     setting `version` in `.claude/skeleton.json`: `finish` does that, and
+     refuses a version that is already set.
 
    Ignore **Copy** and **Delete**. `apply` has already done what git says
    changed.
