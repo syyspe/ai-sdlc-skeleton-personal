@@ -50,8 +50,9 @@ marker() {
 
 # release <version>: a changelog entry on top, the marker, a commit and a tag.
 release() {
-  { printf '## %s — 2026-12-17\n\nEntry for %s.\n\n' "$1" "$1"
-    cat meta/CHANGELOG.md 2>/dev/null; } >"$tmp/log" && mv "$tmp/log" meta/CHANGELOG.md
+  printf '## %s — 2026-12-17\n\nEntry for %s.\n\n' "$1" "$1" >"$tmp/log"
+  cat meta/CHANGELOG.md >>"$tmp/log" 2>/dev/null
+  mv "$tmp/log" meta/CHANGELOG.md
   marker "$1" >.claude/skeleton.json
   git add -A && git commit -q -m "v$1" && git tag -a "v$1" -m "Skeleton $1"
 }
