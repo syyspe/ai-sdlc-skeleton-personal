@@ -134,8 +134,8 @@ echo '{"source": "https://github.com/syyspe/ai-sdlc-skeleton-personal"}' \
 commit init
 git -C "$repo" remote add origin \
   https://github.com/syyspe/ai-sdlc-skeleton-personal.git
-check 'the skeleton itself'
-if [[ "$context" == *bootstrap* ]]; then
+check 'This is the ai-sdlc-skeleton itself'
+if [[ "$context" == *'unconfigured clone'* ]]; then
   fail=$((fail + 1))
   printf 'FAIL: pushed the skeleton into bootstrap:\n%s\n' "$context"
 else
@@ -153,6 +153,13 @@ check '[ ] meta/plans/demo.plan.md'
 
 git -C "$repo" checkout -q master
 git -C "$repo" remote set-url origin https://github.com/someone/new-project.git
+check 'unconfigured clone'
+
+# A tree copied into a fresh git init has no commits, and no branch to read
+# yet: still bootstrap.
+repo=$skeleton/fresh
+git init -q "$repo"
+mkdir -p "$repo/.claude"
 check 'unconfigured clone'
 
 # The autopilot's own agents get no instructions from here.

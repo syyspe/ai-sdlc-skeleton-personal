@@ -2,7 +2,9 @@
 # SessionStart hook, two jobs:
 #
 #   1. Unconfigured clone (no .claude/.bootstrapped) — push the session into
-#      the bootstrap skill.
+#      the bootstrap skill. Unless it is the skeleton itself, whose origin is
+#      the source repo in .claude/skeleton.json: that is pointed at the meta
+#      skill instead, on every branch.
 #   2. Configured repo — report where the current branch stands in the loop
 #      and what the next action is (on the default branch: which streams are
 #      done, in progress and not started, via the sdlc skill's streams.sh).
@@ -22,13 +24,6 @@ cd "$CLAUDE_PROJECT_DIR" 2>/dev/null || exit 0
 # The autopilot tells its agents what to do. The instructions below are for a
 # session with a user in it.
 [ -z "${AUTOPILOT_RUN:-}" ] || exit 0
-
-if [ ! -f .claude/.bootstrapped ]; then
-  cat <<'EOF'
-{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "This is an unconfigured clone of the ai-sdlc-skeleton (no .claude/.bootstrapped marker). Start the bootstrap flow immediately in your first message: a one-line intro plus the first question (project name and purpose) in the same message — don't ask permission to begin, and don't bundle further questions in with it. Follow .claude/skills/bootstrap/SKILL.md exactly: one question at a time, waiting for each reply, including its tech-stack scaffolding step."}}
-EOF
-  exit 0
-fi
 
 HOWTO="Orientation, not a script to recite: if the user opens with something \
 open-ended (what next, let's continue, hi), lead with the stage and next \
@@ -55,6 +50,54 @@ checklist_line() {
     printf '  [ ] %s\n' "$1"
   fi
 }
+
+# owner/repo from an https or ssh remote URL, without a trailing .git.
+repo_path() {
+  printf '%s\n' "$1" | sed -E 's#\.git$##; s#^.*[:/]([^/]+/[^/]+)$#\1#'
+}
+
+# The skeleton itself, not a project made from it: its origin remote is the
+# repo .claude/skeleton.json names as its source. A copy made from the
+# template has a remote of its own.
+is_skeleton() {
+  source=$(python3 -c 'import json
+print(json.load(open(".claude/skeleton.json"))["source"])' 2>/dev/null) || return 1
+  origin=$(git remote get-url origin 2>/dev/null) || return 1
+  [ "$(repo_path "$source")" = "$(repo_path "$origin")" ]
+}
+
+# Work on the skeleton is meta work: the meta skill, never bootstrap.
+skeleton_status() {
+  slug=$(git rev-parse --abbrev-ref HEAD)
+  intro="This is the ai-sdlc-skeleton itself (origin is .claude/skeleton.json's
+source), not a project made from it: don't start bootstrap. Work on the
+skeleton is meta work, done by the meta skill (.claude/skills/meta/SKILL.md)
+on a meta-<name> branch, with its brief and plan in meta/."
+  case "$slug" in
+    meta-*) ;;
+    *) emit "$intro" ;;
+  esac
+  name=${slug#meta-}
+  emit "$intro
+
+Branch: $slug
+$(checklist_line "meta/brief/$name.md")
+$(checklist_line "meta/plans/$name.plan.md")
+
+Next: the meta skill's step for the first unchecked item; with both
+committed, build the plan, then ship."
+}
+
+if is_skeleton; then
+  skeleton_status
+fi
+
+if [ ! -f .claude/.bootstrapped ]; then
+  cat <<'EOF'
+{"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": "This is an unconfigured clone of the ai-sdlc-skeleton (no .claude/.bootstrapped marker). Start the bootstrap flow immediately in your first message: a one-line intro plus the first question (project name and purpose) in the same message — don't ask permission to begin, and don't bundle further questions in with it. Follow .claude/skills/bootstrap/SKILL.md exactly: one question at a time, waiting for each reply, including its tech-stack scaffolding step."}}
+EOF
+  exit 0
+fi
 
 slug=$(git rev-parse --abbrev-ref HEAD 2>/dev/null) || exit 0
 [ -n "$slug" ] || exit 0
