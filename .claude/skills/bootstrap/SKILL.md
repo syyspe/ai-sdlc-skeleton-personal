@@ -324,6 +324,9 @@ Delete:
   They hold the skeleton's own process work and its `meta` skill, which a
   project made from it has no use for. Leave `.claude/skeleton.json` itself,
   unchanged: it records which skeleton version this project came from.
+  First run only, before `.claude/.bootstrapped` exists. On a re-run, skip
+  this: by then a path of that name, such as a `meta/` folder, may be the
+  project's own.
 
 ## Step 8b — start the docs
 

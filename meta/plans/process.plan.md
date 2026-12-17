@@ -47,7 +47,8 @@ date: 2026-12-17
 3. Bootstrap's skeleton-only deletion, and the README pointer and table row.
    Bootstrap also deletes README's "Maintaining this skeleton itself"
    section, which would otherwise point a project at a `meta/` it doesn't
-   have.
+   have. The deletion runs on the first bootstrap only, so a re-run can't
+   remove a project's own `meta/`.
    — test: none, instructions only.
 4. `meta/brief/skeleton-update.md`. — test: none, a brief.
 
