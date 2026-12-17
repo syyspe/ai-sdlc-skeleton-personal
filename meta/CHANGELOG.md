@@ -4,6 +4,32 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 2.0.0 — 2026-12-17
+
+A project can update itself from the skeleton: `/skeleton-update` says how
+far behind it is, and takes it to a newer version on a branch, as one PR.
+It copies what the project hasn't changed, merges into the files the project
+owns, and asks about every other local change. The marker gains
+`project_owned`, the files the project has made its own. Major because the
+first update needs hand work: copying the skill in, and deciding which
+local differences are deliberate.
+Brief: `meta/brief/skeleton-update.md`.
+
+Updating:
+- Copy: `.claude/skills/skeleton-update/` by hand, before anything else.
+  A repo at 1.1.x has no update skill yet, so the 1.1.x → 2.0.0 update is
+  the first one it runs. From then on it updates itself.
+- Merge by hand: `README.md` — in the layout table, the
+  `.claude/skeleton.json` row says the marker also records which skeleton
+  files the project owns, and a `.claude/skills/skeleton-update/` row
+  follows it. A repo whose table is its own just needs the new row.
+- Skip: `meta/` and `.claude/skills/meta/`, which are skeleton-only.
+- Then: run `/skeleton-update`. Its first run starts `project_owned` from
+  this version's list and asks which other local differences are
+  deliberate. It applies the rest of this version:
+  `.claude/skills/bootstrap/SKILL.md`, `.claude/skills/README.md`, the
+  marker, and this merge.
+
 ## 1.1.1 — 2026-12-17
 
 The autopilot's tests use a config of their own. They copied the project's
