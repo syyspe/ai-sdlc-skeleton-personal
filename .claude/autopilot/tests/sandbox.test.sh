@@ -98,10 +98,25 @@ expect "claude: config not editable" "$rules" "Edit(/$common/config)"
 expect "agents: settings" "$(cat "$fake/1.args")" \
   "--settings $(ls "$PWD"/.autopilot/runs/001-export/*/sandbox-claude.json)"
 
+# Every project command the runner runs goes through srt; its own auth
+# checks don't, and tokens stay outside.
+on && writes 1 && agent 2 "$PASS" && builds 3
+printf '%s\n' '- Lint: `echo linted`' '- E2E: `fake-e2e`' >>CLAUDE.md && commit x && git push -q origin main
+config 'c["setup"] = "echo set up"'
+GH_TOKEN=secret autopilot
+srt_log=$(cat "$fake/srt.log")
+same "runner: reaches the PR" "$code" 0
+srt_file=$(ls "$PWD"/.autopilot/runs/001-export/*/sandbox-srt.json)
+for command in "echo set up" "sh check.sh" "echo linted" "fake-e2e" "sh src/export.sh"; do
+  expect "runner: $command in srt" "$srt_log" "settings=$srt_file gh=[] cmd=$command"
+done
+same "runner: no auth check in srt" "$(grep -c "auth status" <<<"$srt_log")" 0
+
 # Off: no policy at all.
 fixture && agent 1 "$BLOCKED"
 autopilot
 same "off: no policy" "$(ls .autopilot/runs/001-export/*/ | grep -c sandbox)" 0
 same "off: no settings" "$(grep -c -- --settings "$fake/1.args")" 0
+same "off: nothing through srt" "$([ -e "$fake/srt.log" ] && echo some)" ""
 
 finish
