@@ -103,9 +103,13 @@ Built by `sandbox.py` once per run, after preflight has the worktree:
 - **allowWrite:** the worktree; the git directory it commits into, which is
   the main checkout's `.git` (`git rev-parse --git-common-dir`); the temp
   directory; each path in `writable`.
-- **denyWrite:** `<common>/hooks` and `<common>/config`, and the
-  worktree's own `.git/worktrees/<name>/config.worktree` if git made one. A
-  path in the main checkout's `.git` that git needs to commit stays open.
+- **denyWrite:** `<common>/hooks` and `<common>/config`. A path in the
+  main checkout's `.git` that git needs to commit stays open. A worktree's
+  own `config.worktree` needs no rule: git reads it only once
+  `extensions.worktreeConfig` is set in `<common>/config`, which is denied.
+- **Tool rules:** the Read and Edit tools run outside the sandbox, so every
+  denyRead path gets `Read(…)` and `Edit(…)` deny rules, and the two
+  denyWrite paths get `Edit(…)` deny rules.
 - **denyRead:** `~/.ssh`, `~/.aws`, `~/.azure`, `~/.config/gcloud`,
   `~/.config/gh`, `~/.gnupg`, `~/.netrc`, `~/.git-credentials`, `~/.npmrc`,
   `~/.pypirc`, `~/.docker`, `~/.kube`, `~/.claude`, `~/.claude.json`. These

@@ -23,6 +23,7 @@ from gates import GateLog
 from plan_stage import plan_stage
 from preflight import preflight
 from repo import Repo
+from sandbox import Sandbox
 from session import Run
 from shell import Stopped
 from ship import ship
@@ -51,6 +52,7 @@ class Job:
     e2e: str = None  # None if it has no end-to-end tests
     building: bool = False  # code has landed, so the plan isn't checked again
     skills: list = None  # the ones the build has to load
+    sandbox: Sandbox = None  # None when the runs aren't sandboxed
 
     @property
     def brief(self):
