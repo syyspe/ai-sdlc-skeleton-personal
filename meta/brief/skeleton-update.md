@@ -37,8 +37,9 @@ Since 1.1.0 the skeleton has what an update needs to start from:
 4. It never deletes or overwrites what the project made its own. Before
    removing or replacing a path (an entry's Delete or Copy, or a path on
    `skeleton_only`), it checks that the local file is still what the
-   skeleton shipped at the local version (`git show
-   <source>@<local-version>:<path>` against the working tree). It stops and
+   skeleton shipped at the local version (the skeleton's tag
+   `v<local-version>`, `git show v<local-version>:<path>`, against the
+   working tree). It stops and
    asks when:
    - the project changed a file the update would overwrite or delete;
    - the project added a file where the skeleton deletes one, or under a
@@ -87,4 +88,5 @@ Not decided. Starting points:
   of which paths the project has claimed (a `project_owned` list beside the
   marker) so a deliberate local change isn't asked about on every update?
 - Fork point for repos made before 1.1.0: walk back to an exact skeleton
-  commit, or settle for the nearest tagged version?
+  commit, or settle for the nearest tagged version? Only 1.0.0 and later
+  are tagged.

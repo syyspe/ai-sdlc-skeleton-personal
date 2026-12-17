@@ -21,6 +21,7 @@ Updating:
   section if the repo still has it; bootstrap now deletes it from new
   projects.
 - Skip: `meta/` and `.claude/skills/meta/`, which are skeleton-only.
+- From here on, each version is tagged `v<version>` in the skeleton repo.
 - Then: a repo made before 1.1.0 has no marker until it copies
   `.claude/skeleton.json`. After that, the marker says 1.1.0, which is true
   only once everything between the repo's fork point and 1.1.0 is in.

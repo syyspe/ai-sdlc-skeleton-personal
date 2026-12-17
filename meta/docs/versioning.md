@@ -25,6 +25,13 @@ behind it is, and what taking the newer versions would cost.
 The file ships downstream. That is deliberate: it is the one skeleton file a
 downstream repo needs to know where it came from.
 
+## Tags
+
+Each version is tagged `v<version>` on the merge commit that brought it to
+the default branch (the `meta` skill's step 5). A downstream repo reads the
+skeleton as it was at a version with `git fetch <source> tag v<version>`,
+then `git show v<version>:<path>`. 1.0.0 is tagged at `b8125c0`.
+
 ## The scheme
 
 Semver, counted by what an update costs a downstream repo:

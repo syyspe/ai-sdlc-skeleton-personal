@@ -66,7 +66,26 @@ committed and the user has said to build it.**
       - Commit.
    5. **PR:** `git push -u origin meta-<name> && gh pr create`. In the body,
       give the version, the verify result, and anything in the diff that the
-      brief and plan didn't ask for.
+      brief and plan didn't ask for. Say that the version gets tagged once it
+      merges.
+5. **Tag.** Once the user has merged the PR, tag the merge commit with the
+   version. A tag is how a downstream repo finds "the skeleton at version X":
+   ```
+   git fetch origin
+   git tag -a v<version> origin/HEAD -m "Skeleton <version>"
+   git push origin v<version>
+   ```
+   `<version>` comes from `.claude/skeleton.json` on `origin/HEAD`. Pushing a
+   tag publishes it, so ask the user first.
+
+## Missing tags
+
+At the start of any meta work, check that the default branch's version has
+its tag. If it doesn't, an earlier merge was never tagged:
+`git fetch --tags origin`, read `version` from `git show
+origin/HEAD:.claude/skeleton.json`, then `git rev-parse -q --verify
+v<version>`. If it's missing, find the merge commit that set that version and
+offer to tag it (step 5) before starting.
 
 ## Trivial changes
 

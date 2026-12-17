@@ -52,6 +52,11 @@ date: 2026-12-17
    — test: none, instructions only.
 4. `meta/brief/skeleton-update.md`. — test: none, a brief.
 
+Added after the build, at the user's request: the meta skill tags each
+version `v<version>` on its merge commit (and checks for a missing tag at
+the start of meta work), so a version names a commit. `v1.0.0` goes on
+`b8125c0`, and `v1.1.0` on this branch's merge commit.
+
 ## Assumptions
 
 - Meta branches take no number, `meta-<name>`. Meta work has no streams
