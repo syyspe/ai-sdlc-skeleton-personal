@@ -65,6 +65,23 @@ def deleted_row(update, path, local, own):
     return "delete", path, "unchanged here"
 
 
+def differences(update):
+    """(missing|differs, path) for each skeleton file at the target that the
+    project hasn't claimed and doesn't have as shipped."""
+    shipped = {}
+    for line in git("ls-tree", "-r", update.target).splitlines():
+        meta, path = line.split("\t", 1)
+        shipped[path] = meta.split()[2]
+    rows = []
+    for path in sorted(shipped):
+        if path == MARKER or under(path, update.skip + update.owned):
+            continue
+        local = local_blob(path)
+        if local != shipped[path]:
+            rows.append(("missing" if local is None else "differs", path))
+    return rows
+
+
 def own_files(update):
     """The project's own files: tracked, and not shipped by the skeleton or
     claimed by the project."""

@@ -84,18 +84,35 @@ class Update:
     owned: list
 
 
-def prepare(target):
-    """The update to target, after checking it is one."""
+def span(version):
+    """From the local version to version, which may be the same one."""
     marker = read_marker()
-    versions = fetch_versions(marker)
-    known(target, versions)
-    local = marker["version"]
-    if version_key(target) <= version_key(local):
-        raise Stop(f"{target} is not newer than {local}.")
-    theirs = shipped_marker(target)
+    known(version, fetch_versions(marker))
+    theirs = shipped_marker(version)
     return Update(
-        base=tag(local),
-        target=tag(target),
+        base=tag(marker["version"]),
+        target=tag(version),
         skip=marker["skeleton_only"] + theirs["skeleton_only"],
         owned=marker.get("project_owned", []) + theirs.get("project_owned", []),
     )
+
+
+def prepare(target):
+    """The update to target, after checking it is one."""
+    update = span(target)
+    local = update.base.removeprefix(TAGS + "v")
+    if version_key(target) <= version_key(local):
+        raise Stop(f"{target} is not newer than {local}.")
+    return update
+
+
+def write_marker(version):
+    """The marker at version: the skeleton's lists, plus the project's claims."""
+    marker = read_marker()
+    theirs = shipped_marker(version)
+    marker["version"] = version
+    marker["skeleton_only"] = theirs["skeleton_only"]
+    marker["project_owned"] = sorted(
+        set(marker.get("project_owned", [])) | set(theirs.get("project_owned", [])))
+    Path(MARKER).write_text(json.dumps(marker, indent=2, ensure_ascii=False) + "\n")
+    git("add", "--", MARKER)

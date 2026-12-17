@@ -4,6 +4,8 @@ Run from anywhere in the project:
     python3 .claude/skills/skeleton-update/update.py status
     python3 .claude/skills/skeleton-update/update.py plan <version>
     python3 .claude/skills/skeleton-update/update.py apply <version>
+    python3 .claude/skills/skeleton-update/update.py check <version>
+    python3 .claude/skills/skeleton-update/update.py finish <version>
 
 SKILL.md beside this file has the whole flow.
 """
@@ -14,8 +16,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-from classify import classify
-from skeleton import Stop, fetch_versions, git, prepare, read_marker, tag, version_key
+from classify import classify, differences
+from skeleton import (Stop, fetch_versions, git, prepare, read_marker, span, tag,
+                      version_key, write_marker)
 
 
 def changelog_entries(newer_than, up_to):
@@ -83,7 +86,31 @@ def merge(update, path):
     return "merge", path, "merged; review it"
 
 
-COMMANDS = {"status": status, "plan": plan, "apply": apply}
+def report(rows, version):
+    for kind, path in rows:
+        print(f"{kind}: {path}")
+    if not rows:
+        print(f"Matches skeleton {version}.")
+
+
+def check(version):
+    """Every skeleton file at version that the project neither has as
+    shipped nor claims."""
+    report(differences(span(version)), version)
+
+
+def finish(target):
+    """Writes the marker at target, once nothing differs from it."""
+    rows = differences(prepare(target))
+    if rows:
+        report(rows, target)
+        raise Stop(f"Not at {target} yet. Take the skeleton's version of each "
+                   "file above, or claim it on project_owned.")
+    write_marker(target)
+
+
+COMMANDS = {"status": status, "plan": plan, "apply": apply, "check": check,
+            "finish": finish}
 
 
 def main(args):
