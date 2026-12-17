@@ -12,7 +12,7 @@ from gates import Result, command_gate
 from progress import next_task
 from repo import DEFAULT, open_worktree, stream_ref
 from sandbox import write_policy
-from shell import Stopped
+from shell import Stopped, sandbox_commands
 from ship import pr_problem, push_problem
 
 STAGE = "preflight"
@@ -34,6 +34,7 @@ def preflight(job):
     require(Result("the worktree is clean", dirt_problem(worktree)))
     require(Result("origin takes the branch", push_problem(worktree, job.slug)))
     job.sandbox = write_policy(job.config, worktree, job.run.dir)
+    sandbox_commands(job.sandbox)
     job.test, job.lint, job.e2e = project_commands(worktree, "HEAD")
     if not job.test:
         raise Stopped("CLAUDE.md has no test command: fill in its `- Test:` line")

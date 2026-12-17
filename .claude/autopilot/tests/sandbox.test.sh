@@ -107,7 +107,7 @@ GH_TOKEN=secret autopilot
 srt_log=$(cat "$fake/srt.log")
 same "runner: reaches the PR" "$code" 0
 srt_file=$(ls "$PWD"/.autopilot/runs/001-export/*/sandbox-srt.json)
-for command in "echo set up" "sh check.sh" "echo linted" "fake-e2e" "sh src/export.sh"; do
+for command in "echo set up" "sh check.sh && fake-e2e" "echo linted" "sh src/export.sh" "python3 "; do
   expect "runner: $command in srt" "$srt_log" "settings=$srt_file gh=[] cmd=$command"
 done
 same "runner: no auth check in srt" "$(grep -c "auth status" <<<"$srt_log")" 0

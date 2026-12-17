@@ -168,9 +168,13 @@ can edit its own policy.
    project command as `srt --settings <file> -c <command>`, with the
    environment variables above left out. Covers setup, Test, Lint, E2E,
    doc-check, the Proof entries and the before-shots. The auth checks stay
-   unwrapped. — test: `sandbox.test.sh`: across a fixture run that reaches
-   ship, the fake `srt` log names each of setup, Test, Lint, E2E, a Proof
-   entry and a before-shot's setup, and no `auth status`. `GH_TOKEN` set in
+   unwrapped. Built as a setting `shell.py` holds for the run, set by
+   preflight once the policy is written, so the ten or so functions between
+   a stage and its command don't each pass the sandbox on. — test:
+   `sandbox.test.sh`: across a fixture run that reaches ship, the fake
+   `srt` log names each of setup, Test with E2E, Lint, a Proof entry and
+   doc-check, and no `auth status`. The before-shots run through the same
+   `run_command`, so they get no case of their own. `GH_TOKEN` set in
    the runner's environment is absent from what the fake srt's command
    sees.
 6. **Preflight.** With `"sandbox": true`, preflight stops unless `srt` is on
