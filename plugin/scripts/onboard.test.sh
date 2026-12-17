@@ -150,5 +150,39 @@ expect "check: a CLAUDE.md clash" "$out" "- CLAUDE.md"
 expect "check: a settings.json clash" "$out" "- .claude/settings.json"
 expect "check: CLAUDE.md is a signal too" "$out" "Process signals:"
 
+# --- install
+brownfield installing
+out=$(run install); code=$?
+expect "install: done" "$code" "0"
+expect "install: says how many" "$out" "Installed 7 files."
+expect "install: CLAUDE.md as the tag has it" "$(git show refs/skeleton/v1.0.0:CLAUDE.md | diff - CLAUDE.md 2>&1 && echo same)" "same"
+expect "install: a hook" "$(cat .claude/hooks/guard.sh 2>&1)" "echo hook"
+[ -x .claude/hooks/guard.sh ] && pass=$((pass + 1)) ||
+  { fail=$((fail + 1)); echo "FAIL: install: hooks stay executable"; }
+expect "install: stages what it wrote" "$(git diff --cached --name-only)" "brief/TEMPLATE.md"
+for path in meta .claude/skills/bootstrap LICENSE SECURITY.md README.md .github .claude/skeleton.json; do
+  [ ! -e "$path" ] && pass=$((pass + 1)) ||
+    { fail=$((fail + 1)); echo "FAIL: install: wrote $path"; }
+done
+
+cd "$tmp/clashing" || exit 1
+out=$(run install)
+expect "install: leaves a clash alone" "$(cat CLAUDE.md)" "# Ours"
+expect "install: lists the clash" "$out" "- CLAUDE.md"
+expect "install: writes the rest" "$(cat .claude/skills/sdlc/SKILL.md 2>&1)" "sdlc"
+git reset -q --hard && git clean -qfd
+
+brownfield in-the-way
+echo "a file" >brief && commit_all "brief as a file"
+out=$(run install)
+expect "install: a file where a folder goes" "$out" "- brief/TEMPLATE.md"
+expect "install: the file stays" "$(cat brief)" "a file"
+
+brownfield dirty-install && echo "more" >>main.py
+out=$(run install); code=$?
+expect "install: refuses uncommitted changes" "$code" "2"
+[ ! -e CLAUDE.md ] && pass=$((pass + 1)) ||
+  { fail=$((fail + 1)); echo "FAIL: install: wrote despite refusing"; }
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
