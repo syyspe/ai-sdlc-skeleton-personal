@@ -219,6 +219,14 @@ out=$(run merge-gitignore)
 expect "merge-gitignore: nothing to add to the skeleton's own" "$(cat .gitignore)" ".venv/
 __pycache__/"
 
+brownfield bad-json
+mkdir .claude && echo '{"hooks": {},}' >.claude/settings.json && commit_all "bad json"
+run install >/dev/null
+out=$(run merge-settings); code=$?
+expect "merge-settings: invalid JSON is named" "$out" ".claude/settings.json isn't valid JSON"
+expect "merge-settings: invalid JSON stops" "$code" "2"
+lacks "merge-settings: no traceback" "$out" "Traceback"
+
 # --- marker
 cd "$tmp/merging" || exit 1
 git checkout -q refs/skeleton/v1.0.0 -- .github/workflows/claude-review.yml
