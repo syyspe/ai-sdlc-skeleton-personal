@@ -115,6 +115,22 @@ UNSANDBOXED='This run was not sandboxed (`"sandbox": false` in `.claude/autopilo
 same "on: the PR doesn't say unsandboxed" "$(grep -c "not sandboxed" "$(tail -1 "$fake/pr")")" 0
 expect "on: run.md says so" "$(cat .autopilot/runs/001-export/*/run.md)" "sandbox: on, policy in $srt_file"
 
+# A failure the sandbox may have caused says so; an ordinary one doesn't.
+REFUSED="echo \"touch: cannot touch '/home/u/.cache/x': Read-only file system\"; echo 'curl: (56) CONNECT tunnel failed, response 403'; exit 1"
+on && config "c['setup'] = '''$REFUSED'''"
+autopilot
+same "refused: stops" "$code" 1
+expect "refused: quotes the write" "$out" "The sandbox may have refused these:
+touch: cannot touch '/home/u/.cache/x': Read-only file system
+curl: (56) CONNECT tunnel failed, response 403"
+expect "refused: says what to change" "$out" 'add the host to "network" or the path to "writable" in .claude/autopilot/config.json'
+on && config "c['setup'] = 'echo broken; exit 1'"
+autopilot
+same "ordinary failure: no note" "$(grep -c "may have refused" <<<"$out")" 0
+fixture && config "c['setup'] = '''$REFUSED'''"
+autopilot
+same "refused, off: no note" "$(grep -c "may have refused" <<<"$out")" 0
+
 # Off: the PR and run.md say so.
 fixture && writes 1 && agent 2 "$PASS" && builds 3
 autopilot
