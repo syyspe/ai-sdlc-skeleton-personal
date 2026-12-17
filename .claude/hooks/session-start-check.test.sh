@@ -16,7 +16,8 @@ set -uo pipefail
 HOOK="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/session-start-check.sh"
 
 repo=$(mktemp -d)
-trap 'rm -rf "$repo"' EXIT
+skeleton=$(mktemp -d)
+trap 'rm -rf "$repo" "$skeleton"' EXIT
 
 commit() {
   git -C "$repo" add -A
@@ -121,6 +122,45 @@ check 'a documentation branch'
 
 git -C "$repo" checkout -q -b docs-baseline
 check 'run /document-baseline again'
+
+# The skeleton itself: origin names the repo skeleton.json gives as its
+# source, so the hook points at the meta skill, never at bootstrap. A copy
+# made from the template has a remote of its own and still gets bootstrap.
+repo=$skeleton
+git -C "$repo" init -q -b master
+mkdir -p "$repo/.claude" "$repo/meta/brief" "$repo/meta/plans"
+echo '{"source": "https://github.com/syyspe/ai-sdlc-skeleton-personal"}' \
+  >"$repo/.claude/skeleton.json"
+commit init
+git -C "$repo" remote add origin \
+  https://github.com/syyspe/ai-sdlc-skeleton-personal.git
+check 'This is the ai-sdlc-skeleton itself'
+if [[ "$context" == *'unconfigured clone'* ]]; then
+  fail=$((fail + 1))
+  printf 'FAIL: pushed the skeleton into bootstrap:\n%s\n' "$context"
+else
+  pass=$((pass + 1))
+fi
+
+git -C "$repo" remote set-url origin \
+  git@github.com:syyspe/ai-sdlc-skeleton-personal.git
+git -C "$repo" checkout -q -b meta-demo
+check '[ ] meta/brief/demo.md'
+echo brief >"$repo/meta/brief/demo.md"
+commit brief
+check '[x] meta/brief/demo.md'
+check '[ ] meta/plans/demo.plan.md'
+
+git -C "$repo" checkout -q master
+git -C "$repo" remote set-url origin https://github.com/someone/new-project.git
+check 'unconfigured clone'
+
+# A tree copied into a fresh git init has no commits, and no branch to read
+# yet: still bootstrap.
+repo=$skeleton/fresh
+git init -q "$repo"
+mkdir -p "$repo/.claude"
+check 'unconfigured clone'
 
 # The autopilot's own agents get no instructions from here.
 if [ -z "$(AUTOPILOT_RUN=1 CLAUDE_PROJECT_DIR="$repo" bash "$HOOK")" ]; then

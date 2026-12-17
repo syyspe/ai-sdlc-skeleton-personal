@@ -95,6 +95,11 @@ above to work: `gh repo edit <owner>/<repo> --template`, or Settings →
 General → check "Template repository". One-time setup, done once this repo
 is pushed.
 
+Changes to the skeleton itself don't use the sdlc: their brief, plan and
+docs go in `meta/`, by the `meta` skill (`.claude/skills/meta/SKILL.md`).
+`meta/CHANGELOG.md` says what each version changed and how a repo made from
+it takes the change. Bootstrap deletes both from a new project.
+
 ## Working on something
 
 Run `/sdlc` and Claude tells you where the current branch stands and what to
@@ -198,6 +203,7 @@ git paths.
 | `.claude/hooks/` | 3, 4 | Deterministic guardrails and approval gates |
 | `.claude/agents/` | 2–4 | Subagents for repeated tasks (verification, docs audit), and the autopilot's agents |
 | `.claude/settings.json` | all | Wires hooks into tool events |
+| `.claude/skeleton.json` | — | Which skeleton version this repo came from, and where that skeleton lives |
 | `REVIEW.md` | 4. Ship | PR review policy — read by the CI workflow and by local `/review`, not by the built-in `/code-review` |
 | `.github/workflows/claude-review.yml` | 4. Ship | Optional CI that runs `REVIEW.md`'s passes on every PR |
 

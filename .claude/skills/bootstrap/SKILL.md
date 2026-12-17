@@ -1,6 +1,6 @@
 ---
 name: bootstrap
-description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, sets up the autopilot's config, starts docs/ (content plan and architecture page), and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
+description: Use at the start of a session in a freshly cloned/templated copy of this skeleton that hasn't been configured yet (no .claude/.bootstrapped file — session-start-check.sh detects this and pushes the session here). Also user-invocable any time as /bootstrap to redo setup. Walks through project name, purpose, tech stack, and real current versions one question at a time, optionally scaffolds the project for the chosen stack, then fills in every current placeholder across CLAUDE.md, README.md, REVIEW.md, and .claude/hooks/, sets up the autopilot's config, deletes the skeleton-only paths, starts docs/ (content plan and architecture page), and finishes by walking the user into Stage 1 — their first brief/<slug>.md.
 ---
 
 # Bootstrap a new project from this skeleton
@@ -288,7 +288,8 @@ Edit:
   variable that gets filled in per piece of work, not a setup placeholder.
 - **`README.md`** — replace the title and opening framing with the real
   project name/purpose. Leave the pointers to `/sdlc` and the `sdlc` skill
-  as-is.
+  as-is. Delete the "Maintaining this skeleton itself" section: it is about
+  the skeleton, and points at `meta/`, which this project won't have.
 - **`REVIEW.md`** — fill "Excluded paths" with the stack's known
   generated/build dirs (Next.js → `.next/`, `node_modules/`; Django →
   `.venv/`, `__pycache__/`, `staticfiles/`; with Playwright,
@@ -316,6 +317,16 @@ Edit:
     tests, or its request handling, where none of the present ones match
     (Django → `*views.py`, `*forms.py`, `*settings.py`). `*` also matches `/`.
   - Leave the limits and the rest as they are.
+
+Delete:
+- **The skeleton-only paths** — every path in `skeleton_only` in
+  `.claude/skeleton.json` (`git rm -r -q --ignore-unmatch <path>` for each).
+  They hold the skeleton's own process work and its `meta` skill, which a
+  project made from it has no use for. Leave `.claude/skeleton.json` itself,
+  unchanged: it records which skeleton version this project came from.
+  First run only, before `.claude/.bootstrapped` exists. On a re-run, skip
+  this: by then a path of that name, such as a `meta/` folder, may be the
+  project's own.
 
 ## Step 8b — start the docs
 
