@@ -37,6 +37,7 @@ def preflight(job):
     require(Result("origin takes the branch", push_problem(worktree, job.slug)))
     job.sandbox = write_policy(job.config, worktree, job.run.dir)
     sandbox_commands(job.sandbox)
+    job.run.note(f"sandbox: on, policy in {job.sandbox.srt}" if job.sandbox else "sandbox: off")
     job.test, job.lint, job.e2e = project_commands(worktree, "HEAD")
     if not job.test:
         raise Stopped("CLAUDE.md has no test command: fill in its `- Test:` line")
