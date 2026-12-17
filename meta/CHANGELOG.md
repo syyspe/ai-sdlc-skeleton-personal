@@ -17,8 +17,9 @@ Updating:
   `.claude/hooks/session-start-check.test.sh`,
   `.claude/skills/bootstrap/SKILL.md`.
 - Merge by hand: `README.md` — the layout table gains a
-  `.claude/skeleton.json` row. Skip the "Maintaining this skeleton itself"
-  change if bootstrap removed or rewrote that section.
+  `.claude/skeleton.json` row. Delete the "Maintaining this skeleton itself"
+  section if the repo still has it; bootstrap now deletes it from new
+  projects.
 - Skip: `meta/` and `.claude/skills/meta/`, which are skeleton-only.
 - Then: a repo older than 1.0.0 has no marker until it copies
   `.claude/skeleton.json`. After that, the marker says 1.1.0, which is true
