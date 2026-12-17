@@ -196,8 +196,9 @@ describe a process, then reports those with their paths.
   and sets its own `repository`.
 - **3.0.0, major** (was 2.1.0 until the build). `README.md`'s new section
   is about the skeleton, so a downstream project has to remove it by hand:
-  in django-m it merges cleanly and has to be deleted, and in job-app, whose
-  README has no "Getting started" section, it conflicts. That is hand work
+  in a README that kept the template's "Getting started" section it merges
+  cleanly and has to be deleted, and in one that rewrote it, it conflicts.
+  That is hand work
   in a project-owned file. The rest copies cleanly: `skeleton-update`
   gains `declined`, bootstrap deletes the section from new projects, and
   the plugin is skeleton-only.
