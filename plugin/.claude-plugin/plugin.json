@@ -1,0 +1,9 @@
+{
+  "name": "skeleton",
+  "version": "3.0.0",
+  "description": "Onboards an existing repo onto the ai-sdlc-skeleton: installs its process files at the plugin's version, merges with what the repo already has, and fills them from the code.",
+  "author": {
+    "name": "syyspe"
+  },
+  "repository": "https://github.com/syyspe/ai-sdlc-skeleton-personal"
+}

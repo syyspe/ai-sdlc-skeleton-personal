@@ -59,7 +59,9 @@ committed and the user has said to build it.**
       No output means all passed. Give the real result.
    3. **`/review`**, and fix what it raises.
    4. **Version and changelog:**
-      - Bump `version` in `.claude/skeleton.json`.
+      - Bump `version` in `.claude/skeleton.json`, and set the same version
+        in `plugin/.claude-plugin/plugin.json` (`onboard.test.sh` fails
+        until they match).
       - Add the entry at the top of `meta/CHANGELOG.md`, in the format in
         `meta/docs/versioning.md`.
       - Update any page in `meta/docs/` that the change makes untrue.

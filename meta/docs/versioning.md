@@ -27,6 +27,15 @@ behind it is, and what taking the newer versions would cost.
   difference the project has claimed. An update merges a skeleton change
   into these. A local change to any other file, it asks about. A repo from
   before 2.0.0 starts the list on its first update.
+- **`declined`**: only in a repo onboarded with the plugin
+  (`plugin/`, `meta/docs/plugin.md`). The skeleton files the project chose
+  not to take: bootstrap, `LICENSE`, `SECURITY.md`, `README.md`,
+  `dependabot.yml`, the CI review workflow unless taken, and any file the
+  project kept as wholly its own. An update skips them, and `check` passes
+  over them. `finish` keeps the list.
+
+The plugin's version in `plugin/.claude-plugin/plugin.json` is always the
+skeleton's: the onboard installs the tag of that version.
 
 The file ships downstream. That is deliberate: it is the one skeleton file a
 downstream repo needs to know where it came from.

@@ -49,6 +49,24 @@ to take that on).
 If this rule stops paying for itself on some project, delete the hook from
 `.claude/settings.json`. It's a default, not a law.
 
+## Already have a repo with code?
+
+Don't template a new one: onboard the repo you have with this repo's
+plugin. In Claude Code, in that repo:
+
+```
+/plugin install skeleton --marketplace syyspe/ai-sdlc-skeleton-personal
+/skeleton:onboard
+```
+
+It looks first for a process the repo already follows, and lets you decide
+whether to adopt this one. Then it installs the skeleton's files without
+overwriting the repo's own, merges `CLAUDE.md`, `.claude/settings.json` and
+`.gitignore`, fills the placeholders from the code, and leaves everything
+uncommitted for you to review. From then on the repo updates with
+`/skeleton-update`, like one made from the template. Details:
+`plugin/README.md`.
+
 ## Getting started with a new project
 
 1. On GitHub, click **Use this template** on this repo → create your new
