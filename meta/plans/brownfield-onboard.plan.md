@@ -27,8 +27,10 @@ date: 2026-12-17
 - `plugin/README.md` — new: install and use.
 - `.claude/skeleton.json` — `skeleton_only` gains `.claude-plugin/` and
   `plugin/`.
-- `.claude/skills/skeleton-update/classify.py`, `skeleton.py`, `update.py`,
+- `.claude/skills/skeleton-update/classify.py`, `skeleton.py`,
   `update.test.sh`, `SKILL.md` — a new marker list, `declined` (below).
+  `update.py` needs no change: `finish` already keeps the marker's keys it
+  doesn't rewrite.
 - `README.md` — under "Getting started", a short subsection: an existing repo
   installs the plugin and runs `/skeleton:onboard`.
 - `.claude/skills/meta/SKILL.md` — Ship's version step also sets
@@ -101,9 +103,9 @@ describe a process, then reports those with their paths.
 1. Red: `update.test.sh` cases for `declined`: `plan` skips a declined path
    the skeleton changed; `check` passes over a declined path that is
    missing or differs; `finish` keeps the local `declined` list.
-2. `declined` in `skeleton.py` (read from the marker, default empty),
-   `classify.py` (skip before every other class; left out of
-   `differences`) and `update.py` (`finish` keeps it). `skeleton-update`'s
+2. `declined` in `skeleton.py` (read from the marker, default empty) and
+   `classify.py` (skip before every class but skeleton-only; left out of
+   `differences`). `finish` keeps it already. `skeleton-update`'s
    `SKILL.md` table gains the row. — test: step 1's cases pass.
 3. Red: `onboard.test.sh`, its fixture, and a first case: `plugin.json`'s
    `version` and `repository` equal `.claude/skeleton.json`'s `version` and
