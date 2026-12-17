@@ -102,7 +102,7 @@ def execute(slug, settings):
 def brief_to_pr(job):
     """Every stage in order. Returns the PR's address."""
     preflight(job)
-    job.run.work_in(job.worktree)
+    job.run.work_in(job.worktree, job.sandbox)
     if not job.building:
         plan_stage(job)
     builder = build_stage(job)
