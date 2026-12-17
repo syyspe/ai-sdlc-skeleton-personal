@@ -219,5 +219,31 @@ out=$(run merge-gitignore)
 expect "merge-gitignore: nothing to add to the skeleton's own" "$(cat .gitignore)" ".venv/
 __pycache__/"
 
+# --- marker
+cd "$tmp/merging" || exit 1
+git checkout -q refs/skeleton/v1.0.0 -- .github/workflows/claude-review.yml
+out=$(run marker --owned .claude/settings.json --declined REVIEW.md); code=$?
+expect "marker: done" "$code" "0"
+field_list() {
+  python3 -c 'import json,sys; print(" ".join(json.load(open(".claude/skeleton.json")).get(sys.argv[1], [])))' "$1"
+}
+expect "marker: the tag's version" "$(field .claude/skeleton.json version 2>&1)" "1.0.0"
+expect "marker: the tag's source" "$(field .claude/skeleton.json source 2>&1)" "$skel"
+expect "marker: the tag's skeleton_only" "$(field_list skeleton_only 2>&1)" "meta/"
+owned=$(field_list project_owned 2>&1)
+expect "marker: the tag's project_owned" "$owned" "CLAUDE.md"
+expect "marker: plus what the project kept merged" "$owned" ".claude/settings.json"
+declined=$(field_list declined 2>&1)
+expect "marker: default declines" "$declined" "LICENSE"
+expect "marker: bootstrap declined" "$declined" ".claude/skills/bootstrap/"
+expect "marker: plus what the project kept as its own" "$declined" "REVIEW.md"
+lacks "marker: a default taken is not declined" "$declined" "claude-review.yml"
+expect "marker: .bootstrapped" "$(cat .claude/.bootstrapped 2>&1)" "skeleton: 1.0.0"
+expect "marker: stages both" "$(git diff --cached --name-only)" ".claude/.bootstrapped"
+commit_all onboarded
+out=$(python3 "$REPO/.claude/skills/skeleton-update/update.py" status 2>&1)
+expect "marker: skeleton-update reads it" "$out" "Skeleton 1.0.0: up to date."
+expect "marker: then check refuses" "$(run check)" "/skeleton-update"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
