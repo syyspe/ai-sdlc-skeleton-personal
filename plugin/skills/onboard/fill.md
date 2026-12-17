@@ -73,10 +73,14 @@ Ask nothing, derive:
   also matches `/`.
 - Leave the limits and the rest as they are.
 
-## REVIEW.md and simple-code
+## REVIEW.md
 
-- `REVIEW.md`'s excluded paths: generated code, what lint or format in CI
-  already catches, other paths not worth reviewing. Nothing → `none found —
-  <what was checked>`.
-- The `<add any thresholds…>` line in `.claude/skills/simple-code/SKILL.md`:
-  the repo's own limits if its lint config sets any, otherwise `None yet.`
+Its excluded paths: generated code, what lint or format in CI already
+catches, other paths not worth reviewing. Nothing → `none found — <what was
+checked>`.
+
+Leave the other skeleton files as shipped, such as the `<add any
+thresholds…>` line in `.claude/skills/simple-code/SKILL.md`: a limit the
+repo's lint config sets goes in `CLAUDE.md`'s Conventions. The marker claims
+only the files the onboard merges or fills, so an edit anywhere else would
+stop the first `/skeleton-update`.

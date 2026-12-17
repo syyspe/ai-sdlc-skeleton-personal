@@ -4,6 +4,24 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.0.1 — 2026-12-17
+
+The onboard no longer fills the thresholds line in
+`.claude/skills/simple-code/SKILL.md`. The marker doesn't claim that file,
+so the edit made an onboarded repo's first `/skeleton-update` stop on it. A
+repo's own limit goes in `CLAUDE.md`'s Conventions. Brief: none: trivial.
+
+Updating:
+- Skip: `plugin/`, which is skeleton-only. Nothing to do for a repo made
+  from the template.
+- Then: only in a repo onboarded with 3.0.0, if
+  `.claude/skills/simple-code/SKILL.md` differs from the skeleton's
+  (`git diff refs/skeleton/v3.0.0 -- .claude/skills/simple-code/SKILL.md`):
+  move the limit it adds into `CLAUDE.md`'s Conventions, then take the
+  skeleton's file back (`git checkout refs/skeleton/v3.0.0 --
+  .claude/skills/simple-code/SKILL.md`). Or keep it and claim it on
+  `project_owned`.
+
 ## 3.0.0 — 2026-12-17
 
 A repo that already has code can take the skeleton: this repo is now a
