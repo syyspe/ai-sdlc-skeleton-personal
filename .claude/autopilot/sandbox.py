@@ -6,9 +6,15 @@ and sandbox-claude.json for the agents' sessions, through `--settings`. The run
 directory isn't writable inside the sandbox, so no agent can loosen its policy.
 
 What the tools did when tried is in the README, facts 20 to 27.
+
+    python3 .claude/autopilot/sandbox.py
+
+prints what the sandbox needs that isn't installed, and exits 1 if anything.
 """
 
 import json
+import shutil
+import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +31,15 @@ SECRET_VARS = (
     "GH_TOKEN", "GITHUB_TOKEN", "ANTHROPIC_API_KEY",
     "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
 )  # fmt: skip
+
+
+# What each platform needs installed, and the line that installs it.
+TOOLS = {
+    "linux": (("srt", "bwrap", "socat", "rg"), "sudo apt-get install bubblewrap socat ripgrep"),
+    "darwin": (("srt",), ""),
+}
+SRT_INSTALL = "npm i -g @anthropic-ai/sandbox-runtime"
+TURN_OFF = 'or set "sandbox": false in .claude/autopilot/config.json'
 
 
 @dataclass
@@ -75,3 +90,27 @@ def tool_rules(common):
         for tool in ("Read", "Edit"):
             rules += [f"{tool}({path})", f"{tool}({path}/**)"]
     return [*rules, f"Edit(/{common}/hooks/**)", f"Edit(/{common}/config)"]
+
+
+def missing_problem():
+    """What stops the sandbox from running here, "" if nothing."""
+    if sys.platform not in TOOLS:
+        return f"the sandbox runs on Linux, WSL2 and macOS only: {TURN_OFF}"
+    tools, install = TOOLS[sys.platform]
+    lacking = [tool for tool in tools if shutil.which(tool) is None]
+    if not lacking:
+        return ""
+    verb = "isn't" if len(lacking) == 1 else "aren't"
+    lines = [f"the sandbox needs {', '.join(lacking)}, which {verb} installed. Install with:"]
+    if install and lacking != ["srt"]:
+        lines.append(f"    {install}")
+    if "srt" in lacking:
+        lines.append(f"    {SRT_INSTALL}")
+    return "\n".join([*lines, TURN_OFF])
+
+
+if __name__ == "__main__":
+    problem = missing_problem()
+    if problem:
+        print(problem)
+    sys.exit(1 if problem else 0)

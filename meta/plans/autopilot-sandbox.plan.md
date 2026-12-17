@@ -184,7 +184,7 @@ can edit its own policy.
    `preflight.test.sh`: each missing tool stops with its name; with
    `"sandbox": false` none is needed. The tool check is a function
    `sandbox.py` exposes, so the skill's check in step 9 runs the same one
-   (`python3 .claude/autopilot/sandbox.py missing` prints what's missing).
+   (`python3 .claude/autopilot/sandbox.py` prints what's missing).
 7. **Unsandboxed runs say so.** With `"sandbox": false` the run summary and
    the PR body carry one line: "This run was not sandboxed (`"sandbox":
    false` in `.claude/autopilot/config.json`)." — test:
@@ -207,7 +207,7 @@ can edit its own policy.
    own question: run this project's autopilot in a sandbox, yes or no,
    with one line on what each means.
    - **No:** it writes `"sandbox": false`.
-   - **Yes:** it runs `sandbox.py missing`. It installs `srt` itself
+   - **Yes:** it runs `sandbox.py`. It installs `srt` itself
      (`npm i -g @anthropic-ai/sandbox-runtime`, after asking). For
      bubblewrap, socat and ripgrep it gives the `sudo apt-get install`
      line (or `dnf`/`pacman`) for the user to run as `! <command>`, since

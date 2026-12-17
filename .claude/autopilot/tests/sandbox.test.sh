@@ -131,14 +131,15 @@ for tool in srt bwrap socat rg; do
   expect "missing $tool: how" "$out" 'or set "sandbox": false in .claude/autopilot/config.json'
   same "missing $tool: no worktree" "$([ -e "$work" ] && echo made)" ""
 done
+on && PATH=$(without srt) autopilot
 expect "missing srt: install line" "$out" "npm i -g @anthropic-ai/sandbox-runtime"
 on && PATH=$(without bwrap) autopilot
 expect "missing bwrap: install line" "$out" "sudo apt-get install bubblewrap socat ripgrep"
 
 # The same check, for the /autopilot skill.
 fixture
-same "check: all there" "$(python3 .claude/autopilot/sandbox.py missing; echo "exit $?")" "exit 0"
-checked=$(PATH=$(without socat) python3 .claude/autopilot/sandbox.py missing; echo "exit $?")
+same "check: all there" "$(python3 .claude/autopilot/sandbox.py; echo "exit $?")" "exit 0"
+checked=$(PATH=$(without socat) python3 .claude/autopilot/sandbox.py; echo "exit $?")
 expect "check: names socat" "$checked" "the sandbox needs socat, which isn't installed"
 expect "check: exit" "$checked" "exit 1"
 

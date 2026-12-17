@@ -11,7 +11,7 @@ from documents import placeholders, work_steps
 from gates import Result, command_gate
 from progress import next_task
 from repo import DEFAULT, open_worktree, stream_ref
-from sandbox import write_policy
+from sandbox import missing_problem, write_policy
 from shell import Stopped, sandbox_commands
 from ship import pr_problem, push_problem
 
@@ -27,6 +27,8 @@ def preflight(job):
 
     require(command_gate("claude is logged in", "claude auth status", job.repo.path))
     require(command_gate("gh is logged in", "gh auth status", job.repo.path))
+    if job.config["sandbox"]:
+        require(Result("the sandbox can run", missing_problem()))
     require(Result("the stream has no PR", pr_problem(job)))
     require(Result("the remote is readable", remote_problem(job.repo)))
     require(Result("the brief is ready", brief_problem(job)))
