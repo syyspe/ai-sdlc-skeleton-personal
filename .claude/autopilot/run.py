@@ -31,6 +31,8 @@ from sync import sync
 from verify_stage import verify_stage
 
 AUTOPILOT = Path(__file__).resolve().parent
+UNDECIDED = """This project hasn't decided whether the autopilot runs sandboxed.
+Run `/autopilot {slug}` to choose, or set "sandbox" in .claude/autopilot/config.json."""
 
 
 @dataclass
@@ -113,10 +115,15 @@ def main(args):
         print("usage: python3 .claude/autopilot/run.py <slug, like 007-csv-export>", file=sys.stderr)
         return 2
     try:
-        execute(args[0], config.load(AUTOPILOT / "config.json"))
+        settings = config.load(AUTOPILOT / "config.json")
     except config.ConfigError as err:
         print(err, file=sys.stderr)
         return 2
+    if "sandbox" not in settings:
+        print(UNDECIDED.format(slug=args[0]), file=sys.stderr)
+        return 2
+    try:
+        execute(args[0], settings)
     except Stopped as stop:
         print(f"\nStopped: {stop}\n\nTo continue, sort that out and run the same command again.")
         return 1
