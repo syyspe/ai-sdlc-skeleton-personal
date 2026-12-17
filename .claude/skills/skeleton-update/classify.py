@@ -24,7 +24,9 @@ def classify(update):
 
 def row(update, change, own):
     status, path = change
-    if path == MARKER or under(path, update.skip):
+    if path == MARKER:
+        return "skip", path, "the marker: finish writes it"
+    if under(path, update.skip):
         return "skip", path, "skeleton-only"
     local = local_blob(path)
     if under(path, update.owned):
