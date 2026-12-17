@@ -39,9 +39,15 @@ date: 2026-12-17
    - skeleton remote in ssh form on `meta-demo` → the meta checklist, with
      `[x]` once its brief is committed;
    - another remote, no `.bootstrapped` → bootstrap.
+   Built with a fourth case: a fresh `git init` with no commits still gets
+   bootstrap. Moving the branch lookup above the bootstrap check would have
+   silenced the hook there, so the lookup stays below it.
 2. The meta skill, `meta/README.md`, `meta/docs/versioning.md` and
    `meta/CHANGELOG.md`. — test: none, docs only.
 3. Bootstrap's skeleton-only deletion, and the README pointer and table row.
+   Bootstrap also deletes README's "Maintaining this skeleton itself"
+   section, which would otherwise point a project at a `meta/` it doesn't
+   have.
    — test: none, instructions only.
 4. `meta/brief/skeleton-update.md`. — test: none, a brief.
 
