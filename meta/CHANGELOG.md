@@ -4,6 +4,31 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.0.0 — 2026-12-17
+
+A repo that already has code can take the skeleton: this repo is now a
+plugin marketplace, and `/skeleton:onboard` installs the skeleton into an
+existing repo. It checks first for a process the repo already follows,
+never overwrites the repo's own files, merges `CLAUDE.md`,
+`.claude/settings.json` and `.gitignore`, and fills the placeholders from
+the code. The marker gains `declined`, the skeleton files an onboarded
+project chose not to take, which `/skeleton-update` now skips. Nothing to
+do for a repo made from the template except the README: major only because
+the README gains a section about the skeleton that such a repo removes by
+hand. Brief: `meta/brief/brownfield-onboard.md`.
+
+Updating:
+- Copy: `.claude/skills/skeleton-update/` (skips `declined` paths),
+  `.claude/skills/bootstrap/SKILL.md` (deletes the new README section from
+  a new project).
+- Merge by hand: `README.md` — a new section, "Already have a repo with
+  code?", before "Getting started with a new project". It is about the
+  skeleton's plugin, not the project: remove it. Where the README has no
+  "Getting started" section the merge conflicts; resolve it by keeping the
+  project's side. No other change to the README.
+- Skip: `.claude-plugin/` and `plugin/`, which are skeleton-only, and
+  `meta/`.
+
 ## 2.0.0 — 2026-12-17
 
 A project can update itself from the skeleton: `/skeleton-update` says how
