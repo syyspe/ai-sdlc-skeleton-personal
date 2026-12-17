@@ -82,12 +82,12 @@ README. Where the tools differed from the docs, this section says so.
   `gh auth status` in preflight stay unwrapped: they read the very
   credentials the policy hides.
 - `.claude/autopilot/preflight.py` — the prerequisites gate.
-- `.claude/autopilot/summary.py`, `ship.py` — "unsandboxed" in the run
-  summary and the PR body when `"sandbox": false`.
+- `.claude/autopilot/summary.py` — "not sandboxed" in the PR body when
+  `"sandbox": false`; preflight notes the sandbox, on or off, in `run.md`.
 - `.claude/autopilot/tests/bin/srt`, plus fakes for `bwrap`, `socat` and `rg`
   — new. The fake `srt` logs its settings path and runs the command.
-- `.claude/autopilot/tests/sandbox.test.sh` — new. Existing test files get
-  cases where the brief items reach them.
+- `.claude/autopilot/tests/sandbox.test.sh` — new, every case of steps 2–8.
+  `tests/drive.py` is unchanged: `Run` starts with no sandbox.
 - `.claude/autopilot/README.md` — "Isolation and permissions", "Decisions",
   "Not built", "Checked against the CLI", and the gate table.
 - `.claude/skills/autopilot/SKILL.md` — asks the sandbox question when
@@ -275,22 +275,25 @@ can edit its own policy.
 
 ## Tests
 
-- New: `.claude/autopilot/tests/sandbox.test.sh` (steps 2, 3, 5, 8); fakes
-  `srt`, `bwrap`, `socat`, `rg` in `tests/bin`.
-- Updated: `session.test.sh` (4), `preflight.test.sh` (6),
-  `ship-stage.test.sh` (7); `fixture.sh` puts the fakes on `PATH` and
-  `"network": []` in the fixture config.
-- Failure cases: missing tool → preflight stops with its name and the
-  install command; bad config → load stops with the key; sandbox refusal →
-  gate message with the quoted line and the config keys; unsupported OS →
-  preflight stops naming `"sandbox": false`.
+- New: `.claude/autopilot/tests/sandbox.test.sh` (steps 2–8), with fakes
+  `srt`, `bwrap`, `socat`, `rg` in `tests/bin`. The cases stayed in one file
+  instead of spreading over `session.test.sh`, `preflight.test.sh` and
+  `ship-stage.test.sh`, so the sandbox is tested in one place.
+- Updated: `tests/config.json` says `"sandbox": false`, so every other test
+  runs as before.
+- Failure cases: undecided → `run.py` exits 2 and names `/autopilot`; bad
+  config → load stops with the key; missing tool → preflight stops with its
+  name and the install line; sandbox refusal → gate message with the quoted
+  line and the config keys; unsupported OS → `sandbox.py` names
+  `"sandbox": false` (not tested: the platform can't be faked).
 - Verification command: `for t in $(git ls-files '*.test.sh'); do bash "$t"
   >/dev/null || echo "FAILED: $t"; done`
 
 ## Docs
 
 - Update: `.claude/autopilot/README.md`, `README.md`,
-  `.claude/skills/autopilot/SKILL.md`.
+  `.claude/skills/autopilot/SKILL.md`, `meta/docs/` if anything there
+  becomes untrue (checked at Ship).
 - No `docs/`: the skeleton has none of its own.
 
 ## Proof
