@@ -178,5 +178,36 @@ expect "apply: a merge conflict is an ask" "$out" "ask: CLAUDE.md (the merge con
 expect "apply: a conflicting file is left alone" "$(head -1 CLAUDE.md)" "top mine"
 git reset -q --hard HEAD~1
 
+# --- check
+out=$(run check 1.0.0)
+expect "check: an unclaimed change" "$out" "differs: edited.sh"
+lacks "check: a claimed file" "$out" "CLAUDE.md"
+lacks "check: a file as shipped" "$out" "keep.sh"
+lacks "check: skeleton-only" "$out" "meta/"
+rm gone.sh
+expect "check: a missing file" "$(run check 1.0.0)" "missing: gone.sh"
+git checkout -q gone.sh
+claim() { sed -i "s|\"project_owned\": \[\"CLAUDE.md\"|&, \"$1\"|" .claude/skeleton.json; }
+claim edited.sh && claim tweaked-gone.sh
+expect "check: nothing left" "$(run check 1.0.0)" "Matches skeleton 1.0.0."
+git checkout -q .claude/skeleton.json
+
+# --- finish
+run apply 1.1.0 >/dev/null
+out=$(run finish 1.1.0); code=$?
+expect "finish: refuses while something differs" "$out" "differs: edited.sh"
+expect "finish: refusing stops" "$code" "1"
+expect "finish: leaves the marker" "$(cat .claude/skeleton.json)" '"version": "1.0.0"'
+claim edited.sh && claim clash.sh && git rm -q used.sh tweaked-gone.sh
+out=$(run finish 1.1.0); code=$?
+expect "finish: done" "$code" "0"
+marker_now=$(cat .claude/skeleton.json)
+expect "finish: the new version" "$marker_now" '"version": "1.1.0"'
+expect "finish: keeps the source" "$marker_now" "\"source\": \"$skel\""
+expect "finish: keeps the claims" "$marker_now" '"clash.sh"'
+expect "finish: stages the marker" "$(git diff --cached --name-only)" ".claude/skeleton.json"
+expect "finish: then up to date with that version" "$(run check 1.1.0)" "Matches skeleton 1.1.0."
+git reset -q --hard
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
