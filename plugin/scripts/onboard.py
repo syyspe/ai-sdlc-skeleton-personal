@@ -2,6 +2,7 @@
 
 Run from anywhere in the target repo:
     python3 onboard.py check
+    python3 onboard.py install
 
 The onboard skill (../skills/onboard/SKILL.md) has the whole flow. Exit 2
 means the repo's state stops the onboard, 1 that git or the network did.
@@ -56,7 +57,20 @@ def check():
     print(f"Installs: {len(installable)} files.")
 
 
-COMMANDS = {"check": check}
+def install():
+    """Writes every skeleton file nothing in the repo is in the way of, staged,
+    and lists the clashes left for the skill."""
+    version, source = skeleton()
+    refuse(source)
+    ref = fetch(version, source)
+    installable, clashes = split(ref)
+    if installable:
+        git("checkout", ref, "--", *installable)
+    print(f"Installed {len(installable)} files.")
+    listing("Clashes", clashes)
+
+
+COMMANDS = {"check": check, "install": install}
 
 
 def main(args):
