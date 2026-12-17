@@ -4,6 +4,32 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.1.0 — 2026-12-17
+
+The autopilot can run a project's code in a sandbox: the agents' Bash
+commands through Claude Code's own sandbox, and the commands the runner
+runs itself (setup, tests, lint, E2E, proof) through `srt`. Inside it, code
+writes only to the run's worktree and the caches the project allows, can't
+read the usual credential stores or tokens, and reaches only the hosts
+listed. Each project chooses, the first time `/autopilot` prepares a run;
+until then `run.py` stops and points there. A project that never uses the
+autopilot decides nothing and installs nothing. Brief:
+`meta/brief/autopilot-sandbox.md`.
+
+Updating:
+- Copy: `.claude/autopilot/` (but its `config.json`), including the new
+  `sandbox.py` and `tests/sandbox.test.sh`; `.claude/skills/autopilot/SKILL.md`.
+- Merge by hand: `README.md` — Prerequisites gains a line for the sandbox's
+  tools, needed only once a project chooses it, and the autopilot's "What
+  it may do" paragraph now says the first `/autopilot` asks whether to
+  sandbox. A repo that rewrote those parts just needs the two facts.
+- Then: nothing before the next run. The next `/autopilot` asks whether to
+  sandbox and writes `"sandbox"` into `.claude/autopilot/config.json`; on
+  yes it installs what's missing (`srt`, and on Linux bubblewrap, socat and
+  ripgrep) and fills `network` and `writable`. Commit that change with the
+  next PR. A repo that starts `run.py` directly, from a script or a
+  schedule, stops at its first run until `"sandbox"` is set.
+
 ## 3.0.1 — 2026-12-17
 
 The onboard no longer fills the thresholds line in
