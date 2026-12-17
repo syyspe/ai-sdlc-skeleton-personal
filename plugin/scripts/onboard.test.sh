@@ -59,5 +59,96 @@ skeleton_only=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[
 expect "skeleton_only: the plugin" "$skeleton_only" "'plugin/'"
 expect "skeleton_only: the marketplace" "$skeleton_only" "'.claude-plugin/'"
 
+# --- the fixture: a skeleton at 1.0.0
+skel="$tmp/skeleton"
+mkdir -p "$skel" && cd "$skel" || exit 1
+git init -q .
+mkdir -p .claude/hooks .claude/skills/bootstrap .claude/skills/sdlc meta brief .github/workflows
+printf '# Project\n\n## Commands\n\n- Test: <test command>\n' >CLAUDE.md
+printf '{\n  "hooks": {\n    "PreToolUse": [\n      {"matcher": "Bash", "hooks": [{"type": "command", "command": "guard.sh"}]}\n    ],\n    "SessionStart": [\n      {"hooks": [{"type": "command", "command": "start.sh"}]}\n    ]\n  }\n}\n' >.claude/settings.json
+echo 'echo hook' >.claude/hooks/guard.sh && chmod +x .claude/hooks/guard.sh
+echo "bootstrap" >.claude/skills/bootstrap/SKILL.md
+echo "sdlc" >.claude/skills/sdlc/SKILL.md
+printf '{\n  "version": "1.0.0",\n  "source": "%s",\n  "skeleton_only": ["meta/"],\n  "project_owned": ["CLAUDE.md", ".gitignore"]\n}\n' "$skel" >.claude/skeleton.json
+echo "meta" >meta/x.md
+echo "template" >brief/TEMPLATE.md
+for f in LICENSE SECURITY.md README.md REVIEW.md .github/dependabot.yml .github/workflows/claude-review.yml; do
+  echo "skeleton $f" >"$f"
+done
+printf '.venv/\n__pycache__/\n' >.gitignore
+git add -A && git commit -q -m skeleton && git tag -a v1.0.0 -m "Skeleton 1.0.0"
+
+export SKELETON_ONBOARD_SOURCE="$skel" SKELETON_ONBOARD_VERSION=1.0.0
+
+# brownfield <name>: a new repo with one commit, its own origin, and cd into it.
+brownfield() {
+  mkdir -p "$tmp/$1" && cd "$tmp/$1" || exit 1
+  git init -q . && git remote add origin "https://github.com/someone/$1.git"
+  echo "code" >main.py
+  git add -A && git commit -q -m code
+}
+commit_all() { git add -A && git commit -q -m "$1"; }
+run() { python3 "$ONBOARD" "$@" 2>&1; }
+
+# --- check
+cd "$tmp" && mkdir plain && cd plain || exit 1
+out=$(run check); code=$?
+expect "check: not a git repo" "$out" "not a git repository"
+expect "check: not a git repo stops" "$code" "2"
+
+brownfield bare
+out=$(run check); code=$?
+expect "check: a bare repo passes" "$code" "0"
+expect "check: names the version" "$out" "Skeleton 1.0.0"
+expect "check: no signals" "$out" "Process signals: none"
+expect "check: no clashes" "$out" "Clashes: none"
+expect "check: lists the default declines" "$out" "LICENSE"
+expect "check: fetches the tag apart from the project's" \
+  "$(git for-each-ref --format='%(refname)' refs/skeleton/)" "refs/skeleton/v1.0.0"
+lacks "check: writes nothing" "$(git status --porcelain)" "?"
+
+echo "more" >>main.py
+out=$(run check); code=$?
+expect "check: uncommitted changes" "$out" "uncommitted changes"
+expect "check: uncommitted changes stop" "$code" "2"
+git checkout -q main.py
+
+mkdir .claude && echo '{}' >.claude/skeleton.json && commit_all marker
+out=$(run check); code=$?
+expect "check: already on the skeleton" "$out" "/skeleton-update"
+expect "check: already on the skeleton stops" "$code" "2"
+
+brownfield itself && git remote set-url origin "$skel"
+out=$(run check); code=$?
+expect "check: the skeleton itself" "$out" "the skeleton itself"
+expect "check: the skeleton itself stops" "$code" "2"
+
+brownfield untagged
+out=$(SKELETON_ONBOARD_VERSION=9.9.9 run check); code=$?
+expect "check: no such tag" "$out" "v9.9.9"
+expect "check: no such tag stops" "$code" "1"
+
+brownfield processed
+mkdir -p docs/adr .github/ISSUE_TEMPLATE
+echo "how we work" >CONTRIBUTING.md
+echo "agents" >AGENTS.md
+echo "decision" >docs/adr/0001.md
+echo "bug" >.github/ISSUE_TEMPLATE/bug.md
+commit_all process
+out=$(run check)
+expect "check: CONTRIBUTING.md" "$out" "- CONTRIBUTING.md"
+expect "check: AGENTS.md" "$out" "- AGENTS.md"
+expect "check: an adr folder" "$out" "- docs/adr/"
+expect "check: a docs folder" "$out" "- docs/"
+expect "check: issue templates" "$out" "- .github/ISSUE_TEMPLATE/"
+
+brownfield clashing
+mkdir .claude && echo "# Ours" >CLAUDE.md && echo '{"permissions": {}}' >.claude/settings.json
+commit_all ours
+out=$(run check)
+expect "check: a CLAUDE.md clash" "$out" "- CLAUDE.md"
+expect "check: a settings.json clash" "$out" "- .claude/settings.json"
+expect "check: CLAUDE.md is a signal too" "$out" "Process signals:"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
