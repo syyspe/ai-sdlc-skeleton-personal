@@ -10,7 +10,8 @@ date: 2026-12-17
 
 Read on 2026-12-17 from code.claude.com (sandboxing, sandbox-reference,
 sandbox-setup, settings-reference) and the `sandbox-runtime` README. Step 1
-checks each against the installed tools before anything relies on it.
+checked them against the installed tools: facts 20–27 in the autopilot
+README. Where the tools differed from the docs, this section says so.
 
 - **Claude Code** reads a `sandbox` block from `--settings`:
   - `enabled: true`, and `failIfUnavailable: true` so that a session whose
@@ -21,8 +22,8 @@ checks each against the installed tools before anything relies on it.
   - `filesystem.allowWrite`, `denyWrite`, `denyRead` (and `allowRead`).
   - `network.allowedDomains`, plus `strictAllowlist: true` so that a host
     outside the list is refused, not asked about. The docs scope
-    `strictAllowlist` to "User or managed". Whether `--settings` counts is
-    for step 1.
+    `strictAllowlist` to "User or managed". Through `--settings` it works
+    (fact 25).
   - `credentials.envVars` with `mode: "deny"` keeps a named environment
     variable from Bash commands. `credentials.preset: "standard"` (the
     default since 2.1.341) already hides `~/.ssh` and `~/.aws`.
@@ -32,7 +33,8 @@ checks each against the installed tools before anything relies on it.
   - Linux and WSL2 need `bubblewrap` and `socat`. macOS needs nothing.
     Native Windows has no Bash sandbox.
 - **`srt`** (`@anthropic-ai/sandbox-runtime`, 0.0.83 on npm):
-  `srt --settings <file> <command…>`. Its file has the same `network` and
+  `srt --settings <file> -c <command>` (fact 21). Its file must have
+  `network.deniedDomains`, even empty (fact 20). Its file has the same `network` and
   `filesystem` keys as Claude Code's `sandbox` block, so one policy can be
   written into both (open question 2). Writes, reads and network work the
   same way: no write outside `allowWrite`, no network outside
@@ -48,7 +50,12 @@ checks each against the installed tools before anything relies on it.
     Playwright starts Chromium without it by default (open question 4).
   - **Linux has no violation report.** A refused write fails with EPERM
     ("Operation not permitted"), and a refused host fails at the proxy. srt
-    doesn't print which rule did it (open question 5, below).
+    doesn't print which rule did it (open question 5, below). Step 1
+    found the words differ from the docs: a refused write prints `Read-only
+    file system`, a refused host `CONNECT tunnel failed, response 403`, and
+    a refused read is an empty folder, which looks like any missing file
+    (fact 23). Agents get a `<sandbox_violations>` block naming the refusal
+    (fact 26).
 
 ## Affected files
 
@@ -154,7 +161,7 @@ can edit its own policy.
    claude's arguments carry `--settings` and the file's path; with
    `"sandbox": false` they don't.
 5. **Runner commands sandboxed.** `run_command` and `proof.py` wrap each
-   project command as `srt --settings <file> sh -c <command>`, with the
+   project command as `srt --settings <file> -c <command>`, with the
    environment variables above left out. Covers setup, Test, Lint, E2E,
    doc-check, the Proof entries and the before-shots. The auth checks stay
    unwrapped. — test: `sandbox.test.sh`: across a fixture run that reaches
@@ -177,11 +184,14 @@ can edit its own policy.
    absent without it.
 8. **A sandboxed failure explains itself** (brief item 6). When a wrapped
    command fails, the gate's message adds:
-   - the lines of its output that read "Operation not permitted" or the
-     proxy's refusal, with the path or host they name, as printed;
+   - the lines of its output that read `Read-only file system` or
+     `Operation not permitted` (a refused write), or `CONNECT tunnel
+     failed` or `response 403` (a refused host), as printed, with the path
+     or host they name;
    - one line pointing to `network` and `writable` in `config.json`.
 
-   — test: `sandbox.test.sh`: a fake srt run that prints an EPERM line and
+   — test: `sandbox.test.sh`: a fake srt run that prints a `Read-only
+   file system` line and
    exits 1 gives a gate message quoting the line and naming both keys; an
    ordinary failure doesn't get them.
 9. **`/autopilot` asks, once per project.** When `sandbox` is absent from
@@ -196,8 +206,8 @@ can edit its own policy.
      it can't type a password. It checks again until nothing is missing.
      Then it writes `"sandbox": true`, with `network` derived from the
      stack (npm: `registry.npmjs.org`; pip: `pypi.org`,
-     `files.pythonhosted.org`; Playwright's browser hosts, as step 1 found
-     them) and `writable` from the caches the setup command writes
+     `files.pythonhosted.org`; Playwright: `cdn.playwright.dev`,
+     `playwright.download.prss.microsoft.com`) and `writable` from the caches the setup command writes
      (`~/.npm`, `~/.cache/pip`, `~/.cache/ms-playwright`).
    - **Native Windows:** it doesn't ask. It says the sandbox isn't
      available there and writes `"sandbox": false`.
@@ -236,8 +246,9 @@ can edit its own policy.
   key fewer to merge downstream, and the fixed list covers the usual tools.
 - **Item 6 is best effort on Linux.** srt reports nothing there, so the gate
   quotes what the command printed. That names the path or host when the
-  program printed it, which `EPERM` failures usually do. The pointer to
-  `network` and `writable` is always given.
+  program printed it, which refused writes and hosts usually do. A refused
+  read can't be told from a missing file (fact 23), so it gets only the
+  pointer to `network` and `writable`, which is always given.
 - **Undecided is an absent key, not `null`.** The skeleton's `config.json`
   doesn't change at all, so an update has nothing to merge into a file the
   project owns. `run.py` stops rather than defaulting either way: a silent
@@ -274,9 +285,11 @@ can edit its own policy.
 
 ## Proof
 
-Run by hand on this machine with the real tools from step 1, against the
-factory trial repos (`/projects/tests/factory-live/app`, CLI; `../web`,
-React with Playwright), each synced to this branch's autopilot.
+Run by hand on this machine with the real tools from step 1. The factory
+trial repos the earlier proofs used no longer exist, locally or on GitHub,
+so the targets are a small CLI repo and a small React repo with Playwright,
+made from this branch and agreed with the user before the proof. A run
+opens a draft PR there.
 
 1. `python3 .claude/autopilot/run.py <a small brief>` in the CLI trial repo.
    The run reaches a draft PR, and the stream log shows `--settings`

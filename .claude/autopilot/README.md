@@ -289,6 +289,45 @@ these; the first four are traps.
 19. Transcripts hold U+2028 unescaped inside strings, which JSON allows.
     Python's `splitlines()` splits there, so `jsonl.py` reads the logs.
 
+### The sandbox
+
+Tried on Claude Code 2.1.351 with Haiku, and `srt` 0.0.83 with bubblewrap
+0.8.0, on Debian 12 under WSL2, 2026-12-17.
+
+20. **`srt` refuses a settings file without `network.deniedDomains`**, even
+    an empty one, rather than fall back to its defaults. It exits 1 without
+    running the command. So does a missing bubblewrap. It passes the
+    command's exit code through, and the environment too: a token in the
+    runner's environment reaches the command unless the runner drops it.
+21. `srt -c <command>` takes a shell string, as `sh -c` does.
+22. A worktree commits under a policy whose writes are the worktree, the
+    git common directory and temp. Denying `hooks` and `config` in the
+    common directory leaves commits working.
+23. **A refused write prints `Read-only file system`**, not `Operation not
+    permitted`. A refused host prints `CONNECT tunnel failed, response 403`
+    (curl) and the like. A denied read path is an empty folder, so a
+    refused read looks like `No such file or directory`, and nothing in the
+    output says the sandbox did it. A write into a denied read path goes to
+    a throwaway layer and never reaches the disk.
+24. Through `srt`'s proxy, `npm install`, `pip install` and `npx playwright
+    install` work with their registries allowed. A server on 127.0.0.1 and
+    Playwright's Chromium work with nothing extra allowed. Playwright
+    downloads browsers from `cdn.playwright.dev`, with
+    `playwright.download.prss.microsoft.com` as its fallback.
+25. Claude Code takes the whole sandbox block through `--settings`:
+    `strictAllowlist` refuses a host outside `allowedDomains` without
+    asking, `allowUnsandboxedCommands: false` runs a command sent with
+    `dangerouslyDisableSandbox: true` sandboxed all the same, and
+    `credentials.envVars` with `mode: "deny"` leaves the variable empty in
+    Bash. A `Read(~/…/**)` deny rule refuses the Read tool.
+26. **In a session, a refusal is named**: the Bash result ends with a
+    `<sandbox_violations>` block, such as `deny network-outbound
+    example.com:443 (host is not on the allow list)`.
+27. `failIfUnavailable: true` with bubblewrap missing: the session exits 1
+    before any turn, with `sandbox required but unavailable`. Without it, it
+    would run unsandboxed. The CLI also prints a warning about SSH
+    credentials to stderr on every sandboxed start, which is harmless.
+
 ## Decisions
 
 1. Agents run in `auto` permission mode in a worktree, not in a container.
