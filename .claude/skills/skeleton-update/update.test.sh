@@ -120,5 +120,27 @@ mkdir "$tmp/bare" && out=$(cd "$tmp/bare" && git init -q . && run status); code=
 expect "status: no marker" "$out" "No .claude/skeleton.json"
 expect "status: no marker stops" "$code" "1"
 
+# --- plan: one path for each class
+out=$(run plan 1.1.0)
+expect "plan: clean copy" "$out" "copy: keep.sh"
+expect "plan: clean add" "$out" "copy: new.sh"
+expect "plan: pristine delete" "$out" "delete: gone.sh"
+expect "plan: pristine delete in a removed folder" "$out" "delete: old/a.sh"
+expect "plan: project changed it" "$out" "ask: edited.sh (the project changed it)"
+expect "plan: still named" "$out" "ask: used.sh (still named in notes.md)"
+expect "plan: project changed a deleted file" "$out" "ask: tweaked-gone.sh (the project changed it)"
+expect "plan: project has its own file there" "$out" "ask: clash.sh (the project has its own file here)"
+expect "plan: left behind in a removed folder" "$out" "ask: old/mine.sh (the skeleton removes its folder)"
+expect "plan: project-owned" "$out" "merge: CLAUDE.md"
+expect "plan: skeleton-only" "$out" "skip: meta/x.md"
+lacks "plan: only up to the target" "$out" "later.sh"
+expect "plan: up to a later target" "$(run plan 1.2.0)" "copy: later.sh"
+out=$(run plan 1.0.0); code=$?
+expect "plan: not newer" "$out" "1.0.0 is not newer than 1.0.0"
+expect "plan: not newer stops" "$code" "1"
+expect "plan: unknown version" "$(run plan 7.0.0)" "no tag v7.0.0"
+same_tree=$(git status --porcelain)
+expect "plan: changes nothing" "[$same_tree]" "[]"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
