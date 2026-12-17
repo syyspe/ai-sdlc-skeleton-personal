@@ -36,7 +36,11 @@ def add_group(groups, theirs):
 
 def merge_settings(ref):
     file = project_file(SETTINGS)
-    ours = json.loads(file.read_text())
+    try:
+        ours = json.loads(file.read_text())
+    except json.JSONDecodeError as error:
+        raise Stop(2, f"{SETTINGS} isn't valid JSON ({error}). Fix it, then run "
+                      "merge-settings again.") from error
     theirs = json.loads(git("show", f"{ref}:{SETTINGS}"))
     hooks = ours.setdefault("hooks", {})
     for event, groups in theirs.get("hooks", {}).items():
