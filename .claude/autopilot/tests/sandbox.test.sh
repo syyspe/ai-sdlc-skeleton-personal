@@ -67,7 +67,8 @@ EOF
 
 # The policy, written once the worktree is known. The plan agent stops the run.
 on '"pypi.org", "files.pythonhosted.org"' '"~/.npm"' && agent 1 "$BLOCKED"
-autopilot
+HOME="$dir/home" autopilot
+same "writable: made, or it would stay read-only" "$([ -d "$dir/home/.npm" ] && echo made)" made
 common="$dir/app/.git"
 temp=$(python3 -c 'import tempfile; print(tempfile.gettempdir())')
 deny_read='~/.ssh ~/.aws ~/.azure ~/.config/gcloud ~/.config/gh ~/.gnupg ~/.netrc ~/.git-credentials ~/.npmrc ~/.pypirc ~/.docker ~/.kube ~/.claude ~/.claude.json'
@@ -116,15 +117,15 @@ same "on: the PR doesn't say unsandboxed" "$(grep -c "not sandboxed" "$(tail -1 
 expect "on: run.md says so" "$(cat .autopilot/runs/001-export/*/run.md)" "sandbox: on, policy in $srt_file"
 
 # A failure the sandbox may have caused says so; an ordinary one doesn't.
-REFUSED="echo \"touch: cannot touch '/home/u/.cache/x': Read-only file system\"; echo 'curl: (56) CONNECT tunnel failed, response 403'; exit 1"
+REFUSED="echo \"touch: cannot touch '/home/u/.cache/x': Read-only file system\"; echo 'URLError: Tunnel connection failed: 403 host is not on the allow list'; exit 1"
 on && config "c['setup'] = '''$REFUSED'''"
 autopilot
 same "refused: stops" "$code" 1
 expect "refused: quotes the write" "$out" "The sandbox may have refused these:
 touch: cannot touch '/home/u/.cache/x': Read-only file system
-curl: (56) CONNECT tunnel failed, response 403"
+URLError: Tunnel connection failed: 403 host is not on the allow list"
 expect "refused: says what to change" "$out" 'add the host to "network" or the path to "writable" in .claude/autopilot/config.json'
-on && config "c['setup'] = 'echo broken; exit 1'"
+on && config "c['setup'] = 'echo expected response 200, got response 403; exit 1'"
 autopilot
 same "ordinary failure: no note" "$(grep -c "may have refused" <<<"$out")" 0
 fixture && config "c['setup'] = '''$REFUSED'''"
