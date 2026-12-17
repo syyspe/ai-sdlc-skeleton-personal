@@ -3,12 +3,16 @@
 Run from anywhere in the project:
     python3 .claude/skills/skeleton-update/update.py status
     python3 .claude/skills/skeleton-update/update.py plan <version>
+    python3 .claude/skills/skeleton-update/update.py apply <version>
 
 SKILL.md beside this file has the whole flow.
 """
 
 import os
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 from classify import classify
 from skeleton import Stop, fetch_versions, git, prepare, read_marker, tag, version_key
@@ -43,7 +47,43 @@ def plan(target):
     show(classify(prepare(target)))
 
 
-COMMANDS = {"status": status, "plan": plan}
+def apply(target):
+    """Does what plan shows, staged, and shows what is left to ask about."""
+    if git("status", "--porcelain", "--untracked-files=no"):
+        raise Stop("There are uncommitted changes. Commit or stash them first.")
+    update = prepare(target)
+    show([act(update, row) for row in classify(update)])
+
+
+def act(update, row):
+    kind, path, _ = row
+    if kind == "copy":
+        git("checkout", update.target, "--", path)
+    if kind == "delete":
+        git("rm", "-q", "--", path)
+    if kind == "merge":
+        return merge(update, path)
+    return row
+
+
+def merge(update, path):
+    """A three-way merge of the project's file with the skeleton's change.
+    Written and staged when clean; left as it was when it conflicts."""
+    with tempfile.TemporaryDirectory() as tmp:
+        base, theirs = Path(tmp, "base"), Path(tmp, "theirs")
+        # A file the skeleton adds has no base: an empty one stands in.
+        base.write_text(git("show", f"{update.base}:{path}", check=False))
+        theirs.write_text(git("show", f"{update.target}:{path}"))
+        result = subprocess.run(["git", "merge-file", "-p", path, base, theirs],
+                                capture_output=True, text=True)
+    if result.returncode != 0:
+        return "ask", path, "the merge conflicts"
+    Path(path).write_text(result.stdout)
+    git("add", "--", path)
+    return "merge", path, "merged; review it"
+
+
+COMMANDS = {"status": status, "plan": plan, "apply": apply}
 
 
 def main(args):
