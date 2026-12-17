@@ -3,6 +3,8 @@
 Run from anywhere in the target repo:
     python3 onboard.py check
     python3 onboard.py install
+    python3 onboard.py merge-settings
+    python3 onboard.py merge-gitignore
 
 The onboard skill (../skills/onboard/SKILL.md) has the whole flow. Exit 2
 means the repo's state stops the onboard, 1 that git or the network did.
@@ -11,8 +13,9 @@ means the repo's state stops the onboard, 1 that git or the network did.
 import os
 import sys
 
+from merge import merge_gitignore, merge_settings
 from signals import signals
-from tree import DEFAULT_DECLINES, MARKER, Stop, fetch, git, skeleton, split
+from tree import DEFAULT_DECLINES, MARKER, Stop, fetch, git, skeleton, split, tag
 
 
 def repo_id(url):
@@ -70,7 +73,29 @@ def install():
     listing("Clashes", clashes)
 
 
-COMMANDS = {"check": check, "install": install}
+def fetched():
+    """The tag's ref, fetched again only if check or install didn't."""
+    version, source = skeleton()
+    ref = tag(version)
+    if git("rev-parse", "-q", "--verify", ref, check=False):
+        return ref
+    return fetch(version, source)
+
+
+def settings():
+    """Adds the skeleton's hooks to the repo's own .claude/settings.json."""
+    merge_settings(fetched())
+    print("Merged the skeleton's hooks into .claude/settings.json.")
+
+
+def gitignore():
+    """Appends the skeleton's .gitignore lines the repo's lacks."""
+    missing = merge_gitignore(fetched())
+    listing("Added to .gitignore", missing)
+
+
+COMMANDS = {"check": check, "install": install, "merge-settings": settings,
+            "merge-gitignore": gitignore}
 
 
 def main(args):
