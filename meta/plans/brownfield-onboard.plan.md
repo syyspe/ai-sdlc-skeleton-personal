@@ -31,8 +31,11 @@ date: 2026-12-17
   `update.test.sh`, `SKILL.md` — a new marker list, `declined` (below).
   `update.py` needs no change: `finish` already keeps the marker's keys it
   doesn't rewrite.
-- `README.md` — under "Getting started", a short subsection: an existing repo
-  installs the plugin and runs `/skeleton:onboard`.
+- `README.md` — a short section before "Getting started with a new
+  project": an existing repo installs the plugin and runs
+  `/skeleton:onboard`.
+- `.claude/skills/bootstrap/SKILL.md` — Step 8 deletes that section from a
+  new project's README, as it deletes "Maintaining this skeleton itself".
 - `.claude/skills/meta/SKILL.md` — Ship's version step also sets
   `plugin.json`'s `version`.
 - `meta/docs/versioning.md` — `declined`; the plugin's version follows the
@@ -155,8 +158,8 @@ describe a process, then reports those with their paths.
       placeholder, and that the hooks take effect in the next session.
       Offer `/document-baseline`. Say to review and commit on a branch.
       Commit nothing.
-10. `plugin/README.md`, the `README.md` subsection, the meta skill's Ship
-    step, `meta/docs/versioning.md`, `meta/docs/plugin.md`. — test: none,
+10. `plugin/README.md`, the `README.md` section (and bootstrap deleting
+    it), the meta skill's Ship step, `meta/docs/versioning.md`, `meta/docs/plugin.md`. — test: none,
     docs.
 
 ## Assumptions
@@ -191,11 +194,13 @@ describe a process, then reports those with their paths.
 - **Plugin name `skeleton`, marketplace `ai-sdlc-skeleton`**, so the command
   is `/skeleton:onboard`. A fork such as the team skeleton keeps the names
   and sets its own `repository`.
-- **2.1.0, minor.** What reaches a downstream repo copies cleanly:
-  `skeleton-update` gains `declined` (not project-owned), and `README.md`'s
-  new subsection merges cleanly into a project's README (project-owned,
-  edited by bootstrap only in its opening and its "Maintaining" section).
-  The plugin itself is skeleton-only.
+- **3.0.0, major** (was 2.1.0 until the build). `README.md`'s new section
+  is about the skeleton, so a downstream project has to remove it by hand:
+  in django-m it merges cleanly and has to be deleted, and in job-app, whose
+  README has no "Getting started" section, it conflicts. That is hand work
+  in a project-owned file. The rest copies cleanly: `skeleton-update`
+  gains `declined`, bootstrap deletes the section from new projects, and
+  the plugin is skeleton-only.
 
 ## Tests
 
