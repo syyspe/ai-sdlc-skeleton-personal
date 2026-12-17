@@ -111,6 +111,16 @@ for command in "echo set up" "sh check.sh && fake-e2e" "echo linted" "sh src/exp
   expect "runner: $command in srt" "$srt_log" "settings=$srt_file gh=[] cmd=$command"
 done
 same "runner: no auth check in srt" "$(grep -c "auth status" <<<"$srt_log")" 0
+UNSANDBOXED='This run was not sandboxed (`"sandbox": false` in `.claude/autopilot/config.json`).'
+same "on: the PR doesn't say unsandboxed" "$(grep -c "not sandboxed" "$(tail -1 "$fake/pr")")" 0
+expect "on: run.md says so" "$(cat .autopilot/runs/001-export/*/run.md)" "sandbox: on, policy in $srt_file"
+
+# Off: the PR and run.md say so.
+fixture && writes 1 && agent 2 "$PASS" && builds 3
+autopilot
+same "off: reaches the PR" "$code" 0
+expect "off: the PR says so" "$(cat "$(tail -1 "$fake/pr")")" "$UNSANDBOXED"
+expect "off: run.md says so" "$(cat .autopilot/runs/001-export/*/run.md)" "sandbox: off"
 
 # without <tool>: a PATH with everything this test needs but that tool.
 without() {
