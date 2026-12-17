@@ -94,9 +94,14 @@ expect "claude: Edit denied" "$rules" "Edit(~/.claude.json)"
 expect "claude: hooks not editable" "$rules" "Edit(/$common/hooks/**)"
 expect "claude: config not editable" "$rules" "Edit(/$common/config)"
 
+# Agents get the policy as settings.
+expect "agents: settings" "$(cat "$fake/1.args")" \
+  "--settings $(ls "$PWD"/.autopilot/runs/001-export/*/sandbox-claude.json)"
+
 # Off: no policy at all.
 fixture && agent 1 "$BLOCKED"
 autopilot
 same "off: no policy" "$(ls .autopilot/runs/001-export/*/ | grep -c sandbox)" 0
+same "off: no settings" "$(grep -c -- --settings "$fake/1.args")" 0
 
 finish
