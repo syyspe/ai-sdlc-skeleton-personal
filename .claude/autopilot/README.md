@@ -236,8 +236,8 @@ once preflight has the worktree, before `setup` runs:
 
 - **Writes:** the worktree, the git directory it commits into (the main
   checkout's `.git`), temp, and the paths in `writable`, such as a package
-  cache, made first if they don't exist (fact 23). Not the git directory's `hooks` and `config`, which would run later
-  in the user's own checkout.
+  cache, made first if they don't exist (fact 23). Not the git directory's
+  `hooks` and `config`, which would run later in the user's own checkout.
 - **Reads:** everything but the usual credential stores (`DENY_READ`:
   `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.claude` and others). A denied folder
   looks empty.
