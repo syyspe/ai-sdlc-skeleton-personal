@@ -142,5 +142,41 @@ expect "plan: unknown version" "$(run plan 7.0.0)" "no tag v7.0.0"
 same_tree=$(git status --porcelain)
 expect "plan: changes nothing" "[$same_tree]" "[]"
 
+# --- apply
+echo "uncommitted" >>keep.sh
+out=$(run apply 1.1.0); code=$?
+expect "apply: refuses uncommitted changes" "$out" "uncommitted changes"
+expect "apply: refusing stops" "$code" "1"
+git checkout -q keep.sh
+
+out=$(run apply 1.1.0)
+expect "apply: copies" "$(cat keep.sh new.sh)" "keep 2
+new 2"
+[ ! -e gone.sh ] && [ ! -e old/a.sh ] && pass=$((pass + 1)) ||
+  { fail=$((fail + 1)); echo "FAIL: apply: deletes"; }
+expect "apply: merges a project-owned file" "$(cat CLAUDE.md)" "top 2
+
+middle
+
+bottom
+project line"
+expect "apply: keeps what it asks about" "$(cat edited.sh used.sh tweaked-gone.sh clash.sh old/mine.sh)" "edited locally
+used 1
+tweaked locally
+clash of my own
+mine"
+[ ! -e meta/x.md ] && pass=$((pass + 1)) ||
+  { fail=$((fail + 1)); echo "FAIL: apply: skips skeleton-only"; }
+expect "apply: lists the asks" "$out" "ask: edited.sh (the project changed it)"
+expect "apply: says what it merged" "$out" "merge: CLAUDE.md"
+expect "apply: stages its changes" "$(git diff --cached --name-only)" "keep.sh"
+git reset -q --hard
+
+sed -i 's/top 1/top mine/' CLAUDE.md && git commit -q -am "own top line"
+out=$(run apply 1.1.0)
+expect "apply: a merge conflict is an ask" "$out" "ask: CLAUDE.md (the merge conflicts)"
+expect "apply: a conflicting file is left alone" "$(head -1 CLAUDE.md)" "top mine"
+git reset -q --hard HEAD~1
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
