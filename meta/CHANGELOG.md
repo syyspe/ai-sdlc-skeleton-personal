@@ -4,6 +4,23 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 1.1.1 — 2026-12-17
+
+The autopilot's tests use a config of their own. They copied the project's
+`.claude/autopilot/config.json` into every test fixture, so in a project
+with a non-empty `setup` most of them failed (333 failures with
+`"setup": "test -f .env"`), and tests that change `setup` silently changed
+nothing. Brief: none: trivial.
+
+Updating:
+- Copy: `.claude/autopilot/tests/fixture.sh`,
+  `.claude/autopilot/tests/config.json`.
+- Don't touch the project's own `.claude/autopilot/config.json`: the tests no
+  longer read it, apart from `session.test.sh` checking that it's valid.
+- Then: set `version` in `.claude/skeleton.json` to 1.1.1, and run
+  `.claude/autopilot/tests/*.test.sh` with the project's config in place.
+  No `FAIL` lines.
+
 ## 1.1.0 — 2026-12-17
 
 The skeleton has a process for changing itself: the `meta` skill, with its
