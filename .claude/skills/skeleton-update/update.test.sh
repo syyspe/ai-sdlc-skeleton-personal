@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Tests for update.py, the skeleton-update skill's script. Builds a throwaway
+# skeleton with three tagged versions and a project made from the first, then
+# runs each subcommand in the project.
+#
+# Run: bash .claude/skills/skeleton-update/update.test.sh
+
+set -uo pipefail
+
+UPDATE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/update.py"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+export GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_CONFIG_SYSTEM=/dev/null
+git config --file "$GIT_CONFIG_GLOBAL" user.email t@example.com
+git config --file "$GIT_CONFIG_GLOBAL" user.name t
+git config --file "$GIT_CONFIG_GLOBAL" init.defaultBranch master
+
+pass=0
+fail=0
+
+# expect <name> <text> <expected substring>
+expect() {
+  if [[ "$2" == *"$3"* ]]; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    printf 'FAIL: %s\n      wanted: %s\n      got:\n%s\n' "$1" "$3" "$2"
+  fi
+}
+
+# lacks <name> <text> <unwanted substring>
+lacks() {
+  if [[ "$2" != *"$3"* ]]; then
+    pass=$((pass + 1))
+  else
+    fail=$((fail + 1))
+    printf 'FAIL: %s\n      did not want: %s\n      got:\n%s\n' "$1" "$3" "$2"
+  fi
+}
+
+skel="$tmp/skeleton"
+proj="$tmp/project"
+
+# marker <version>: the skeleton's .claude/skeleton.json at that version.
+marker() {
+  printf '{\n  "version": "%s",\n  "source": "%s",\n' "$1" "$skel"
+  printf '  "skeleton_only": ["meta/"],\n  "project_owned": ["CLAUDE.md"]\n}\n'
+}
+
+# release <version>: a changelog entry on top, the marker, a commit and a tag.
+release() {
+  { printf '## %s — 2026-12-17\n\nEntry for %s.\n\n' "$1" "$1"
+    cat meta/CHANGELOG.md 2>/dev/null; } >"$tmp/log" && mv "$tmp/log" meta/CHANGELOG.md
+  marker "$1" >.claude/skeleton.json
+  git add -A && git commit -q -m "v$1" && git tag -a "v$1" -m "Skeleton $1"
+}
+
+# The skeleton: 1.0.0, then 1.1.0 changing, adding and deleting files, then
+# 1.2.0 adding one more.
+mkdir -p "$skel/.claude" "$skel/meta" "$skel/old" && cd "$skel" || exit 1
+git init -q .
+printf 'top 1\n\nmiddle\n\nbottom\n' >CLAUDE.md
+for f in keep edited gone used tweaked-gone; do echo "$f 1" >"$f.sh"; done
+echo "old 1" >old/a.sh
+echo "meta 1" >meta/x.md
+release 1.0.0
+printf 'top 2\n\nmiddle\n\nbottom\n' >CLAUDE.md
+echo "keep 2" >keep.sh
+echo "edited 2" >edited.sh
+git rm -q gone.sh used.sh tweaked-gone.sh old/a.sh
+echo "new 2" >new.sh
+echo "clash 2" >clash.sh
+echo "meta 2" >meta/x.md
+release 1.1.0
+echo "later 3" >later.sh
+release 1.2.0
+
+# The project: made from 1.0.0 without the skeleton-only meta/, then edited.
+mkdir -p "$proj" && cd "$proj" || exit 1
+git init -q . && git remote add origin "$tmp/project-origin"
+git -C "$skel" archive v1.0.0 | tar -x && rm -r meta
+printf 'top 1\n\nmiddle\n\nbottom\nproject line\n' >CLAUDE.md
+echo "edited locally" >edited.sh
+echo "tweaked locally" >tweaked-gone.sh
+echo "see used.sh" >notes.md
+echo "mine" >old/mine.sh
+echo "clash of my own" >clash.sh
+git add -A && git commit -q -m project && git tag v9.0.0
+
+run() { python3 "$UPDATE" "$@" 2>&1; }
+
+# --- status
+out=$(run status)
+expect "status: local version" "$out" "1.0.0"
+expect "status: newest version" "$out" "1.2.0"
+expect "status: newest entry" "$out" "Entry for 1.2.0."
+expect "status: entry in between" "$out" "Entry for 1.1.0."
+lacks "status: not its own version" "$out" "Entry for 1.0.0."
+lacks "status: a project tag is not a skeleton version" "$out" "9.0.0"
+[[ "$out" == *"1.2.0."*"1.1.0."* ]] && pass=$((pass + 1)) ||
+  { fail=$((fail + 1)); echo "FAIL: status: newest first"; }
+
+sed -i 's/"1.0.0"/"1.2.0"/' .claude/skeleton.json
+expect "status: up to date" "$(run status)" "up to date"
+git checkout -q .claude/skeleton.json
+
+sed -i 's/"1.0.0"/"0.9.0"/' .claude/skeleton.json
+out=$(run status); code=$?
+expect "status: untagged local version" "$out" "no tag v0.9.0"
+expect "status: untagged stops" "$code" "1"
+git checkout -q .claude/skeleton.json
+
+out=$(cd "$skel" && git remote add origin "$skel" && run status); code=$?
+expect "status: in the skeleton itself" "$out" "the skeleton itself"
+expect "status: in the skeleton stops" "$code" "1"
+
+mkdir "$tmp/bare" && out=$(cd "$tmp/bare" && git init -q . && run status); code=$?
+expect "status: no marker" "$out" "No .claude/skeleton.json"
+expect "status: no marker stops" "$code" "1"
+
+echo "$pass passed, $fail failed"
+[ "$fail" -eq 0 ]
