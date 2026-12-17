@@ -50,4 +50,53 @@ fixture && config 'c["sandbox"] = False; c.pop("network", None)'
 autopilot
 expect "off: past config" "$out" "Logs:"
 
+# on [domains] [writable]: a fixture whose runs are sandboxed.
+on() {
+  fixture
+  config "c['sandbox'] = True; c['network'] = [${1:-}]; c['writable'] = [${2:-}]"
+}
+
+# policy <file> <python expression on p>: prints it, from the run's file.
+policy() {
+  python3 - .autopilot/runs/001-export/*/"$1" "$2" <<'EOF'
+import json, sys
+p = json.load(open(sys.argv[1]))
+print(eval(sys.argv[2]))
+EOF
+}
+
+# The policy, written once the worktree is known. The plan agent stops the run.
+on '"pypi.org", "files.pythonhosted.org"' '"~/.npm"' && agent 1 "$BLOCKED"
+autopilot
+common="$dir/app/.git"
+temp=$(python3 -c 'import tempfile; print(tempfile.gettempdir())')
+deny_read='~/.ssh ~/.aws ~/.azure ~/.config/gcloud ~/.config/gh ~/.gnupg ~/.netrc ~/.git-credentials ~/.npmrc ~/.pypirc ~/.docker ~/.kube ~/.claude ~/.claude.json'
+same "srt: writes" "$(policy sandbox-srt.json '" ".join(p["filesystem"]["allowWrite"])')" \
+  "$work $common $temp ~/.npm"
+same "srt: denied writes" "$(policy sandbox-srt.json '" ".join(p["filesystem"]["denyWrite"])')" \
+  "$common/hooks $common/config"
+same "srt: denied reads" "$(policy sandbox-srt.json '" ".join(p["filesystem"]["denyRead"])')" "$deny_read"
+same "srt: domains" "$(policy sandbox-srt.json 'p["network"]')" \
+  "{'allowedDomains': ['pypi.org', 'files.pythonhosted.org'], 'deniedDomains': []}"
+same "claude: same files" \
+  "$(policy sandbox-claude.json 'p["sandbox"]["filesystem"]')" "$(policy sandbox-srt.json 'p["filesystem"]')"
+same "claude: no way out" \
+  "$(policy sandbox-claude.json '[p["sandbox"][k] for k in ("enabled", "failIfUnavailable", "allowUnsandboxedCommands")]')" \
+  "[True, True, False]"
+same "claude: strict domains" "$(policy sandbox-claude.json 'p["sandbox"]["network"]')" \
+  "{'allowedDomains': ['pypi.org', 'files.pythonhosted.org'], 'strictAllowlist': True}"
+same "claude: tokens withheld" \
+  "$(policy sandbox-claude.json '" ".join(v["name"] for v in p["sandbox"]["credentials"]["envVars"] if v["mode"] == "deny")')" \
+  "GH_TOKEN GITHUB_TOKEN ANTHROPIC_API_KEY AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN"
+rules=$(policy sandbox-claude.json '"\n".join(p["permissions"]["deny"])')
+expect "claude: Read denied" "$rules" "Read(~/.ssh/**)"
+expect "claude: Edit denied" "$rules" "Edit(~/.claude.json)"
+expect "claude: hooks not editable" "$rules" "Edit(/$common/hooks/**)"
+expect "claude: config not editable" "$rules" "Edit(/$common/config)"
+
+# Off: no policy at all.
+fixture && agent 1 "$BLOCKED"
+autopilot
+same "off: no policy" "$(ls .autopilot/runs/001-export/*/ | grep -c sandbox)" 0
+
 finish
