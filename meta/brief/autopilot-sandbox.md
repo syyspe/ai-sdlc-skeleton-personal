@@ -47,15 +47,29 @@ anything that matters.
      list adds more. The agents' own Read, Edit and Grep tools, which run
      outside the OS sandbox, get the same list as deny rules.
    - **Network:** only the domains in a new `"network"` list in
-     `config.json`. An empty list means no network.
-4. The sandbox is on by default. Preflight stops a run when its
-   prerequisites are missing (bubblewrap and socat on Linux and WSL2, `srt`
-   anywhere) and says what to install. `"sandbox": false` in `config.json`
-   turns it off. The run's log and the PR body then say the run was
-   unsandboxed.
-5. Bootstrap fills `"network"` from the stack it sets up: the package
-   registries its setup command and test runner need, such as
-   `registry.npmjs.org`, or `pypi.org` and `files.pythonhosted.org`.
+     `config.json`, filled when the project chooses the sandbox. An empty
+     list means no network.
+4. **Each project decides, and not before it uses the autopilot.**
+   `config.json` gets a `"sandbox"` setting that ships unset. A project
+   that never runs the autopilot never decides, and installs nothing.
+   - The first time a run is prepared with `/autopilot <slug>` and
+     `"sandbox"` is unset, the skill asks the user whether to sandbox the
+     project's runs, and writes the answer into `config.json`.
+   - Only on yes does it check the prerequisites (bubblewrap, socat and
+     ripgrep on Linux and WSL2, `srt` anywhere) and install what's missing.
+     It runs what it can itself, and hands the user the commands that need
+     `sudo`. It then fills `"network"` (and `"writable"`) from the
+     project's stack.
+   - `run.py` started directly with `"sandbox"` unset stops before any
+     agent starts, and points to `/autopilot` or the setting. It never
+     guesses either way.
+   - With `"sandbox": true`, preflight stops a run whose prerequisites are
+     missing and says what to install. This covers a teammate's machine
+     after the setting was committed.
+   - With `"sandbox": false`, the run goes on as today, and its log and PR
+     body say it was unsandboxed.
+5. The choice is changed by editing `config.json`, or by setting it back
+   to unset, which makes the next `/autopilot` ask again.
 6. A gate that fails because the sandbox refused something says so, naming
    the path or domain, so the user knows whether to widen the policy or the
    code was doing something it shouldn't.
@@ -91,12 +105,12 @@ Rejected:
 - Denying all of `$HOME` to reads: every stack would have to list its
   toolchain folders (nvm, pyenv, caches), or setup breaks.
 
-**Downstream cost.** A repo taking this change installs bubblewrap and socat
-(Linux and WSL2) and `srt` (`npm i -g @anthropic-ai/sandbox-runtime`), and
-adds a `"network"` list to its `config.json` for its stack. `config.json` has
-been edited by bootstrap in every project, so the changelog gives it a
-**Merge by hand** note. Native Windows has no sandbox: a run there stops at
-preflight unless `"sandbox": false`.
+**Downstream cost.** Nothing at update time. The new settings are
+optional, and the files that change copy across cleanly. A project that
+uses the autopilot answers one question at its next `/autopilot`, and
+installs the prerequisites only if it chooses the sandbox. A project that
+doesn't use the autopilot is untouched. Native Windows has no sandbox, so
+there the skill says so and records `"sandbox": false` instead of asking.
 
 **skeleton_only:** nothing. The sandbox ships to every project, and this
 brief and its plan are in `meta/`, which is already on the list.

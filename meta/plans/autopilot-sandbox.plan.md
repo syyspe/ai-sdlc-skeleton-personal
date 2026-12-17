@@ -56,10 +56,15 @@ checks each against the installed tools before anything relies on it.
   `config.json` and the worktree, writes it into the run directory as
   `sandbox-srt.json` and `sandbox-claude.json`, wraps a command for `srt`,
   checks the prerequisites and explains a sandboxed failure.
-- `.claude/autopilot/config.py` — new keys: `network` (required, a list of
-  domains), `writable` (optional, extra writable paths), `sandbox`
-  (optional, default `true`).
-- `.claude/autopilot/config.json`, `tests/config.json` — `"network": []`.
+- `.claude/autopilot/config.py` — new optional keys: `sandbox` (true or
+  false; absent means not decided yet), and, when `sandbox` is true,
+  `network` (required then, a list of domains) and `writable` (optional,
+  extra writable paths).
+- `.claude/autopilot/run.py` — stops before preflight when `sandbox` is
+  absent.
+- `.claude/autopilot/config.json` — unchanged: it ships with no `sandbox`
+  key, so every project starts undecided. `tests/config.json` gets
+  `"sandbox": false`, and the sandbox tests set it to true.
 - `.claude/autopilot/session.py` — `--settings <sandbox-claude.json>` on
   every agent session, and the deny rules.
 - `.claude/autopilot/shell.py` — `run_command` takes the policy and wraps
@@ -78,10 +83,11 @@ checks each against the installed tools before anything relies on it.
   cases where the brief items reach them.
 - `.claude/autopilot/README.md` — "Isolation and permissions", "Decisions",
   "Not built", "Checked against the CLI", and the gate table.
-- `.claude/skills/bootstrap/SKILL.md` — derives `network` and `writable`
-  from the stack.
-- `.claude/skills/autopilot/SKILL.md`, `README.md` — prerequisites, and a
-  stopped run caused by the sandbox.
+- `.claude/skills/autopilot/SKILL.md` — asks the sandbox question when
+  `sandbox` is absent, installs what's missing on yes, and derives
+  `network` and `writable` from the stack. Also: reading a stop caused by
+  the sandbox.
+- `README.md` — the sandbox as an optional prerequisite of the autopilot.
 
 ## The policy
 
@@ -125,11 +131,17 @@ can edit its own policy.
    Record the results as new numbered facts under "Checked against the CLI".
    Update this plan in the same commit wherever a result differs from it. —
    test: none: findings only.
-2. **Config keys.** `network` required, a list of non-empty strings;
-   `writable` optional, the same; `sandbox` optional boolean, default
-   `true`. — test: `sandbox.test.sh`: a missing `network`, a non-list, an
-   empty string and a non-boolean `sandbox` each stop at load with the key
-   named.
+2. **Config keys, and the undecided stop.** `sandbox` optional, true or
+   false. With `true`, `network` is required, a list of non-empty strings,
+   and `writable` is optional, the same. With `false` or absent, neither is
+   read. When `sandbox` is absent, `run.py` stops (exit 2) before
+   preflight, before any lock or worktree: "This project hasn't decided
+   whether the autopilot runs sandboxed. Run `/autopilot <slug>` to choose,
+   or set `\"sandbox\"` in .claude/autopilot/config.json." — test:
+   `sandbox.test.sh`: an absent `sandbox` stops with that message and
+   creates no worktree; with `true`, a missing `network`, a non-list and an
+   empty string each stop at load with the key named; a non-boolean
+   `sandbox` stops.
 3. **The policy files.** `sandbox.py` writes both files into the run
    directory from config and the worktree, as in "The policy". — test:
    `sandbox.test.sh` reads the written files of a fixture run: the
@@ -150,12 +162,14 @@ can edit its own policy.
    entry and a before-shot's setup, and no `auth status`. `GH_TOKEN` set in
    the runner's environment is absent from what the fake srt's command
    sees.
-6. **Preflight.** With `sandbox` on, preflight stops unless `srt` is on
+6. **Preflight.** With `"sandbox": true`, preflight stops unless `srt` is on
    `PATH`, and, on Linux, `bwrap`, `socat` and `rg` too. The message names
    what is missing and the install command. On anything but Linux or macOS,
    it stops and names `"sandbox": false` as the way through. — test:
    `preflight.test.sh`: each missing tool stops with its name; with
-   `"sandbox": false` none is needed.
+   `"sandbox": false` none is needed. The tool check is a function
+   `sandbox.py` exposes, so the skill's check in step 9 runs the same one
+   (`python3 .claude/autopilot/sandbox.py missing` prints what's missing).
 7. **Unsandboxed runs say so.** With `"sandbox": false` the run summary and
    the PR body carry one line: "This run was not sandboxed (`"sandbox":
    false` in `.claude/autopilot/config.json`)." — test:
@@ -170,14 +184,28 @@ can edit its own policy.
    — test: `sandbox.test.sh`: a fake srt run that prints an EPERM line and
    exits 1 gives a gate message quoting the line and naming both keys; an
    ordinary failure doesn't get them.
-9. **Bootstrap fills the policy.** It derives `network` from the stack:
-   - npm: `registry.npmjs.org`;
-   - pip: `pypi.org`, `files.pythonhosted.org`;
-   - Playwright's browser download hosts, as step 1 found them.
+9. **`/autopilot` asks, once per project.** When `sandbox` is absent from
+   `config.json`, the skill asks before it gives the run command, as its
+   own question: run this project's autopilot in a sandbox, yes or no,
+   with one line on what each means.
+   - **No:** it writes `"sandbox": false`.
+   - **Yes:** it runs `sandbox.py missing`. It installs `srt` itself
+     (`npm i -g @anthropic-ai/sandbox-runtime`, after asking). For
+     bubblewrap, socat and ripgrep it gives the `sudo apt-get install`
+     line (or `dnf`/`pacman`) for the user to run as `! <command>`, since
+     it can't type a password. It checks again until nothing is missing.
+     Then it writes `"sandbox": true`, with `network` derived from the
+     stack (npm: `registry.npmjs.org`; pip: `pypi.org`,
+     `files.pythonhosted.org`; Playwright's browser hosts, as step 1 found
+     them) and `writable` from the caches the setup command writes
+     (`~/.npm`, `~/.cache/pip`, `~/.cache/ms-playwright`).
+   - **Native Windows:** it doesn't ask. It says the sandbox isn't
+     available there and writes `"sandbox": false`.
 
-   It derives `writable` from the caches the setup command writes
-   (`~/.npm`, `~/.cache/pip`, `~/.cache/ms-playwright`). It asks nothing,
-   as for the rest of `config.json`. — test: none: instructions only.
+   The change to `config.json` is left uncommitted in the checkout the run
+   starts from, where the runner reads it. The skill says to commit it on
+   a branch with the next PR, so the choice holds for the team. — test:
+   none: instructions only.
 10. **Docs.** The autopilot README's sections: what is sandboxed, what
     isn't, the policy, and the gaps that remain:
     - reads elsewhere on the disk;
@@ -195,7 +223,7 @@ can edit its own policy.
 - **A `writable` list beside `network`.** The brief allows writes to the
   worktree, its git directory and temp. But `npm ci`, `pip install` and
   `playwright install` write caches under `$HOME`, so without this, setup
-  fails on every stack. Bootstrap fills it, and the README names the cost: a
+  fails on every stack. `/autopilot` fills it, and the README names the cost: a
   cache shared with the user's own work can be written by a run.
   Rejected: redirecting caches to a per-run folder through environment
   variables. It needs one variable per tool, and it downloads Playwright's
@@ -210,9 +238,17 @@ can edit its own policy.
   quotes what the command printed. That names the path or host when the
   program printed it, which `EPERM` failures usually do. The pointer to
   `network` and `writable` is always given.
-- **`network` is required, with no default.** A project taking this update
-  has to decide its list, and a missing key stops the run with its name.
-  That is the Merge by hand.
+- **Undecided is an absent key, not `null`.** The skeleton's `config.json`
+  doesn't change at all, so an update has nothing to merge into a file the
+  project owns. `run.py` stops rather than defaulting either way: a silent
+  default to off is the status quo the brief means to end, and a default to
+  on makes the autopilot fail on missing software it never asked about.
+- **The question lives in `/autopilot`, not in `run.py`.** The runner is
+  unattended and must never wait on input. `/autopilot` is already the step
+  before every first run, and it can install and check things in
+  conversation.
+- **Bootstrap isn't changed.** A new project hasn't decided whether it will
+  use the autopilot, which is the point of asking at first use.
 - **The sandbox is used even with an empty `setup`.** It costs a process
   per command, and the tests are the code an agent wrote.
 
@@ -233,7 +269,7 @@ can edit its own policy.
 ## Docs
 
 - Update: `.claude/autopilot/README.md`, `README.md`,
-  `.claude/skills/autopilot/SKILL.md`, `.claude/skills/bootstrap/SKILL.md`.
+  `.claude/skills/autopilot/SKILL.md`.
 - No `docs/`: the skeleton has none of its own.
 
 ## Proof
@@ -250,30 +286,37 @@ React with Playwright), each synced to this branch's autopilot.
 3. `srt --settings <run>/sandbox-srt.json sh -c 'touch <common>/hooks/x;
    curl -sS https://example.com; echo exit $?'` — both refused, and
    `touch <worktree>/x` works.
-4. With `srt` taken off `PATH`: the run stops at preflight, naming it.
-   With `"sandbox": false`, the PR body says the run was not sandboxed.
+4. With `sandbox` removed from `config.json`, `run.py` stops with the
+   undecided message. With `"sandbox": true` and `srt` taken off `PATH`, it
+   stops at preflight, naming it. With `"sandbox": false`, the PR body says
+   the run was not sandboxed.
 5. The React trial repo's run, with Playwright E2E and the before-shots,
    reaches a draft PR with screenshots on its proof page.
 6. Remove `registry.npmjs.org` from `network` in the React repo and run
    again. Setup stops, with the refused host quoted and `network` named.
-7. `bootstrap` instructions: read only. None — instructions; checked by
-   reading the diff.
+7. `/autopilot 00N-…` in a copy of the CLI trial repo with `sandbox`
+   removed: it asks, and on yes reports nothing missing and writes `true`
+   with `network`; on no it writes `false`. Checked by hand in a session.
 
 ## Version
 
-**4.0.0.** A repo taking it has to edit `.claude/autopilot/config.json`,
-which is project-owned: add `network`, and `writable` for its stack.
-Without that, every run stops at config load. It also has new tools to
-install. Under `meta/docs/versioning.md`, hand work in a project-owned file
-is major. Changelog: **Merge by hand** for `config.json`, saying what the
-two keys mean. **Then:** install the prerequisites, and run
-`python3 .claude/autopilot/run.py` once on a small brief to see the
-allowlist holds.
+**3.1.0.** New capability that copies across cleanly. No file a project
+owns changes: `config.json` ships as it was, and the new keys are optional.
+A project that never runs the autopilot is untouched. One that does is
+asked once, at its next `/autopilot`, and installs software only if it says
+yes. That is a question in a session, not hand work in an update, so it
+isn't major under `meta/docs/versioning.md`. Changelog: Copy for the
+autopilot and the skill. **Then:** none needed, but the entry says that
+the next `/autopilot` asks the sandbox question, and that `run.py` started
+directly stops until it's answered.
 
 ## Risks / rollback
 
 - A too-narrow allowlist stops runs. `"sandbox": false` is the way back,
   and the PR then says so.
+- A project that runs `run.py` from a script or a scheduled job, without
+  `/autopilot`, stops at its first run after the update until the setting
+  is written. The stop says exactly what to set.
 - A Claude Code or srt release that renames a setting would quietly weaken
   the sandbox. `failIfUnavailable` and the preflight gate catch a missing
   sandbox, not a renamed key. The facts list records the version checked,
