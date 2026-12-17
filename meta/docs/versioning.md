@@ -54,6 +54,7 @@ Updating:
 - Merge by hand: `<path>` — `<what to change, and what the repo's own
   edits there are likely to be>`
 - Delete: `<paths the version removed>`
+- Skip: `<paths the change touched that are skeleton-only>`
 - Then: `<anything to run or check afterwards>`
 ```
 
