@@ -255,8 +255,10 @@ can edit its own policy.
 - **Item 6 is best effort on Linux.** srt reports nothing there, so the gate
   quotes what the command printed. That names the path or host when the
   program printed it, which refused writes and hosts usually do. A refused
-  read can't be told from a missing file (fact 23), so it gets only the
-  pointer to `network` and `writable`, which is always given.
+  read can't be told from a missing file (fact 23), so it gets no note.
+  The note, with its pointer to `network` and `writable`, comes only with a
+  quoted line: on every failing test it would be noise, in the user's
+  terminal and in the build agent's rework prompt alike.
 - **Undecided is an absent key, not `null`.** The skeleton's `config.json`
   doesn't change at all, so an update has nothing to merge into a file the
   project owns. `run.py` stops rather than defaulting either way: a silent

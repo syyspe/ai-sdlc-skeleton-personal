@@ -11,6 +11,14 @@ from sandbox import SECRET_VARS
 COMMAND_MINUTES = 30
 TAIL = 4000
 
+# What a refusal looks like in a command's output (README, fact 23). A
+# refused read looks like any missing file, so it can't be told.
+REFUSALS = (
+    "Read-only file system", "Operation not permitted",  # a write
+    "CONNECT tunnel failed", "response 403",  # a host
+)  # fmt: skip
+REFUSAL_LINES = 10
+
 # The run's Sandbox once preflight has written it, None when its runs aren't
 # sandboxed. Set once per run, so that every project command is covered
 # without each caller passing it on. The auth checks run before it is set.
@@ -41,6 +49,21 @@ def run_program(command, cwd):
     return subprocess.run(
         command, cwd=cwd, stdin=subprocess.DEVNULL, capture_output=True,
         encoding="utf-8", errors="replace",
+    )  # fmt: skip
+
+
+def refusal_note(output):
+    """For a failed command: what in its output the sandbox may have refused,
+    and what to change if the project needs it. "" if nothing."""
+    if _sandbox is None:
+        return ""
+    lines = [line for line in output.splitlines() if any(text in line for text in REFUSALS)]
+    if not lines:
+        return ""
+    return (
+        "\n\nThe sandbox may have refused these:\n" + "\n".join(lines[:REFUSAL_LINES])
+        + '\nIf the project needs them, add the host to "network" or the path to "writable" '
+        "in .claude/autopilot/config.json."
     )  # fmt: skip
 
 
