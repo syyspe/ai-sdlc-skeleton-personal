@@ -26,7 +26,7 @@ from before import show_before
 from documents import numbered, project_command, proof_entries, sections
 from gates import Result
 from repo import Repo
-from shell import Stopped
+from shell import Stopped, refusal_note, shell_program
 from web_proof import show_tests
 
 AUTOPILOT = Path(__file__).resolve().parent
@@ -127,8 +127,9 @@ def run(entry, cwd):
     has one."""
     if entry.command is None:
         return
+    program, env = shell_program(entry.command)
     process = subprocess.Popen(
-        ["sh", "-c", entry.command], cwd=cwd, stdin=subprocess.DEVNULL,
+        program, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, start_new_session=True,
     )  # fmt: skip
     try:
@@ -165,10 +166,9 @@ def failure(entry):
             "print something here, fix it. If the command hides the output, by capturing "
             "or comparing it, the Proof section is wrong: report blocked."
         )
-    return (
-        f"{entry.number}. `{entry.command}` exited {entry.exit_code}:\n"
-        f"{(entry.stderr or entry.stdout).strip()[-2000:]}"
-    )
+    output = (entry.stderr or entry.stdout).strip()[-2000:]
+    exited = f"{entry.number}. `{entry.command}` exited {entry.exit_code}"
+    return f"{exited}:\n{output}{refusal_note(output)}"
 
 
 def summary(shown):

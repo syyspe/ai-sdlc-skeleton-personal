@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Stands in for srt (@anthropic-ai/sandbox-runtime) in tests: runs the
+# command unconfined, as `srt --settings <file> -c <command>` would run it
+# confined.
+#
+# Logs one line per call to FAKE_DIR/srt.log: the settings file, the
+# command, and GH_TOKEN as the command would see it.
+[ "$1" = --settings ] && [ "$3" = -c ] || { echo "fake srt: unexpected $*" >&2; exit 2; }
+echo "settings=$2 gh=[${GH_TOKEN:-}] cmd=$4" >>"$FAKE_DIR/srt.log"
+exec sh -c "$4"

@@ -61,7 +61,7 @@ Existing hooks keep running as guardrails.
 
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
-| Preflight | none | Repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green, with E2E if set (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; the stream has no open or merged PR; origin would take a push of the branch; no other run on this slug |
+| Preflight | none | `config.json` says whether to sandbox (before anything else; `run.py` exits 2 without it); with the sandbox on, its tools are installed; repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green, with E2E if set (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; the stream has no open or merged PR; origin would take a push of the branch; no other run on this slug |
 | Plan | `autopilot-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; the Proof section says None, or each entry gives a command or an `e2e` test in backticks or says None, and an `e2e` test has an E2E command to run it; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
 | Plan check | `autopilot-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
 | Build: red, per step | `autopilot-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
@@ -223,9 +223,70 @@ tokens it took, not what it said.
   catches `git -C . push` and `sh -c "git push"` too. Still open: `gh` run
   through `sh -c`, and a remote that has its own `pushurl`.
 - `--strict-mcp-config`, so the user's personal connectors aren't in reach.
-- A worktree is not a sandbox. Agents run the project's code with the user's
-  account and network. Running in a container is the stronger option, listed
-  under "Later".
+- A worktree is not a sandbox. Whether the project's code runs in one is the
+  project's choice, `"sandbox"` in `config.json`, made the first time
+  `/autopilot` prepares a run. Until it is made, `run.py` stops before
+  anything starts. Its `false` is the old way: the code runs with the user's
+  account, files and network, and the PR says so.
+
+### The sandbox
+
+With `"sandbox": true`, `sandbox.py` writes one policy into the run directory
+once preflight has the worktree, before `setup` runs:
+
+- **Writes:** the worktree, the git directory it commits into (the main
+  checkout's `.git`), temp, and the paths in `writable`, such as a package
+  cache, made first if they don't exist (fact 23). Not the git directory's
+  `hooks` and `config`, which would run later in the user's own checkout.
+- **Reads:** everything but the usual credential stores (`DENY_READ`:
+  `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.claude` and others). A denied folder
+  looks empty.
+- **Network:** only the hosts in `network`. An empty list is no network.
+- **Environment:** `GH_TOKEN`, `GITHUB_TOKEN`, `ANTHROPIC_API_KEY` and the
+  AWS keys are kept from the project's commands.
+
+Both kinds of process that run the project's code get it:
+
+- **The agents' sessions** get it as `--settings` (`sandbox-claude.json`):
+  Claude Code's own sandbox on every Bash command, which refuses to start
+  rather than run without one (`failIfUnavailable`), ignores an agent's
+  request to run a command outside it (`allowUnsandboxedCommands: false`),
+  and refuses unlisted hosts without asking (`strictAllowlist`). The Read and
+  Edit tools run outside the sandbox, so the same paths are denied to them as
+  permission rules. A refusal is named in the agent's Bash result (fact 26).
+- **The runner's own commands**, everything it runs of the project's after
+  preflight has the policy (setup, Test, Lint, E2E, doc-check, the Proof
+  commands, the before shots), go through `srt --settings
+  sandbox-srt.json -c`. `shell.py` holds the run's sandbox for that. The
+  auth checks run before it is set, and `git` and `gh` don't run through it.
+  A failed command whose output reads like a refused write or host gets
+  those lines quoted in its gate message, with the `config.json` key to
+  widen (fact 23).
+
+The run directory is in the main checkout's `.autopilot/`, outside every
+writable path, so no agent can change its own policy. Preflight stops a
+sandboxed run whose tools are missing (`srt`; on Linux also bubblewrap,
+socat and ripgrep), and so do both sides, should one go missing later
+(fact 27).
+
+What it doesn't cover:
+
+- Reads outside the deny list: an agent can still read other repos and
+  files on the disk, and send them to an allowed host.
+- A cache in `writable` is shared with the user's own work, so a run can
+  write into it.
+- The `claude` process runs outside it. Its tools other than Bash, Read and
+  Edit, such as WebFetch and WebSearch, are governed by `auto` mode alone.
+- A program that ignores `HTTP(S)_PROXY` can't connect at all, which shows
+  up as a failure, not a leak.
+- A refused read looks like a missing file, so the gate can't point at it.
+- The main checkout's git directory stays writable, but for `hooks` and
+  `config`, since a worktree commits into it. A command could move its refs
+  or rewrite its index. Neither runs code.
+- A main checkout inside the temp directory is writable whole, run
+  directory included. Keep repos out of `/tmp`.
+- `proof.py <slug>` run by hand doesn't use the sandbox.
+- Native Windows: no sandbox, so `"sandbox": false` there.
 
 ## Checked against the CLI
 
@@ -289,9 +350,53 @@ these; the first four are traps.
 19. Transcripts hold U+2028 unescaped inside strings, which JSON allows.
     Python's `splitlines()` splits there, so `jsonl.py` reads the logs.
 
+### Sandbox facts
+
+Tried on Claude Code 2.1.351 with Haiku, and `srt` 0.0.83 with bubblewrap
+0.8.0, on Debian 12 under WSL2, 2026-12-17.
+
+20. **`srt` refuses a settings file without `network.deniedDomains`**, even
+    an empty one, rather than fall back to its defaults. It exits 1 without
+    running the command. So does a missing bubblewrap. It passes the
+    command's exit code through, and the environment too: a token in the
+    runner's environment reaches the command unless the runner drops it.
+21. `srt -c <command>` takes a shell string, as `sh -c` does.
+22. A worktree commits under a policy whose writes are the worktree, the
+    git common directory and temp. Denying `hooks` and `config` in the
+    common directory leaves commits working.
+23. **A refused write prints `Read-only file system`**, not `Operation not
+    permitted`. So does a write to an `allowWrite` path that didn't exist when
+    the sandbox started: it has to be made first. A refused host prints
+    `CONNECT tunnel failed, response 403` (curl), or the proxy's reason, `403
+    host is not on the allow list` (Python, npm). A denied read path is an empty folder, so a
+    refused read looks like `No such file or directory`, and nothing in the
+    output says the sandbox did it. A write into a denied read path goes to
+    a throwaway layer and never reaches the disk.
+24. Through `srt`'s proxy, `npm install`, `pip install` and `npx playwright
+    install` work with their registries allowed. A server on 127.0.0.1 and
+    Playwright's Chromium work with nothing extra allowed. Playwright
+    downloads browsers from `cdn.playwright.dev`, with
+    `playwright.download.prss.microsoft.com` as its fallback.
+25. Claude Code takes the whole sandbox block through `--settings`:
+    `strictAllowlist` refuses a host outside `allowedDomains` without
+    asking, `allowUnsandboxedCommands: false` runs a command sent with
+    `dangerouslyDisableSandbox: true` sandboxed all the same, and
+    `credentials.envVars` with `mode: "deny"` leaves the variable empty in
+    Bash. A `Read(~/…/**)` deny rule refuses the Read tool.
+26. **In a session, a refusal is named**: the Bash result ends with a
+    `<sandbox_violations>` block, such as `deny network-outbound
+    example.com:443 (host is not on the allow list)`.
+27. `failIfUnavailable: true` with bubblewrap missing: the session exits 1
+    before any turn, with `sandbox required but unavailable`. Without it, it
+    would run unsandboxed. The CLI also prints a warning about SSH
+    credentials to stderr on every sandboxed start, which is harmless.
+
 ## Decisions
 
-1. Agents run in `auto` permission mode in a worktree, not in a container.
+1. Agents run in `auto` permission mode in a worktree. Each project chooses
+   whether the project's code, the agents' commands and the runner's alike,
+   also runs in Claude Code's sandbox and `srt`, at its first `/autopilot`.
+   Not a container: no image per stack, and no credentials to pass in.
 2. The plan check is always on, since no person approves the plan. It costs
    one extra session per run.
 3. The runner opens the PR, as a draft, and never merges.
@@ -299,7 +404,7 @@ these; the first four are traps.
 
 ## Not built
 
-- Running in a container, with network limits.
+- Running in a container or a VM, for isolation beyond the sandbox's.
 - A queue: work through all not-started briefs, or several at once, under a
   shared daily budget.
 - Waiting out a usage window and continuing on its own.
