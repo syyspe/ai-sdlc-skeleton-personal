@@ -5,17 +5,22 @@ Run from anywhere in the target repo:
     python3 onboard.py install
     python3 onboard.py merge-settings
     python3 onboard.py merge-gitignore
+    python3 onboard.py marker [--owned <path>...] [--declined <path>...]
 
 The onboard skill (../skills/onboard/SKILL.md) has the whole flow. Exit 2
 means the repo's state stops the onboard, 1 that git or the network did.
 """
 
+import datetime
+import json
 import os
 import sys
+from pathlib import Path
 
 from merge import merge_gitignore, merge_settings
 from signals import signals
-from tree import DEFAULT_DECLINES, MARKER, Stop, fetch, git, skeleton, split, tag
+from tree import (DEFAULT_DECLINES, MARKER, Stop, fetch, git, shipped_marker, skeleton,
+                  split, tag)
 
 
 def repo_id(url):
@@ -94,7 +99,45 @@ def gitignore():
     listing("Added to .gitignore", missing)
 
 
-COMMANDS = {"check": check, "install": install, "merge-settings": settings,
+def paths_by_flag(args):
+    """{"--owned": [...], "--declined": [...]} from the command line."""
+    lists = {"--owned": [], "--declined": []}
+    current = None
+    for arg in args:
+        if arg in lists:
+            current = arg
+        elif current:
+            lists[current].append(arg)
+        else:
+            raise Stop(2, f"marker: {arg} follows neither --owned nor --declined.")
+    return lists
+
+
+def taken(ref, path):
+    """Whether the repo has path exactly as the tag ships it."""
+    return (Path(path).is_file()
+            and git("hash-object", "--", path).strip()
+            == git("rev-parse", f"{ref}:{path}", check=False).strip())
+
+
+def marker(*args):
+    """Writes .claude/skeleton.json and .claude/.bootstrapped, staged. The
+    tag's marker, plus the paths the project kept: merged with the
+    skeleton's (--owned) or as its own (--declined)."""
+    lists = paths_by_flag(args)
+    ref = fetched()
+    data = shipped_marker(ref)
+    data["project_owned"] = sorted(set(data.get("project_owned", []) + lists["--owned"]))
+    declines = [p for p in DEFAULT_DECLINES if not taken(ref, p)]
+    data["declined"] = sorted(set(declines + lists["--declined"]))
+    Path(MARKER).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    Path(".claude/.bootstrapped").write_text(
+        f"onboarded: {datetime.date.today()}\nskeleton: {data['version']}\n")
+    git("add", "--", MARKER, ".claude/.bootstrapped")
+    print(f"Wrote {MARKER} and .claude/.bootstrapped at skeleton {data['version']}.")
+
+
+COMMANDS = {"marker": marker, "check": check, "install": install, "merge-settings": settings,
             "merge-gitignore": gitignore}
 
 
