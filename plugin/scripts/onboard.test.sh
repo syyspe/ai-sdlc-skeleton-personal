@@ -184,5 +184,40 @@ expect "install: refuses uncommitted changes" "$code" "2"
 [ ! -e CLAUDE.md ] && pass=$((pass + 1)) ||
   { fail=$((fail + 1)); echo "FAIL: install: wrote despite refusing"; }
 
+# --- merge-settings and merge-gitignore
+brownfield merging
+mkdir .claude
+printf '{\n  "permissions": {"allow": ["Bash(ls)"]},\n  "hooks": {\n    "PreToolUse": [\n      {"matcher": "Bash", "hooks": [{"type": "command", "command": "mine.sh"}]}\n    ]\n  }\n}\n' >.claude/settings.json
+printf 'node_modules/\n.venv/\n' >.gitignore
+commit_all ours
+run install >/dev/null
+out=$(run merge-settings); code=$?
+expect "merge-settings: done" "$code" "0"
+settings=$(cat .claude/settings.json)
+expect "merge-settings: keeps the permissions" "$settings" '"Bash(ls)"'
+expect "merge-settings: keeps the project's hook" "$settings" '"mine.sh"'
+expect "merge-settings: adds a hook beside it" "$settings" '"guard.sh"'
+expect "merge-settings: adds an event" "$settings" '"start.sh"'
+expect "merge-settings: stages it" "$(git diff --cached --name-only)" ".claude/settings.json"
+run merge-settings >/dev/null
+count=$(grep -o 'guard.sh' .claude/settings.json | wc -l)
+expect "merge-settings: twice adds nothing" "$count" "1"
+bash_groups=$(python3 -c 'import json; print(len(json.load(open(".claude/settings.json"))["hooks"]["PreToolUse"]))')
+expect "merge-settings: one group per matcher" "$bash_groups" "1"
+
+out=$(run merge-gitignore); code=$?
+expect "merge-gitignore: done" "$code" "0"
+expect "merge-gitignore: keeps the project's lines" "$(cat .gitignore)" "node_modules/
+.venv/"
+expect "merge-gitignore: adds the missing line" "$(cat .gitignore)" "__pycache__/"
+run merge-gitignore >/dev/null
+expect "merge-gitignore: twice adds nothing" "$(grep -c '__pycache__/' .gitignore)" "1"
+expect "merge-gitignore: one .venv line" "$(grep -c '^.venv/$' .gitignore)" "1"
+
+cd "$tmp/installing" || exit 1
+out=$(run merge-gitignore)
+expect "merge-gitignore: nothing to add to the skeleton's own" "$(cat .gitignore)" ".venv/
+__pycache__/"
+
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
