@@ -15,7 +15,7 @@ TAIL = 4000
 # refused read looks like any missing file, so it can't be told.
 REFUSALS = (
     "Read-only file system", "Operation not permitted",  # a write
-    "CONNECT tunnel failed", "response 403",  # a host
+    "CONNECT tunnel failed", "host is not on the allow list",  # a host
 )  # fmt: skip
 REFUSAL_LINES = 10
 

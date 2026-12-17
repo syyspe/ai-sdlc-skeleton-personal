@@ -53,6 +53,9 @@ def write_policy(config, worktree, run_dir):
     if not config["sandbox"]:
         return None
     common = worktree.git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    for path in config["writable"]:
+        # One that doesn't exist yet would stay read-only inside.
+        Path(path).expanduser().mkdir(parents=True, exist_ok=True)
     files = {
         # A worktree commits into the main checkout's git directory (fact 22).
         "allowWrite": [str(worktree.path), common, tempfile.gettempdir(), *config["writable"]],

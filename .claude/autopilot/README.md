@@ -236,7 +236,7 @@ once preflight has the worktree, before `setup` runs:
 
 - **Writes:** the worktree, the git directory it commits into (the main
   checkout's `.git`), temp, and the paths in `writable`, such as a package
-  cache. Not the git directory's `hooks` and `config`, which would run later
+  cache, made first if they don't exist (fact 23). Not the git directory's `hooks` and `config`, which would run later
   in the user's own checkout.
 - **Reads:** everything but the usual credential stores (`DENY_READ`:
   `~/.ssh`, `~/.aws`, `~/.config/gh`, `~/.claude` and others). A denied folder
@@ -280,6 +280,12 @@ What it doesn't cover:
 - A program that ignores `HTTP(S)_PROXY` can't connect at all, which shows
   up as a failure, not a leak.
 - A refused read looks like a missing file, so the gate can't point at it.
+- The main checkout's git directory stays writable, but for `hooks` and
+  `config`, since a worktree commits into it. A command could move its refs
+  or rewrite its index. Neither runs code.
+- A main checkout inside the temp directory is writable whole, run
+  directory included. Keep repos out of `/tmp`.
+- `proof.py <slug>` run by hand doesn't use the sandbox.
 - Native Windows: no sandbox, so `"sandbox": false` there.
 
 ## Checked against the CLI
@@ -359,8 +365,10 @@ Tried on Claude Code 2.1.351 with Haiku, and `srt` 0.0.83 with bubblewrap
     git common directory and temp. Denying `hooks` and `config` in the
     common directory leaves commits working.
 23. **A refused write prints `Read-only file system`**, not `Operation not
-    permitted`. A refused host prints `CONNECT tunnel failed, response 403`
-    (curl) and the like. A denied read path is an empty folder, so a
+    permitted`. So does a write to an `allowWrite` path that didn't exist when
+    the sandbox started: it has to be made first. A refused host prints
+    `CONNECT tunnel failed, response 403` (curl), or the proxy's reason, `403
+    host is not on the allow list` (Python, npm). A denied read path is an empty folder, so a
     refused read looks like `No such file or directory`, and nothing in the
     output says the sandbox did it. A write into a denied read path goes to
     a throwaway layer and never reaches the disk.
