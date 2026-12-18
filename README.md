@@ -192,7 +192,9 @@ and network, and the PR says so: use it then only on projects whose code
 and dependencies you trust. The logs in `.autopilot/` stay on your
 machine, and can contain anything the agents read.
 
-How it works, and every check it makes: `.claude/autopilot/README.md`.
+**Configuring it.** Every setting, and how to choose a stage's model and
+effort: [Configuration](.claude/autopilot/README.md#configuration) in the
+autopilot's README. The same file says how it works, and every check it makes.
 
 ## Documentation
 

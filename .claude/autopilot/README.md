@@ -132,6 +132,43 @@ command runs, a script in `package.json` for example: the gate sees only the
 command's line in `CLAUDE.md`. And tests that share a file with the code, as
 Rust's unit tests do, can't be told from it, so they need files of their own.
 
+## Configuration
+
+Everything is set in the project's `.claude/autopilot/config.json`, read at
+the start of each run. An unknown or missing key stops the run and is named.
+
+| Key | Sets |
+|---|---|
+| `setup` | The command that makes a fresh worktree able to run the tests, such as `npm ci`. May be empty |
+| `gate_retries` | How often an agent may try again after the same gate failed |
+| `rework_rounds` | How often a built branch goes back to the build agent for what verify or review found |
+| `before_after` | Optional, default `true`: screenshots of the old code beside the new in the proof |
+| `test_files` | Patterns for the project's test files |
+| `security_paths` | Patterns for files whose change calls for a security review. May be empty |
+| `run` | The limits of a whole run ("Limits") |
+| `stages` | The limits of each stage, and optionally its model and effort (below) |
+| `sandbox` | `true` or `false`; `/autopilot` asks when it is missing ("The sandbox") |
+| `network` | Needed with `"sandbox": true`: the hosts the sandbox lets through |
+| `writable` | Optional, with `"sandbox": true`: paths outside the worktree that commands may write to |
+
+### Model and effort
+
+By default every agent uses the model and effort that Claude Code is set to
+for the user who starts the run. To choose them, add `"model"`, `"effort"` or
+both to a stage. They take what `claude --model` and `claude --effort` take:
+
+```json
+"stages": {
+  "plan": {"turns": 50, "usd": 5, "tokens": 450000, "minutes": 20, "model": "opus"},
+  "build": {"turns": 250, "usd": 12, "tokens": 1000000, "minutes": 90, "model": "sonnet", "effort": "medium"}
+}
+```
+
+The other stages (`plan-check`, `verify`, `review`, `docs`) stay in the file
+as they are. There is no key for the whole run: to use one model throughout,
+whoever starts it, add it to all six. The skeleton's advice is one model for
+every stage (`.claude/skills/sdlc/session-economy.md`).
+
 ## Limits
 
 Set in `.claude/autopilot/config.json`, per stage and for the whole run:
@@ -432,7 +469,5 @@ Facts 28 to 30 are from 2026-12-18, with npm 11.19.0.
 - Waiting out a usage window and continuing on its own.
 - Following up after the PR opens: CI failures, review comments, conflicts.
 - A notification when a run ends.
-- A different model or effort per stage. The config allows it; the default
-  stays one model, per `session-economy.md`.
 - Comparing runs over time: cost per stream, which gates fail most.
 - Agents drafting briefs.
