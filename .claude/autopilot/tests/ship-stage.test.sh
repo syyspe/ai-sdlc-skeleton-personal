@@ -97,6 +97,7 @@ expect "run.md has the gates" "$(summary)" "build step 1 red: ok: the new test f
 
 # The commands it ends with work as they stand, after a squash merge too.
 merged "git merge -q --squash origin/001-export"
+git branch -q -u origin/main main # as in any clone
 (eval "$(sed -n '/^4\. /,$p' <<<"$out" | sed 1d)") >/dev/null 2>&1
 same "cleans up: the worktree" "$([ -e "$work" ] && echo there)" ""
 same "cleans up: the branch" "$(git branch --list 001-export)" ""
