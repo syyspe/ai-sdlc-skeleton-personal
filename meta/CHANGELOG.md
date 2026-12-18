@@ -4,6 +4,16 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.1.2 — 2026-12-18
+
+The autopilot's README has a Configuration section: every key of
+`config.json`, and how to choose the model and effort of a stage. Before, the
+model setting was mentioned only under "Not built", though it works. Docs
+only. Brief: none: trivial.
+
+Updating:
+- Copy: `.claude/autopilot/README.md`.
+
 ## 3.1.1 — 2026-12-18
 
 A host missing from the autopilot's `network` list now stops a sandboxed run
