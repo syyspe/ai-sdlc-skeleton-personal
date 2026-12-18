@@ -73,7 +73,7 @@ Existing hooks keep running as guardrails.
 | Review | `autopilot-review` (fresh) | No Important findings left; it changed nothing; it loaded the `review` skill, and `security-review` too when the branch touches `security_paths` in `config.json` |
 | Rework | the build session | A new commit, not a `Red:` one, with the `Step:` line of a built step; the plan's or the code's; the green gates |
 | Docs | `autopilot-docs` | Committed; only `docs/` changed; `doc-check.py` clean; tests and lint pass. No agent starts when `doc-check.py` is clean and the plan's Docs section says None, or when it can't run, which the PR then says |
-| Ship | none | The runner pushes and opens a draft PR |
+| Ship | none | The runner pushes and opens a draft PR, and ends with what is left to the user (`finish.py`) |
 
 Lint is checked with each step's code and skills at every checkpoint, not at
 the end of the build: a skill loaded after the code is written is no use. A step that names no test
@@ -100,6 +100,12 @@ Work order step in a `Step: <n>` line, also in an interactive build
 follow the steps, such as code with no `Red:` before it, stop the run before
 an agent starts. Between runs the user may edit the plan, but not renumber
 steps that are built.
+
+**Each build turn says where it is**, from the step's own text in the Work
+order: `build: The cap (step 6/8, test)`, then `code`, or only the number for
+a step without a test. The description ends at the first colon, full stop,
+dash or bullet, or after 70 characters. The gate lines and the logs call the
+same turns `step 6 red` and `step 6 green`.
 
 **The sync comes before the judging**, as in an interactive Ship, so what is
 verified, reviewed and documented is what will merge. The second one only
@@ -140,6 +146,7 @@ the start of each run. An unknown or missing key stops the run and is named.
 | Key | Sets |
 |---|---|
 | `setup` | The command that makes a fresh worktree able to run the tests, such as `npm ci`. May be empty |
+| `cleanup` | Optional. A command that takes away what a run leaves outside its worktree, such as `docker compose down --volumes --rmi local`. It is run in the worktree, and never by the autopilot: the finished run shows it ("The end of a run") |
 | `gate_retries` | How often an agent may try again after the same gate failed |
 | `rework_rounds` | How often a built branch goes back to the build agent for what verify or review found |
 | `before_after` | Optional, default `true`: screenshots of the old code beside the new in the proof |
@@ -168,6 +175,27 @@ The other stages (`plan-check`, `verify`, `review`, `docs`) stay in the file
 as they are. There is no key for the whole run: to use one model throughout,
 whoever starts it, add it to all six. The skeleton's advice is one model for
 every stage (`.claude/skills/sdlc/session-economy.md`).
+
+## The end of a run
+
+A run that opened its PR ends with the steps left to the user, also in
+`run.md`: read the PR and the proof page, try the change in the worktree,
+merge, then update the main checkout and remove the worktree and the branch.
+The commands have the run's own paths and can be pasted as they are. Three
+things about them:
+
+- **The change is tried in the worktree.** Git won't check out a branch that a
+  worktree has, and the worktree has what `setup` installed.
+- **They delete nothing that isn't saved.** `git worktree remove` refuses when
+  there are uncommitted changes, though ignored files go. `git branch -d`
+  refuses a branch with commits that are neither pushed nor merged. It also
+  does after a squash merge if GitHub deleted the branch and git prunes on
+  fetch; then `-D` is right.
+- **Containers stay unless `cleanup` says otherwise.** Docker Compose names a
+  project after its folder, so tests that use it make containers, volumes
+  and images for the worktree that outlive it. The autopilot doesn't guess the
+  command: where a project fixes its Compose name, the same command would
+  delete the user's own development database.
 
 ## Limits
 

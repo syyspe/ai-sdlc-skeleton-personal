@@ -48,6 +48,12 @@ only commits.
 - `.claude/autopilot/config.json`: `setup` installs the dependencies in a fresh
   worktree, if the project has any. `test_files` matches the project's tests,
   and tests don't share files with the code.
+- If the Test, E2E or `setup` command uses Docker Compose and `config.json`
+  has no `cleanup`, suggest one: `docker compose down --volumes --rmi local`.
+  The finished run shows it to the user, and doesn't run it. Check first that
+  nothing fixes the Compose project's name: a `name:` in the compose file, or
+  `COMPOSE_PROJECT_NAME` in a `.env` that `setup` copies. With a fixed name it
+  would delete the user's own database, so leave it out.
 - If `CLAUDE.md` has an `E2E:` command, `setup` also installs its browser
   (`npx playwright install chromium`), and the tests start their own server
   rather than reusing one that's running.
@@ -117,8 +123,9 @@ python3 .claude/autopilot/run.py <slug>
 If the stream's branch is checked out there, switch to the default branch
 first: the autopilot works in a worktree beside the checkout. Say what it may
 cost at most (`run.usd` in `config.json`) and that it ends in a draft PR for
-the user to read, with a proof page at `.autopilot/proof/<slug>.html`, or
-stops and says why.
+the user to read, with a proof page at `.autopilot/proof/<slug>.html`, and
+the steps left to the user, from trying the change to removing the worktree.
+Or it stops and says why.
 
 ## When a run stopped
 
