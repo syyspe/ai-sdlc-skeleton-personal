@@ -167,6 +167,9 @@ command that passes.
    PR ready and merge it, or close it. The autopilot doesn't follow up on a PR;
    changes to it are yours, in the worktree.
 
+   The run ends by printing these steps with your paths filled in, and the
+   commands that clean up after the merge. They are in the run's `run.md` too.
+
 **If it stops**, it says why: an agent needs a decision, a check kept failing,
 or a limit was reached. Sort that out and run the same command again; it
 continues from the last commit that passed. `/autopilot` helps with that too,

@@ -4,6 +4,28 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.2.0 — 2026-12-18
+
+A finished autopilot run ends with what is left to do, with the stream's own
+paths: read the PR and the proof page, try the change in the worktree, merge,
+update the checkout, remove the worktree and the branch. While it builds, each
+turn says what the step is and how far the build is: `build: The cap (step
+6/8, test)`. A new optional key in `config.json`, `cleanup`, adds a project's
+own command to the ending, for containers its tests leave behind. Brief:
+`meta/brief/autopilot-output.md`.
+
+Updating:
+- Copy: `.claude/autopilot/` (but its `config.json`), including the new
+  `finish.py`; `.claude/skills/autopilot/SKILL.md`; `plans/TEMPLATE.plan.md`,
+  whose Work order steps now start with a short phrase. Plans already written
+  work as they are.
+- Merge by hand: `README.md` — a paragraph after the autopilot's "Read the PR"
+  step says that the run prints the steps left to do. Optional.
+- Then: if the project's commands use Docker Compose, consider setting
+  `"cleanup"` in `.claude/autopilot/config.json`, for example `docker compose
+  down --volumes --rmi local`. Only where nothing fixes the Compose project's
+  name: otherwise it deletes your own development database.
+
 ## 3.1.2 — 2026-12-18
 
 The autopilot's README has a Configuration section: every key of

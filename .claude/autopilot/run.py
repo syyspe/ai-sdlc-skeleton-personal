@@ -19,6 +19,7 @@ from pathlib import Path
 import config
 from build_stage import build_stage
 from docs_stage import docs_stage
+from finish import next_steps
 from gates import GateLog
 from plan_stage import plan_stage
 from preflight import preflight
@@ -85,7 +86,7 @@ def execute(slug, settings):
         job = Job(slug, repo, settings, run, GateLog(run))
         ending = "Crashed. The terminal has the error."
         try:
-            ending = f"The PR is open: {brief_to_pr(job)}"
+            ending = next_steps(job, brief_to_pr(job))
         except Stopped as stop:
             ending = f"Stopped: {stop}"
             raise
@@ -96,7 +97,7 @@ def execute(slug, settings):
             write_run_summary(job, ending)
             used = run.meter.used
             print(f"Used: {used['turns']} turns, ${used['usd']:.2f}, {used['minutes']:.0f} min")
-    print(f"\n{ending}\nIt is a draft. Read it as you would anyone's: no person has yet.")
+    print(f"\n{ending}")
 
 
 def brief_to_pr(job):
