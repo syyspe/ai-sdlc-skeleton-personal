@@ -74,9 +74,10 @@ repo's lockfile (159 packages), an empty cache and no allowed hosts.
    registry.npmjs.org. If the project needs them, add them to "network" in
    .claude/autopilot/config.json.` It is part of the output, so every caller
    shows it: gates, the red gate, the before shots. When `srt` couldn't start,
-   its `Error:` lines are added instead. `refusal_note` then covers refused
-   writes only, and proof commands, which keep stdout and stderr apart and
-   so don't use the log. — test: `shell.test.sh`: a failed command names
+   its `Error:` lines are added instead. `refusal_note` still quotes the
+   lines that read like a refusal: it is all there is for refused writes,
+   and for proof commands, which keep stdout and stderr apart and so don't
+   use the log. — test: `shell.test.sh`: a failed command names
    each refused host once, without its port; one that passes says nothing;
    no `[SandboxDebug]` line reaches the output; `srt`'s own error does.
 3. **Cut the loop short.** While the command runs, `run_command` reads the

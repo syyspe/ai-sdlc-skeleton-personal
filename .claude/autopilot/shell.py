@@ -1,10 +1,12 @@
 """Commands the runner runs itself, and the exception that ends a run."""
 
 import os
+import re
 import signal
 import subprocess
 import tempfile
 from contextlib import suppress
+from pathlib import Path
 
 from sandbox import SECRET_VARS
 
@@ -24,6 +26,11 @@ REFUSALS = (
     "CONNECT tunnel failed", "host is not on the allow list",  # a host
 )  # fmt: skip
 REFUSAL_LINES = 10
+# What srt writes to its own stderr: with SRT_DEBUG set, a line per refused
+# host (README, fact 29), and why it couldn't run the command at all.
+LOG_MARK = "[SandboxDebug]"
+REFUSED_HOST = re.compile(r"^\[SandboxDebug\] .*blocked to (\S+):\d+$", re.MULTILINE)
+SRT_FAILED = re.compile(r"^(Error: |Process killed by signal).*", re.MULTILINE | re.DOTALL)
 
 # The run's Sandbox once preflight has written it, None when its runs aren't
 # sandboxed. Set once per run, so that every project command is covered
@@ -88,23 +95,42 @@ def refusal_note(output):
     )  # fmt: skip
 
 
+def srt_note(log):
+    """For a failed command: what srt's log says about it, "" if nothing."""
+    if failed := SRT_FAILED.search(log):
+        return "\n".join(line for line in failed[0].splitlines() if not line.startswith(LOG_MARK))
+    hosts = dict.fromkeys(REFUSED_HOST.findall(log))
+    if not hosts:
+        return ""
+    return (
+        f"The sandbox refused these hosts: {', '.join(hosts)}. If the project needs "
+        'them, add them to "network" in .claude/autopilot/config.json.'
+    )
+
+
 def run_command(command, cwd):
-    """Runs a shell command. Returns its exit code and the end of its output."""
-    program, env = shell_program(command)
-    with tempfile.TemporaryFile() as output:
+    """Runs a shell command. Returns its exit code and the end of its output,
+    with what the sandbox refused it if it failed."""
+    # All of the command's output goes to stdout, so stderr has only srt's log.
+    program, env = shell_program(f"exec 2>&1\n{command}")
+    if _sandbox:
+        env["SRT_DEBUG"] = "1"
+    with tempfile.TemporaryFile() as output, tempfile.NamedTemporaryFile() as log:
         process = subprocess.Popen(
             program, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
-            stdout=output, stderr=subprocess.STDOUT, start_new_session=True,
+            stdout=output, stderr=log, start_new_session=True,
         )  # fmt: skip
-        note = ""
+        notes = []
         try:
             exit_code = process.wait(COMMAND_MINUTES * 60)
         except subprocess.TimeoutExpired:
             exit_code = STOPPED
-            note = f"\nkilled after {COMMAND_MINUTES} minutes"
+            notes.append(f"killed after {COMMAND_MINUTES} minutes")
         finally:
             if process.poll() is None:
                 stop(process)
         output.seek(0)
         text = output.read().decode(errors="replace").strip()
-    return exit_code, text[-TAIL:] + note
+        if exit_code:
+            notes.append(srt_note(Path(log.name).read_text(errors="replace")))
+    return exit_code, "\n".join(part for part in (text[-TAIL:], *notes) if part)
