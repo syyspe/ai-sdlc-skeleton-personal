@@ -107,6 +107,12 @@ same "cleans up: up to date" "$(git log -1 --format=%s)" "theirs"
 built && set_config 's/"setup": ""/"setup": "true"/' && approves 1
 autopilot
 expect "with a setup" "$out" "$(ending ", with its dependencies installed")"
+built && set_config 's/"setup": ""/"setup": "", "cleanup": "echo down >..\/cleaned"/' && approves 1
+autopilot
+expect "the project's cleanup, before the worktree goes" "$out" "git switch main && git pull
+   (cd $work && echo down >../cleaned)
+   git worktree remove $work"
+same "is left to the user" "$([ -e "$dir/cleaned" ] && echo ran)" ""
 built && by_hand "sed -i '/^## Proof/,\$d' $P; printf '## Proof\n\nNone — a refactor\n' >>$P; git commit -qam x"
 approves 1 && autopilot
 expect "nothing to prove: no page" "$out" "1. Read the PR, its Assumptions first.
