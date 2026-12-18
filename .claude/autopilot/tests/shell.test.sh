@@ -74,6 +74,23 @@ runs on 'sleep 60' "$SOON"
 expect "refused hosts, out of time: named" "$out" "The sandbox refused these hosts: registry.npmjs.org"
 refuse=
 
+# A command that keeps asking for one host never ends by itself.
+refuse='1000 registry.npmjs.org'
+runs on 'echo started; sleep 60'
+same "loops on a host: stopped" "$code" -9
+same "loops on a host: in seconds" "$([ "$seconds" -lt 10 ] && echo yes)" yes
+expect "loops on a host: says why" "$out" "started
+stopped: it kept asking for registry.npmjs.org, which the sandbox refuses
+The sandbox refused these hosts: registry.npmjs.org."
+same "loops on a host: no placeholder left" "$left" ""
+
+# Many refusals, but no host reaches the limit: it runs to its own end.
+refuse='999 registry.npmjs.org
+999 example.com'
+runs on 'sleep 2.5; echo fine'
+same "below the limit: runs on" "$code $out" "0 fine"
+refuse=
+
 runs on 'echo plain; exit 1'
 same "nothing refused: not a word" "$out" "plain"
 
