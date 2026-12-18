@@ -32,11 +32,11 @@ REFUSAL_LINES = 10
 # host (README, fact 29), and why it couldn't run the command at all.
 LOG_MARK = "[SandboxDebug]"
 REFUSED_HOST = re.compile(r"^\[SandboxDebug\] .*blocked to (\S+):\d+$", re.MULTILINE)
+SRT_FAILED = re.compile(r"^(Error: |Process killed by signal).*", re.MULTILINE | re.DOTALL)
 # npm asks a refused host again without end (README, fact 28). Other tools give
 # up after a few tries.
 LOOP_REFUSALS = 1000
 LOOK_SECONDS = 1
-SRT_FAILED = re.compile(r"^(Error: |Process killed by signal).*", re.MULTILINE | re.DOTALL)
 
 # The run's Sandbox once preflight has written it, None when its runs aren't
 # sandboxed. Set once per run, so that every project command is covered
@@ -121,10 +121,16 @@ def wait(process, log):
     while (left := deadline - time.monotonic()) > 0:
         with suppress(subprocess.TimeoutExpired):
             return process.wait(min(LOOK_SECONDS, left)), ""
-        for host, count in Counter(REFUSED_HOST.findall(read(log))).items():
-            if count >= LOOP_REFUSALS:
-                return STOPPED, f"stopped: it kept asking for {host}, which the sandbox refuses"
+        host, count = most_refused(read(log))
+        if count >= LOOP_REFUSALS:
+            return STOPPED, f"stopped: it kept asking for {host}, which the sandbox refuses"
     return STOPPED, f"killed after {COMMAND_MINUTES} minutes"
+
+
+def most_refused(log):
+    """The host srt refused most often, and how often."""
+    counts = Counter(REFUSED_HOST.findall(log))
+    return max(counts.items(), key=lambda item: item[1], default=("", 0))
 
 
 def read(log):
