@@ -44,8 +44,10 @@ repo's lockfile (159 packages), an empty cache and no allowed hosts.
   it on SIGTERM and exits 0, as the real one does, and can log refusals.
 - `.claude/autopilot/tests/shell.test.sh` — new: `run_command` on its own,
   with short limits.
+- `.claude/autopilot/tests/proof.test.sh` — a proof command that runs out of
+  time.
 - `.claude/autopilot/tests/sandbox.test.sh` — a run whose setup loops on a
-  refused host, and a proof command that runs out of time.
+  refused host.
 - `.claude/agents/autopilot-plan.md` — don't fetch.
 - `.claude/autopilot/README.md` — "The sandbox", and new sandbox facts.
 - `.claude/skills/autopilot/SKILL.md` — the row on a refusal, reworded.
@@ -63,7 +65,7 @@ repo's lockfile (159 packages), an empty cache and no allowed hosts.
    reads a negative code as "didn't finish". — test: `shell.test.sh`: at the
    limit, the fake `srt`'s placeholder is gone and the exit code is negative;
    a command that ignores SIGTERM is dead afterwards, with and without the
-   sandbox, and so is a child it left behind. `sandbox.test.sh`: a proof
+   sandbox, and so is a child it left behind. `proof.test.sh`: a proof
    command that runs out of time fails its gate.
 2. **Name the refused hosts.** In the sandbox, `run_command` sets
    `SRT_DEBUG`, puts `exec 2>&1` before the command, and sends `srt`'s
@@ -117,8 +119,8 @@ repo's lockfile (159 packages), an empty cache and no allowed hosts.
 ## Tests
 
 - New: `.claude/autopilot/tests/shell.test.sh` (steps 1–3).
-- Updated: `.claude/autopilot/tests/sandbox.test.sh` (steps 1 and 3), and the
-  fake `srt`.
+- Updated: `.claude/autopilot/tests/proof.test.sh` (step 1),
+  `.claude/autopilot/tests/sandbox.test.sh` (step 3), and the fake `srt`.
 - Failure cases: out of time → stopped, negative exit code, clean worktree;
   SIGTERM ignored → SIGKILL after 5 seconds; host refused → named with
   `network`; loop → stopped early; `srt` can't start → its own error shown.

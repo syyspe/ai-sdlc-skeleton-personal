@@ -5,6 +5,18 @@
 #
 # Logs one line per call to FAKE_DIR/srt.log: the settings file, the
 # command, and GH_TOKEN as the command would see it.
+#
+# Like the real one, it keeps a placeholder file in the working directory
+# while the command runs. On SIGTERM it ends the command, removes the
+# placeholder and exits 0.
 [ "$1" = --settings ] && [ "$3" = -c ] || { echo "fake srt: unexpected $*" >&2; exit 2; }
 echo "settings=$2 gh=[${GH_TOKEN:-}] cmd=$4" >>"$FAKE_DIR/srt.log"
-exec sh -c "$4"
+
+touch .bashrc
+trap 'kill -9 $child; rm -f .bashrc; exit 0' TERM
+sh -c "$4" &
+child=$!
+wait $child
+code=$?
+rm -f .bashrc
+exit $code
