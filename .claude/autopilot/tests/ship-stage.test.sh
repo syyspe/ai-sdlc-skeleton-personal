@@ -66,7 +66,7 @@ expect "one run" "$(body)" "This was the only run."
 expect "run.md says how it ended" "$(summary)" "# 001-export
 
 The PR is open: https://gh.test/1"
-expect "run.md has the agents" "$(summary)" "build: autopilot-build is working (step 1 red)"
+expect "run.md has the agents" "$(summary)" "build: Print it (step 1/2, test)"
 expect "run.md has the gates" "$(summary)" "build step 1 red: ok: the new test fails"
 
 # --- Failures on the way are in the PR, and how a run stopped in run.md.

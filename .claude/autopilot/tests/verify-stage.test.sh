@@ -48,6 +48,7 @@ agent 7 "$DONE" "$FIX" && approves 8
 autopilot
 same "a found bug is fixed" "$code $(calls)" "0 9"
 same "its commit" "$(subjects)" "$BUILT|Fix it"
+expect "says what it is on" "$out" "build: fixing what was found (rework)"
 expect "the builder hears what" "$(cat "$fake/7.prompt")" "under Rework, and commit:
 
 - src/export.sh:1 no quotes"
