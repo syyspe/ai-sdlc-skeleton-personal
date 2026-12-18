@@ -13,7 +13,7 @@ one_try() { set_config 's/"gate_retries": 2/"gate_retries": 0/'; }
 planned && builds 2
 autopilot
 same "succeeds" "$code" 0
-expect "says what to do next" "$out" "The PR is open: https://gh.test/1"
+expect "says what to do next" "$out" "The PR is open, as a draft: https://gh.test/1"
 same "commits" "$(subjects)" "plan|Red: export prints|Print it|Tidy up"
 same "one turn per checkpoint, and two judges" "$(calls)" 6
 expect "names the skills" "$(cat "$fake/2.prompt")" "if your session lists it: simple-code."
