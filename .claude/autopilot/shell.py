@@ -5,6 +5,8 @@ import re
 import signal
 import subprocess
 import tempfile
+import time
+from collections import Counter
 from contextlib import suppress
 from pathlib import Path
 
@@ -30,6 +32,10 @@ REFUSAL_LINES = 10
 # host (README, fact 29), and why it couldn't run the command at all.
 LOG_MARK = "[SandboxDebug]"
 REFUSED_HOST = re.compile(r"^\[SandboxDebug\] .*blocked to (\S+):\d+$", re.MULTILINE)
+# npm asks a refused host again without end (README, fact 28). Other tools give
+# up after a few tries.
+LOOP_REFUSALS = 1000
+LOOK_SECONDS = 1
 SRT_FAILED = re.compile(r"^(Error: |Process killed by signal).*", re.MULTILINE | re.DOTALL)
 
 # The run's Sandbox once preflight has written it, None when its runs aren't
@@ -108,6 +114,24 @@ def srt_note(log):
     )
 
 
+def wait(process, log):
+    """Waits for a command, at most COMMAND_MINUTES. Returns its exit code and
+    why it has to be stopped, "" if it ended by itself."""
+    deadline = time.monotonic() + COMMAND_MINUTES * 60
+    while (left := deadline - time.monotonic()) > 0:
+        with suppress(subprocess.TimeoutExpired):
+            return process.wait(min(LOOK_SECONDS, left)), ""
+        for host, count in Counter(REFUSED_HOST.findall(read(log))).items():
+            if count >= LOOP_REFUSALS:
+                return STOPPED, f"stopped: it kept asking for {host}, which the sandbox refuses"
+    return STOPPED, f"killed after {COMMAND_MINUTES} minutes"
+
+
+def read(log):
+    """By name: the command writes at the position of the file it shares with us."""
+    return Path(log.name).read_text(encoding="utf-8", errors="replace")
+
+
 def run_command(command, cwd):
     """Runs a shell command. Returns its exit code and the end of its output,
     with what the sandbox refused it if it failed."""
@@ -120,17 +144,12 @@ def run_command(command, cwd):
             program, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
             stdout=output, stderr=log, start_new_session=True,
         )  # fmt: skip
-        notes = []
         try:
-            exit_code = process.wait(COMMAND_MINUTES * 60)
-        except subprocess.TimeoutExpired:
-            exit_code = STOPPED
-            notes.append(f"killed after {COMMAND_MINUTES} minutes")
+            exit_code, stopped = wait(process, log)
         finally:
             if process.poll() is None:
                 stop(process)
         output.seek(0)
         text = output.read().decode(errors="replace").strip()
-        if exit_code:
-            notes.append(srt_note(Path(log.name).read_text(errors="replace")))
-    return exit_code, "\n".join(part for part in (text[-TAIL:], *notes) if part)
+        refused = srt_note(read(log)) if exit_code else ""
+    return exit_code, "\n".join(part for part in (text[-TAIL:], stopped, refused) if part)
