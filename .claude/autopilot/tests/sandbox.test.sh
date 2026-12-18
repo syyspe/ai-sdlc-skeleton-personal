@@ -132,6 +132,19 @@ fixture && config "c['setup'] = '''$REFUSED'''"
 autopilot
 same "refused, off: no note" "$(grep -c "may have refused" <<<"$out")" 0
 
+# A setup that loops on a refused host, as npm does: stopped in seconds, and
+# the same command can be run again.
+on && config "c['setup'] = 'sleep 60'" && echo '1000 registry.npmjs.org' >"$fake/refuse"
+for attempt in first second; do
+  SECONDS=0
+  autopilot
+  same "loop, $attempt run: stops in seconds" "$code $([ "$SECONDS" -lt 15 ] && echo soon)" "1 soon"
+  expect "loop, $attempt run: at setup" "$out" "\`sleep 60\` exited -9"
+  expect "loop, $attempt run: names the host" "$out" "The sandbox refused these hosts: registry.npmjs.org."
+  expect "loop, $attempt run: and the key" "$out" 'add them to "network" in .claude/autopilot/config.json'
+  same "loop, $attempt run: worktree clean" "$(git -C "$work" status --porcelain)" ""
+done
+
 # Off: the PR and run.md say so.
 fixture && writes 1 && agent 2 "$PASS" && builds 3
 autopilot

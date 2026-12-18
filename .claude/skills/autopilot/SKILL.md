@@ -136,7 +136,7 @@ passed its gates, once the cause is gone:
 | overlap with another stream | Wait for that one to merge, or settle it under Related streams |
 | the project hasn't decided whether the autopilot runs sandboxed | Ask, as in "The sandbox, the first time" |
 | the sandbox needs a tool that isn't installed | Install it as that section says, or set `"sandbox": false` |
-| the sandbox may have refused something | If the project needs the quoted host or path, add it to `network` or `writable` in `config.json`. If it doesn't, the code was doing something it shouldn't: settle it in the brief or the plan |
+| the sandbox refused, or may have refused, something | If the project needs the named host or path, add it to `network` or `writable` in `config.json`. If it doesn't, the code was doing something it shouldn't: settle it in the brief or the plan |
 | a proof command printed nothing, or the build is `blocked` on the Proof section | The section is wrong, and the build may not change it. Fix the commands in the plan so they show the program's output, commit, and run again |
 
 Work that hadn't passed its gates is in `set-aside.patch` in the run's

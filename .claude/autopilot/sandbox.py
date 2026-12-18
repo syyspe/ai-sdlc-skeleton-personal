@@ -5,7 +5,7 @@ the commands the runner runs itself, through `srt` (@anthropic-ai/sandbox-runtim
 and sandbox-claude.json for the agents' sessions, through `--settings`. The run
 directory isn't writable inside the sandbox, so no agent can loosen its policy.
 
-What the tools did when tried is in the README, facts 20 to 27.
+What the tools did when tried is in the README, facts 20 to 30.
 
     python3 .claude/autopilot/sandbox.py
 

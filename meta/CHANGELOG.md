@@ -4,6 +4,25 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.1.1 — 2026-12-18
+
+A host missing from the autopilot's `network` list now stops a sandboxed run
+in seconds, with the host named. Before, `npm ci` retried it without end
+until the runner's 30-minute limit, and the message said only that it was
+killed. A command the runner stops no longer leaves the sandbox's placeholder
+files in the worktree, which blocked the next run. The autopilot's planner no
+longer runs a `git fetch` that the sandbox refuses. Brief:
+`meta/brief/sandbox-refusals.md`.
+
+Updating:
+- Copy: `.claude/autopilot/` (but its `config.json`), including the new
+  `tests/shell.test.sh`; `.claude/agents/autopilot-plan.md`;
+  `.claude/skills/autopilot/SKILL.md`.
+- Then: if a sandboxed run was killed at its time limit before this version,
+  its worktree may still have empty files such as `.bashrc`, `.gitconfig`
+  and `.mcp.json`. Delete them, or the next run stops at "the worktree is
+  clean".
+
 ## 3.1.0 — 2026-12-17
 
 The autopilot can run a project's code in a sandbox: the agents' Bash
