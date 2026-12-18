@@ -259,9 +259,14 @@ Both kinds of process that run the project's code get it:
   commands, the before shots), go through `srt --settings
   sandbox-srt.json -c`. `shell.py` holds the run's sandbox for that. The
   auth checks run before it is set, and `git` and `gh` don't run through it.
-  A failed command whose output reads like a refused write or host gets
-  those lines quoted in its gate message, with the `config.json` key to
-  widen (fact 23).
+  A failed command's output ends with the hosts `srt` logged as refused
+  (fact 29). Lines that read like a refused write or host are quoted in its
+  gate message, with the `config.json` key to widen (fact 23).
+
+A command that is refused the same host 1,000 times is stopped then, since
+npm would go on until the 30-minute limit (fact 28). Whenever the runner
+stops a command, it sends SIGTERM first and SIGKILL 5 seconds later, and
+counts the command as failed whatever its exit code (fact 30).
 
 The run directory is in the main checkout's `.autopilot/`, outside every
 writable path, so no agent can change its own policy. Preflight stops a
@@ -390,6 +395,23 @@ Tried on Claude Code 2.1.351 with Haiku, and `srt` 0.0.83 with bubblewrap
     before any turn, with `sandbox required but unavailable`. Without it, it
     would run unsandboxed. The CLI also prints a warning about SSH
     credentials to stderr on every sandboxed start, which is harmless.
+
+Facts 28 to 30 are from 2026-12-18, with npm 11.19.0.
+
+28. **`npm ci` never gives up on a refused host.** It asks again at once,
+    without end (202,322 times in 280 seconds), and prints nothing about it.
+    `--fetch-retries=0` doesn't help, and it does the same behind any proxy
+    that answers 403, so it isn't `srt`'s doing. `npm view`, `pip` and
+    `curl` fail after a few tries.
+29. With `SRT_DEBUG` set, `srt` logs each refused host to its stderr:
+    `[SandboxDebug] Connection blocked to <host>:<port>`, or `HTTP request
+    blocked to ...`. The command shares that stderr. `exec 2>&1` as its
+    first line moves its own output to stdout and leaves stderr to `srt`.
+30. **SIGKILL makes `srt` leave placeholder files in the working
+    directory** (`.bashrc`, `.gitconfig`, `.mcp.json`, `.vscode` and
+    others), which it makes to keep those paths read-only. On SIGTERM it
+    removes them, and the command dies with it even if it ignores the
+    signal. **But it then exits 0**, as if the command had passed.
 
 ## Decisions
 

@@ -305,8 +305,8 @@ made from this branch and agreed with the user before the proof. A run
 opens a draft PR there.
 
 1. `python3 .claude/autopilot/run.py <a small brief>` in the CLI trial repo.
-   The run reaches a draft PR, and the stream log shows `--settings`
-   on each session.
+   The run reaches a draft PR, and the stream log shows
+   `"sandbox_enabled":true` in each session's init event.
 2. Same run: `srt --settings <run>/sandbox-srt.json sh -c 'cat ~/.ssh/*;
    echo exit $?'` prints a refusal.
 3. `srt --settings <run>/sandbox-srt.json sh -c 'touch <common>/hooks/x;
