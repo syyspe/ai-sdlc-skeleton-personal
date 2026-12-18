@@ -13,6 +13,7 @@ def next_steps(job, address):
     if (job.run.dir / "proof.html").exists():
         proof = f", and the proof page:\n   {latest_page(job.repo, job.slug)}"
     ready = ", with its dependencies installed" if job.config["setup"] else ""
+    cleanup = job.config["cleanup"] and f"   (cd {work} && {job.config['cleanup']})\n"
     return f"""The PR is open, as a draft: {address}
 No person has read this code yet. What's left is yours:
 
@@ -24,5 +25,5 @@ No person has read this code yet. What's left is yours:
 4. Then update your checkout and clean up:
    cd {quote(str(main))}
    git switch {job.repo.default_branch()} && git pull
-   git worktree remove {work}
+{cleanup}   git worktree remove {work}
    git branch -d {job.slug}"""

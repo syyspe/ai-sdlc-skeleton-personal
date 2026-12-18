@@ -5,6 +5,8 @@ rework_rounds is how often a built branch may go back to the build agent for
 what the verifier or the review found.
 setup is a command that makes a fresh worktree able to run the tests, such as
 "npm ci"; it runs at the start of every run, and may be empty.
+cleanup is a command that takes away what a run leaves outside its worktree,
+such as containers. It is only shown to the user, with the steps that are left.
 test_files are patterns for the project's test files, where * also matches "/".
 Code in them can't be told from tests, so tests need files of their own.
 security_paths are such patterns too, for files that call for a security review
@@ -25,7 +27,7 @@ KEYS = (
     "setup", "gate_retries", "rework_rounds", "test_files", "security_paths",
     "run", "stages",
 )  # fmt: skip
-OPTIONAL = ("before_after", "sandbox", "network", "writable")
+OPTIONAL = ("cleanup", "before_after", "sandbox", "network", "writable")
 LIMITS = ("turns", "usd", "tokens", "minutes")
 WHOLE_NUMBERS = ("turns", "tokens")
 STAGES = ("plan", "plan-check", "build", "verify", "review", "docs")
@@ -45,8 +47,10 @@ def load(path):
     except ValueError as err:
         raise ConfigError(f"{path}: not valid JSON: {err}") from err
     check_keys(config, "config", KEYS, OPTIONAL)
-    if not isinstance(config["setup"], str):
-        raise ConfigError("setup: must be a string")
+    config.setdefault("cleanup", "")
+    for name in ("setup", "cleanup"):
+        if not isinstance(config[name], str):
+            raise ConfigError(f"{name}: must be a string")
     config.setdefault("before_after", True)
     if not isinstance(config["before_after"], bool):
         raise ConfigError("before_after: must be true or false")
