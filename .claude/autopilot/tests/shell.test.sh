@@ -9,10 +9,13 @@ set -uo pipefail
 
 # runs <on|off> <command> [limits]: run_command in an empty folder, in the
 # sandbox or not. limits: Python on the module `shell`, to shorten them. Sets
-# out, code, seconds and left, the files in the folder afterwards.
+# out, code, seconds and left, the files in the folder afterwards. $refuse and
+# $srt_error, if set, go to the fake srt.
 runs() {
   dir=$(mktemp -d -p "$tmp") fake="$dir/fake"
   mkdir "$fake" "$dir/work"
+  if [ -n "${refuse:-}" ]; then echo "$refuse" >"$fake/refuse"; fi
+  if [ -n "${srt_error:-}" ]; then echo "$srt_error" >"$fake/srt.error"; fi
   SECONDS=0
   out=$(cd "$dir/work" && FAKE_DIR="$fake" python3 - "$SOURCE/.claude/autopilot" "$@" <<'PY'
 import sys
@@ -58,5 +61,27 @@ oops"
   runs $sandbox '(trap "" TERM; while :; do sleep 0.2; done) & echo $! >../pid; wait' "$SOON"
   same "$sandbox, child ignores SIGTERM: dead" "$(alive "$dir/pid")" ""
 done
+
+# What the sandbox refused is named when the command fails, from srt's log.
+refuse='3 registry.npmjs.org
+1 example.com'
+runs on 'echo npm says nothing useful; exit 1'
+same "refused hosts: named, the log itself left out" "$out" 'npm says nothing useful
+The sandbox refused these hosts: registry.npmjs.org, example.com. If the project needs them, add them to "network" in .claude/autopilot/config.json.'
+runs on 'echo fine'
+same "refused hosts, but it passed: not a word" "$out" "fine"
+runs on 'sleep 60' "$SOON"
+expect "refused hosts, out of time: named" "$out" "The sandbox refused these hosts: registry.npmjs.org"
+refuse=
+
+runs on 'echo plain; exit 1'
+same "nothing refused: not a word" "$out" "plain"
+
+srt_error='Error: srt.json does not hold a valid config
+Refusing to run with the built-in defaults'
+runs on 'echo never'
+same "srt can't start: exit code" "$code" 1
+same "srt can't start: its own error" "$out" "$srt_error"
+srt_error=
 
 finish
