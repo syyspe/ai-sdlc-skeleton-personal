@@ -134,27 +134,65 @@ Either way, the change is left uncommitted in this checkout, which is where
 PR, so the choice holds for everyone. Once it's committed with `true`, a
 teammate's run without the tools stops and says what to install.
 
-## 5. Give the command
+## 5. Offer to start the run
 
-From the main checkout, in a terminal of its own, since it runs for minutes to
-hours:
+If the stream's branch is checked out in the main checkout, switch that to the
+default branch first: the autopilot works in a worktree beside the checkout.
+Then ask, as its own question, with `run.usd` from `config.json`:
+
+> The brief is ready. Start the autopilot on `<slug>` now? It works for
+> minutes to hours, costs at most <usd> USD, and ends in a draft PR for you to
+> read. I'd run it in the background here and tell you how it goes. This
+> session has to stay open.
+
+**On no**, give the command, for a terminal of its own, from the main checkout:
 
 ```
 python3 .claude/autopilot/run.py <slug>
 ```
 
-If the stream's branch is checked out there, switch to the default branch
-first: the autopilot works in a worktree beside the checkout. Say what it may
-cost at most (`run.usd` in `config.json`) and that it ends in a draft PR for
-the user to read, with a proof page at `.autopilot/proof/<slug>.html`, and
-the steps left to the user, from trying the change to removing the worktree.
-Or it stops and says why.
+It ends in the same PR and prints the steps left to the user, or it stops and
+says why.
+
+**On yes:**
+
+1. Run that command with the Bash tool, in the background, from the main
+   checkout. Not under Monitor: that ends after a while, and the run with it.
+2. If there is a Monitor tool, follow the task's output file with it, for the
+   30 minutes it allows:
+   `python3 .claude/autopilot/updates.py <the task's output file>`.
+   If it expires while the run goes on, start it again.
+3. Tell the user how to stop the run: ask you to, or stop the background
+   task. The same command continues it.
+
+### While it runs
+
+Pass each update on in one short line. A failed gate is normal: the runner
+sends it back to the agent, and stops by itself if that doesn't help. Change
+nothing in the stream meanwhile, neither its worktree nor its branch. The user
+can go on with other work here.
+
+### When it ends
+
+Stop the Monitor if it's still going, and read the end of the output. By the
+exit code:
+
+- **0**: the PR is open. Give its address, the plan's Assumptions in a line
+  each (`git show <slug>:plans/<slug>.plan.md`), since those are the decisions
+  made without the user, and the next steps as printed, from trying the
+  change to removing the worktree. The proof page is
+  `.autopilot/proof/<slug>.html`.
+- **1**: it stopped. Go on with the next section, unless the user stopped it.
+- **2**: it didn't start. The output says what to settle, most often in
+  `config.json`.
 
 ## When a run stopped
 
 Read the newest `.autopilot/runs/<slug>/*/run.md`, then the last lines of
-`gates.jsonl` next to it. The same command continues from the last commit that
-passed its gates, once the cause is gone:
+`gates.jsonl` next to it. Say why it stopped, and settle that with the user.
+An answer goes into the brief or the plan, committed on the stream's branch, in
+its worktree if it has one. The same command then continues from the last
+commit that passed its gates. Ask before starting it again, as in 5:
 
 | It says | Do |
 |---|---|
