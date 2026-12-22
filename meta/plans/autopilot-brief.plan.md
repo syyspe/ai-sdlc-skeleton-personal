@@ -169,6 +169,11 @@ about 1. It opens a real draft PR.
 14. `grep -n '/autopilot' README.md .claude/autopilot/README.md
     .claude/skills/sdlc/SKILL.md` — the new way in.
 
+**Done on 2026-12-22**, in `autopilot-trial-cli` (PR #6 there, 1.37 USD): 1, 2,
+4 to 9, 13 and 14, with one rework after the verifier. Not done with a real
+run: 10, 11 and 12, and an open question left to the planner in 3. 12 was tried
+with a fake agent, stopped as a real background task.
+
 ## Version
 
 **3.3.0**, minor: new capability that copies across cleanly. Changelog: Copy

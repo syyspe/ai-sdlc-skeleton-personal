@@ -4,6 +4,28 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.3.0 — 2026-12-22
+
+`/autopilot <what to build>` starts a new brief that is ready for an unattended
+run in one go: it writes it with the user, holding each answer against what
+the autopilot needs, and checks the project. Then it offers to start the run,
+which goes on in the background of the session. The session reports each stage
+and failed gate, and helps on when the run stops. `/autopilot <slug>` still
+checks a brief that exists, and the command for a terminal still works.
+Stopping the background task, or any SIGTERM, now ends a run cleanly. Brief:
+`meta/brief/autopilot-brief.md`.
+
+Updating:
+- Copy: `.claude/autopilot/` (but its `config.json`), including the new
+  `updates.py` and `tests/updates.test.sh`; `.claude/agents/autopilot-plan.md`;
+  `.claude/skills/autopilot/SKILL.md`; `.claude/skills/sdlc/SKILL.md`;
+  `.claude/skills/README.md`.
+- Merge by hand: `README.md` — the autopilot section's first three steps
+  (write the brief, check it, start the run) are now two: `/autopilot` with
+  what to build, and a yes to its offer to start. The table's line for
+  `.claude/skills/autopilot/` says so too. Optional: a repo that rewrote or
+  dropped that section can leave it out.
+
 ## 3.2.0 — 2026-12-18
 
 A finished autopilot run ends with what is left to do, with the stream's own
