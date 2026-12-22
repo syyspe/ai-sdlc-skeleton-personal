@@ -17,7 +17,7 @@ from config import STAGES
 
 STAGE = re.compile(rf"^({'|'.join(STAGES)}): (?!ok: |FAILED: )")
 FAILED = re.compile(r"^[\w -]+: FAILED: ")
-END = "Used: "  # run.py prints it however a run ends
+END = "Used: "  # printed when a run finishes, stops or crashes
 LOOK_SECONDS = 1
 
 

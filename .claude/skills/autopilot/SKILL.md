@@ -192,7 +192,9 @@ Read the newest `.autopilot/runs/<slug>/*/run.md`, then the last lines of
 `gates.jsonl` next to it. Say why it stopped, and settle that with the user.
 An answer goes into the brief or the plan, committed on the stream's branch, in
 its worktree if it has one. The same command then continues from the last
-commit that passed its gates. Ask before starting it again, as in 5:
+commit that passed its gates. Ask before starting it again, as in 5.
+
+What to do depends on the cause:
 
 | It says | Do |
 |---|---|
