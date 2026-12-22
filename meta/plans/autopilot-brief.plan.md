@@ -21,10 +21,12 @@ On 2026-12-22, with Claude Code 2.1.355 on WSL2:
   what the session should rely on.
 - **Interrupting an agent can take longer than 1.4 seconds.** Ctrl-C gives it
   up to 30 to send its result. A stop by SIGTERM has to kill it instead.
-- **Whether background tasks have a time limit** is still being measured, with
-  one that runs for 11 minutes: a foreground command is limited to 10. A
-  watcher (the Monitor tool) ends after 30 minutes at most, and is then started
-  again.
+- **A background task isn't held to a foreground command's 10 minutes**: one of
+  11 minutes ran to its end. A longer one wasn't tried. A watcher (the
+  Monitor tool) ends after 30 minutes at most, and is then started again.
+- **After step 1, the same stop ends a run cleanly**: `run.py` with a fake
+  agent that ignores interrupts, stopped as a background task, wrote `run.md`
+  and left no agent.
 - **The lines can be matched.** A stage's turn is `<stage>: <what it does>`,
   with a stage from `config.py`'s `STAGES`; a gate is `...: ok: <gate>` or
   `...: FAILED: <gate>`. Each run ends with a `Used:` line. `run.py` needs no
