@@ -44,6 +44,7 @@ On 2026-12-22, with Claude Code 2.1.355 on WSL2:
   stop; `tests/updates.test.sh` — new.
 - `.claude/skills/autopilot/SKILL.md` — the new way in, the start and the
   reactions.
+- `.claude/agents/autopilot-plan.md` — what `Left to the planner:` means.
 - `.claude/skills/sdlc/SKILL.md` — "Unattended" names the way in.
 - `.claude/autopilot/README.md`, `README.md`, `.claude/skills/README.md` —
   docs.
@@ -79,7 +80,8 @@ On 2026-12-22, with Claude Code 2.1.355 on WSL2:
    - The interview is `stages/1-brief.md`'s, except its handoff, with the
      readiness list applied to each answer. What doesn't suit the autopilot
      is said at once, with the regular process as the way on. An open
-     question that stays is marked `Left to the planner:`.
+     question that stays is marked `Left to the planner:`, which the planner
+     agent is told to decide by itself.
    - The project checks, then the commit of the brief alone, then back to
      the default branch.
    — test: none: instructions only.
@@ -169,5 +171,6 @@ about 1. It opens a real draft PR.
 
 **3.3.0**, minor: new capability that copies across cleanly. Changelog: Copy
 for `.claude/autopilot/` (but its `config.json`), `.claude/skills/autopilot/`,
-`.claude/skills/sdlc/SKILL.md` and `.claude/skills/README.md`. Merge by hand,
+`.claude/skills/sdlc/SKILL.md`, `.claude/skills/README.md` and
+`.claude/agents/autopilot-plan.md`. Merge by hand,
 optional: `README.md`. Nothing for the `skeleton_only` list.
