@@ -118,6 +118,24 @@ approves 1 && autopilot
 expect "nothing to prove: no page" "$out" "1. Read the PR, its Assumptions first.
 2. Try it."
 
+same "nothing found: no section" "$(body | grep -c 'Found along the way')" 0
+
+# --- Problems found along the way are the user's to decide on.
+built && by_hand "printf '# Found along the way — x\n\n- old bug (found in build)\n' >$FOUND
+git add -A; git commit -qm found" && approves 1
+autopilot
+expect "the PR lists what was found" "$(body)" "## Found along the way, not caused by this change
+
+- old bug (found in build)
+
+"
+same "its file isn't unplanned" "$(body | grep -c "^- .$FOUND")" 0
+expect "the ending says what to do with it" "$out" ".autopilot/proof/001-export.html.
+   It lists problems that this change didn't cause. To pick the ones that become
+   briefs, start claude in the worktree below and ask for it. After the merge, a
+   session on the default branch reminds you.
+2. Try it."
+
 # --- Failures on the way are in the PR, and how a run stopped in run.md.
 built && agent 1 '{"verdict": "FAIL", "findings": ["x"], "found": []}'
 agent 2 "$DONE" "echo '# f' >>src/export.sh; git commit -qam Fix -m 'Step: 1'"
