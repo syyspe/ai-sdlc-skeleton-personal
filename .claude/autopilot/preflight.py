@@ -1,5 +1,7 @@
 """What has to hold before an agent is started. No agent can fix any of it."""
 
+import subprocess
+
 from build_gates import (
     edited_tests_gate,
     green_tests,
@@ -12,12 +14,12 @@ from gates import Result, command_gate
 from progress import next_task
 from repo import DEFAULT, open_worktree, stream_ref
 from sandbox import missing_problem, write_policy
-from shell import Stopped, run_command, sandbox_commands
+from shell import Stopped, sandbox_commands
 from ship import pr_problem, push_problem
 
 STAGE = "preflight"
 MARKER = ".claude/.bootstrapped"
-STREAMS = "bash .claude/skills/sdlc/streams.sh"
+STREAMS = ".claude/skills/sdlc/streams.sh"
 
 
 def preflight(job):
@@ -92,14 +94,18 @@ def brief_problem(job):
 
 def needs_problem(job):
     """What the stream waits for: streams.sh ends its line with it."""
-    exit_code, output = run_command(STREAMS, job.repo.path)
-    if exit_code:
-        return f"`{STREAMS}` exited {exit_code}:\n{output}"
-    lines = [line.split("\t") for line in output.splitlines()]
-    last = next((fields[-1] for fields in lines if fields[0] == job.slug), "")
-    if not last.startswith("waiting for"):
-        return ""
-    return f"{job.slug} is {last}. Merge that first, or correct `needs:` in {job.brief}"
+    done = subprocess.run(
+        ["bash", STREAMS], cwd=job.repo.path, capture_output=True, encoding="utf-8"
+    )
+    if done.returncode:
+        return f"{STREAMS} exited {done.returncode}:\n{done.stderr}"
+    lines = [line.split("\t") for line in done.stdout.splitlines()]
+    last = next((fields[-1] for fields in lines if fields[0] == job.slug), None)
+    if last is None:
+        return f"{STREAMS} doesn't list {job.slug}"
+    if last.startswith("waiting for"):
+        return f"{job.slug} is {last}. Merge that first, or correct `needs:` in {job.brief}"
+    return ""
 
 
 def dirt_problem(worktree):
