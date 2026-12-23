@@ -35,6 +35,10 @@ fixture && needs 002-typo && publish
 stops "unknown need" "waiting for 002-typo (no such stream)"
 fixture && git checkout -q -b 001-export && needs 002-typo && commit needs && git checkout -q main
 stops "unmet need on the stream's branch" "waiting for 002-typo"
+fixture && needs 002-typo
+for n in {100..299}; do echo x >"brief/$n-a-brief-that-waits-its-turn.md"; done
+publish
+stops "unmet need among many streams" "waiting for 002-typo"
 fixture && needs 002-other && echo plan >plans/002-other.plan.md && publish
 autopilot
 expect "met need: goes on" "$(gate_log)" "the streams it needs are done"
