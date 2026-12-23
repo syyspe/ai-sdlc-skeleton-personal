@@ -4,6 +4,29 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.4.0 — 2026-12-23
+
+One way to split work that is too big for one stream. Stage 1 has a split step:
+one brief per stream, and what they share in a temporary
+`brief/split-<name>.md`, all in one backlog PR. A brief can name the streams
+that have to merge before it starts, `needs: [007-csv-export]`, and
+`streams.sh` says whether it is ready or what it waits for. The session start
+and `/sdlc` offer only the ready ones, and the autopilot refuses one that is
+waiting. No state is kept by hand. Brief: `meta/brief/split-streams.md`.
+
+Updating:
+- Copy: `.claude/skills/sdlc/`, including the new `stages/1-split.md` and
+  `streams.test.sh`; `.claude/hooks/session-start-check.sh` and its test;
+  `.claude/autopilot/` (but its `config.json`);
+  `.claude/skills/autopilot/SKILL.md`; `.claude/skills/worktree/SKILL.md`;
+  `.claude/skills/README.md`; `brief/TEMPLATE.md`; `brief/README.md`; the new
+  `brief/TEMPLATE.split.md`. Briefs already written work as they are: one
+  without `needs` waits for nothing.
+- Then: if unstarted briefs name streams they depend on only in their text,
+  add a `needs:` line to each, then run
+  `bash .claude/skills/sdlc/streams.sh HEAD` to check it. Split documents the
+  project already has can stay where they are.
+
 ## 3.3.0 — 2026-12-22
 
 `/autopilot <what to build>` starts a new brief that is ready for an unattended
