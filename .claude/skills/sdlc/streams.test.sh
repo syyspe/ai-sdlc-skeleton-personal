@@ -98,5 +98,35 @@ line "read at a ref" 014-later $'not started\twaiting for 002-open'
 ref=""
 git checkout -q master
 
+# --- Split documents. Every stream done: finished. Anything else: no line.
+
+# split <name> <table row>...
+split() {
+  name=$1 && shift
+  {
+    printf '# Split\n\nNeeds `002-open`.\n\n## Streams\n\n'
+    printf '| Stream | Needs | Why there |\n|---|---|---|\n'
+    printf '%s\n' "$@"
+    printf '\n## Decisions\n\n| Stream | Choice |\n|---|---|\n| `002-open` | x |\n'
+  } >"brief/split-$name.md"
+}
+brief 015-done
+echo plan >plans/015-done.plan.md
+split all '| `001-done` | — | first |' '| `015-done` | 001 | needs `002-open` |'
+split open '| `001-done` | — | first |' '| `002-open` | — | second |'
+split later '| `001-done` | — | first |' '| later: a redesign | — | last |'
+split typo '| `001-done` | — | first |' '| `099-typo` | — | last |'
+split empty
+commit splits
+
+line "split, all done" split-all $'finished\tbrief/split-all.md'
+others=$(bash "$SCRIPT" | grep '^split-' | grep -v '^split-all')
+if [ -z "$others" ]; then
+  pass=$((pass + 1))
+else
+  fail=$((fail + 1))
+  printf 'FAIL: unfinished splits listed:\n%s\n' "$others"
+fi
+
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
