@@ -71,8 +71,8 @@ updated in its Ship session instead, by Stage 4's docs step.
 
 **Dropping a brief.** Delete `brief/<slug>.md` in a PR (a backlog PR is
 fine); history keeps it. In the same PR, take its slug out of other briefs'
-`needs`, and its row out of the split's table. If its branch exists, delete that too, or it keeps
-showing as in progress. Don't add a status field for it.
+`needs`, and its row out of the split's table. If its branch exists, delete
+that too, or it keeps showing as in progress. Don't add a status field for it.
 
 | Stage | Artifact | Instructions | Ends when | Next session |
 |---|---|---|---|---|
