@@ -42,6 +42,12 @@ until its parent has merged, then syncs onto the default branch the same way.
    nothing to do. Writing docs is this step's job, not a return to Stage 3.
    The docs commit lands after `/review` has run, so `doc-check` is the check
    on it — don't run `/review` again for it.
+   **If the stream belongs to a split** (`brief/split-<name>.md`), run
+   `streams.sh`. When every other stream in its table is done and it has no
+   `later` row, this is the last one: move what is still true into `docs/`,
+   following the document skill, and delete the file. Otherwise leave it.
+   Work this stream found for the split becomes a brief with its `needs` and
+   a row in the table, or a `later` row, in this PR.
 6. **Ship.** `git push -u origin <slug> && gh pr create`. The default branch is
    PR-only and `default-branch-guard.sh` blocks a direct push, even for a
    one-line change.

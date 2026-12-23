@@ -76,7 +76,7 @@ Existing hooks keep running as guardrails.
 
 | Stage | Agent | Gates, checked by the runner |
 |---|---|---|
-| Preflight | none | `config.json` says whether to sandbox (before anything else; `run.py` exits 2 without it); with the sandbox on, its tools are installed; repo bootstrapped; brief committed, with no template placeholders; worktree clean; setup command works; test command set and green, with E2E if set (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; the stream has no open or merged PR; origin would take a push of the branch; no other run on this slug |
+| Preflight | none | `config.json` says whether to sandbox (before anything else; `run.py` exits 2 without it); with the sandbox on, its tools are installed; repo bootstrapped; brief committed, with no template placeholders; every stream in its `needs` done; worktree clean; setup command works; test command set and green, with E2E if set (red, when the build continues after a `Red:` commit), lint passes too, and neither leaves files behind; `claude` and `gh` authenticated; the stream has no open or merged PR; origin would take a push of the branch; no other run on this slug |
 | Plan | `autopilot-plan` | Plan committed and the only file changed; required sections present, no placeholders; the Work order's steps are numbered 1, 2, 3 and each says `test:`; the Proof section says None, or each entry gives a command or an `e2e` test in backticks or says None, and an `e2e` test has an E2E command to run it; no overlap with another stream's Affected files, unless the brief's Related streams names that stream |
 | Plan check | `autopilot-plan-check` (fresh, read-only) | Verdict PASS. It stands in for the user approving `ExitPlanMode`: does the plan cover each item of the brief's "What done looks like", and can it be built from the file alone |
 | Build: red, per step | `autopilot-build` | One new commit, subject `Red:`; it touches tests, by `test_files` in `config.json` (plus stubs, which are listed in the log); **the runner runs the tests and they fail** |
@@ -96,7 +96,9 @@ has only the green checkpoint.
 
 On every stage: no commit touches `.claude/`, `.github/`, `REVIEW.md` or the
 brief, so an agent can't loosen its own gates. A brief that needs those files is not
-autopilot work.
+autopilot work. For the same reason a run never edits or deletes a split's
+shared document (`brief/split-<name>.md`): when the last stream was built
+here, the next session on the default branch says that it's finished.
 
 **A failed gate** goes back to the same session with its output, up to
 `gate_retries` times per gate, then the run stops. After a fix all the stage's

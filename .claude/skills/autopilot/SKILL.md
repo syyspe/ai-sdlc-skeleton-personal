@@ -17,7 +17,7 @@ or usage window: never start one without a yes to that run.
   that branch.
 - **Anything else**: a new brief, about what the user typed if they typed
   something. `bash .claude/skills/sdlc/streams.sh` lists the streams; if one
-  of its not-started briefs is this work, offer that one instead.
+  of its ready briefs is this work, offer that one instead.
 
 ## 2. Write a new brief
 
@@ -53,6 +53,10 @@ only what isn't right:
   and each gap you see, ask: would a wrong guess mean building the wrong
   thing? If so, the user answers it now.
 - **It fits one PR.** Two features that could merge separately are two briefs.
+  Work that needs several streams is split first, interactively:
+  `.claude/skills/sdlc/stages/1-split.md`.
+- **The streams it needs have merged.** `streams.sh` shows a stream's unmet
+  `needs`, and the run won't start on one that has any.
 - **It doesn't need files the autopilot may not change:** `.claude/`,
   `.github/`, `REVIEW.md`, or the Test, Lint and E2E commands in `CLAUDE.md`. Such
   work is done interactively.
@@ -203,6 +207,7 @@ What to do depends on the cause:
 | still fails after rework | Settle those findings by hand first. The next run judges afresh and may miss them |
 | a limit was reached | Look at what used it up before raising it in `config.json` |
 | usage window reached | Run it again after the reset |
+| the stream is waiting for another | Merge that one first, or correct `needs:` in the brief |
 | overlap with another stream | Wait for that one to merge, or settle it under Related streams |
 | the project hasn't decided whether the autopilot runs sandboxed | Ask, as in "The sandbox, the first time" |
 | the sandbox needs a tool that isn't installed | Install it as that section says, or set `"sandbox": false` |

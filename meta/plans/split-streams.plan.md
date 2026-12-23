@@ -23,7 +23,8 @@ date: 2026-12-23
 - `.claude/skills/sdlc/stages/1-brief.md`, `2-plan.md`, `4-ship.md`,
   `.claude/skills/sdlc/SKILL.md` — the rules around it.
 - `.claude/skills/autopilot/SKILL.md`, `.claude/autopilot/README.md`,
-  `.claude/skills/worktree/SKILL.md`, `brief/README.md` — docs.
+  `.claude/skills/worktree/SKILL.md`, `.claude/skills/README.md`,
+  `brief/README.md` — docs.
 - At Ship: `.claude/skeleton.json`, `plugin/.claude-plugin/plugin.json`,
   `meta/CHANGELOG.md`.
 
@@ -57,14 +58,19 @@ date: 2026-12-23
 3. **The session start.** "Not started" lists only the ready streams, and
    "Waiting for another stream" lists the others with what they wait for. Only
    a ready one makes it suggest starting a brief. A finished split adds a line
-   saying which file to fold into the docs and delete.
+   saying which file to fold into the docs and delete. A backlog branch names
+   `1-split.md` beside `1-brief.md`.
    — test: `session-start-check.test.sh`: ready and waiting apart, only
    waiting ones, a finished split
 4. **The autopilot's preflight.** After "the brief is ready", the gate "the
    streams it needs are done" runs `streams.sh` and stops on the stream's
-   `waiting for`. The script stays the only reader of `needs:`.
+   `waiting for`. The script stays the only reader of `needs:`. The gate reads
+   all of its output, not through `run_command`, which keeps only the end: with
+   200 briefs that let a blocked stream through. A stream the script doesn't
+   list stops the run too.
    — test: `preflight.test.sh`: unmet, with the brief on the default branch
-   and on its own branch, stops and starts no agent; met goes on
+   and on its own branch, stops and starts no agent; so does one among 200
+   others; met goes on
 5. **The split step and its template.**
    - `1-split.md`: when to split; how to cut (one plan and one PR per stream,
      blocking decisions first, streams that change the same files in sequence

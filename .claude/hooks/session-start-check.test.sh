@@ -142,6 +142,7 @@ fi
 
 git -C "$repo" checkout -q -b backlog-ideas
 check 'a backlog branch'
+check '1-split.md'
 
 git -C "$repo" checkout -q -b docs-audit-2026-01-01
 check 'a documentation branch'

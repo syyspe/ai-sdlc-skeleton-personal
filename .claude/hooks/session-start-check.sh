@@ -147,7 +147,8 @@ no plans and no code.
 Next: write each brief as brief/<slug>.md from brief/TEMPLATE.md, each taking
 its own sequence number (the sdlc skill says how), interviewing the user one
 question at a time, and commit them. Then ship by Stage 4's light path. Full
-instructions: .claude/skills/sdlc/stages/1-brief.md
+instructions: .claude/skills/sdlc/stages/1-brief.md, or 1-split.md beside it
+when the briefs are one piece of work cut into streams.
 
 $HOWTO"
     ;;
