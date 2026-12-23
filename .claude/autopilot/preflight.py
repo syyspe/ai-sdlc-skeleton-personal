@@ -12,11 +12,12 @@ from gates import Result, command_gate
 from progress import next_task
 from repo import DEFAULT, open_worktree, stream_ref
 from sandbox import missing_problem, write_policy
-from shell import Stopped, sandbox_commands
+from shell import Stopped, run_command, sandbox_commands
 from ship import pr_problem, push_problem
 
 STAGE = "preflight"
 MARKER = ".claude/.bootstrapped"
+STREAMS = "bash .claude/skills/sdlc/streams.sh"
 
 
 def preflight(job):
@@ -32,6 +33,7 @@ def preflight(job):
     require(Result("the stream has no PR", pr_problem(job)))
     require(Result("the remote is readable", remote_problem(job.repo)))
     require(Result("the brief is ready", brief_problem(job)))
+    require(Result("the streams it needs are done", needs_problem(job)))
     worktree = open_worktree(job.repo, job.slug)
     require(Result("the worktree is clean", dirt_problem(worktree)))
     require(Result("origin takes the branch", push_problem(worktree, job.slug)))
@@ -86,6 +88,18 @@ def brief_problem(job):
     if left:
         return f"{job.brief} still has template text:\n" + "\n".join(left)
     return ""
+
+
+def needs_problem(job):
+    """What the stream waits for: streams.sh ends its line with it."""
+    exit_code, output = run_command(STREAMS, job.repo.path)
+    if exit_code:
+        return f"`{STREAMS}` exited {exit_code}:\n{output}"
+    lines = [line.split("\t") for line in output.splitlines()]
+    last = next((fields[-1] for fields in lines if fields[0] == job.slug), "")
+    if not last.startswith("waiting for"):
+        return ""
+    return f"{job.slug} is {last}. Merge that first, or correct `needs:` in {job.brief}"
 
 
 def dirt_problem(worktree):
