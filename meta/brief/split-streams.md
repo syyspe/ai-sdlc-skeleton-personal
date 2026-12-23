@@ -49,6 +49,8 @@ such documents, four in job-app and three in django-m:
    PR. A stream too vague to brief stays in the document as a "later" row.
 9. A stream that finds more work for the split adds a brief with its `needs`,
    or a "later" row, in its own PR.
+10. The last stream of a split moves what is still true in the shared document
+    into the regular docs, and deletes it in its own PR.
 
 ## Approach
 
@@ -60,6 +62,9 @@ such documents, four in job-app and three in django-m:
   commits and falls behind.
 - **Order comes from `needs`**, so numbers only have to be unique and
   suffixes like `035a` aren't needed.
+- **The shared document is temporary.** Rejected: keeping it as the feature's
+  design record. job-app's `job-search-agent.md` is 842 lines, and every later
+  change has to update it as well as the subsystem docs.
 
 **Downstream cost:** expected to be copying the changed files, and a minor
 version. `needs` is optional, so existing briefs stay valid. Existing split
@@ -74,7 +79,5 @@ documents can stay as they are. Nothing here goes on `skeleton_only`.
 
 ## Open questions
 
-- What happens to the shared document when every stream is done?
-  `job-search-agent.md` is 842 lines and overlaps the subsystem docs.
-  Proposed: the last stream moves what is still true into those docs and
-  deletes it.
+- How a stream knows it is the last one, when two can be open at once and
+  "later" rows may remain. The plan decides.
