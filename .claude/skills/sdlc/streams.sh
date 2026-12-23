@@ -114,8 +114,9 @@ slugs | sort -u | while read -r slug; do
   ref=$(branch_of "$slug")
   waits=$(waits_of "${ref:-$base}" "$slug")
   if [ -n "$ref" ]; then
-    printf '%s\tin progress\t%s (%s)%s\n' \
-      "$slug" "$(stage_of "$ref" "$slug")" "$ref" "${waits:+$'\t'$waits}"
+    printf '%s\tin progress\t%s (%s)' "$slug" "$(stage_of "$ref" "$slug")" "$ref"
+    [ -z "$waits" ] || printf '\t%s' "$waits"
+    echo
   else
     printf '%s\tnot started\t%s\n' "$slug" "${waits:-ready}"
   fi
