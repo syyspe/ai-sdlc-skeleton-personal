@@ -14,6 +14,9 @@ follow `1-split.md` instead.
 If it can't start before another stream has merged, name that one in the
 frontmatter's `needs`, by its whole slug.
 
+If you come across a problem that this stream didn't cause and won't fix, record
+it in `brief/found-<branch>.md`: `SKILL.md` "Problems found along the way".
+
 Commit it. That commit ends the stage.
 
 On a `backlog-*` branch (`SKILL.md` "Which streams exist"), write as many

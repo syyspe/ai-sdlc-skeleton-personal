@@ -7,9 +7,9 @@
 #      skill instead, on every branch.
 #   2. Configured repo — report where the current branch stands in the loop
 #      and what the next action is (on the default branch: which streams
-#      are in progress, ready to start or waiting for another, and which splits
-#      are finished or found problems undecided, via the sdlc skill's streams.sh).
-#      The stage is derived from the artifact
+#      are in progress, ready to start or waiting for another, which splits
+#      are finished, and which found problems are undecided, via the sdlc
+#      skill's streams.sh). The stage is derived from the artifact
 #      chain itself — which of brief/plan are committed in HEAD for the
 #      branch slug, and whether code has landed since the plan commit —
 #      never from separate state and never from an approval flag. Every
