@@ -49,6 +49,7 @@ brief 008-list $'needs:\n  - 002-open'
 brief 009-bare 'needs: 002-open'
 brief 010-body
 printf '\nneeds: [002-open]\n' >>brief/010-body.md
+printf '# Title\n\nneeds: [002-open]\n' >brief/016-plain.md
 brief 011-active 'needs: [002-open]'
 commit briefs
 
@@ -61,6 +62,7 @@ line "partly met" 006-partly $'not started\twaiting for 002-open, 003-empty'
 line "unknown stream" 007-typo $'not started\twaiting for 099-typo (no such stream)'
 line "a list over several lines" 008-list $'not started\twaiting for an unreadable needs line'
 line "no brackets" 009-bare $'not started\twaiting for an unreadable needs line'
+line "no frontmatter" 016-plain $'not started\tready'
 line "needs in the body" 010-body $'not started\tready'
 
 # In progress: the needs come from the stream's own branch.
