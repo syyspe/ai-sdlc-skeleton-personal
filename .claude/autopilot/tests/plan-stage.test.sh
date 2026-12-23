@@ -41,7 +41,7 @@ fixture
 plan | sed '/^## Assumptions/,/^None/d' >"$fake/plan-gap"
 agent 1 "$DONE" "cp '$fake/plan-gap' plans/001-export.plan.md; git add -A; git commit -qm plan"
 change_plan 2 's/^## Tests/## Assumptions\n\nNone\n\n&/'
-agent 3 '{"verdict": "FAIL", "findings": ["step 1 is vague"]}'
+agent 3 '{"verdict": "FAIL", "findings": ["step 1 is vague"], "found": []}'
 change_plan 4 's/Print it/Print it as CSV/'
 agent 5 "$PASS"
 builds 6
@@ -102,6 +102,11 @@ autopilot
 same "a plan with a found problem" "$code" 0
 same "keeps the found problem" "$(git -C "$work" show "HEAD:$FOUND")" "- old bug"
 
+fixture && writes 1 && agent 2 "${PASS/\"found\": []/\"found\": [\"old bug\"]}" && builds 3
+autopilot
+same "what the plan check found is recorded" "$code $(git -C "$work" show "HEAD:$FOUND" | tail -1)" \
+  "0 - old bug (found in plan-check)"
+
 # --- Overlap with another stream.
 # other_stream <file it changes>
 other_stream() {
@@ -127,7 +132,7 @@ same "a stream beside it is no overlap" "$code" 0
 
 # --- Retries, and agents that don't finish.
 fixture && writes 1
-for call in 2 4 6; do agent $call '{"verdict": "FAIL", "findings": ["no"]}'; done
+for call in 2 4 6; do agent $call '{"verdict": "FAIL", "findings": ["no"], "found": []}'; done
 for call in 3 5; do agent $call "$DONE"; done
 autopilot
 expect "gives up after the retries" "$out" "gate 'the plan check' failed 3 times. The last time:

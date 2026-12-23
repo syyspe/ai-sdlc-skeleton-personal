@@ -36,8 +36,8 @@ stopped() {
 
 # --- From a brief to a PR.
 fixture && writes 1 && agent 2 "$PASS" && builds 3
-agent 6 '{"verdict": "PASS WITH CONCERNS", "findings": ["odd name"]}'
-agent 7 '{"important": [], "nits": ["long line"]}'
+agent 6 '{"verdict": "PASS WITH CONCERNS", "findings": ["odd name"], "found": []}'
+agent 7 '{"important": [], "nits": ["long line"], "found": []}'
 autopilot
 same "ships" "$code $(calls)" "0 7"
 # ending [with its dependencies] [proof page]: what a finished run says.
@@ -119,7 +119,7 @@ expect "nothing to prove: no page" "$out" "1. Read the PR, its Assumptions first
 2. Try it."
 
 # --- Failures on the way are in the PR, and how a run stopped in run.md.
-built && agent 1 '{"verdict": "FAIL", "findings": ["x"]}'
+built && agent 1 '{"verdict": "FAIL", "findings": ["x"], "found": []}'
 agent 2 "$DONE" "echo '# f' >>src/export.sh; git commit -qam Fix -m 'Step: 1'"
 echo simple-code >"$fake/2.skills" && approves 3
 autopilot

@@ -114,8 +114,8 @@ agent() {
 
 DONE='{"status": "done", "reason": ""}'
 BLOCKED='{"status": "blocked", "reason": "stop here"}'
-PASS='{"verdict": "PASS", "findings": []}'
-CLEAN='{"important": [], "nits": []}'
+PASS='{"verdict": "PASS", "findings": [], "found": []}'
+CLEAN='{"important": [], "nits": [], "found": []}'
 
 # writes <call> [script]: the agent commits a good plan, then runs the script.
 writes() {
