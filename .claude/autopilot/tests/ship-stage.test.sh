@@ -130,8 +130,8 @@ expect "the PR lists what was found" "$(body)" "## Found along the way, not caus
 
 "
 same "its file isn't unplanned" "$(body | grep -c "^- .$FOUND")" 0
-expect "the ending says what to do with it" "$out" ".autopilot/proof/001-export.html.
-   It lists problems that this change didn't cause. To pick the ones that become
+expect "the ending says what to do with it" "$out" ".autopilot/proof/001-export.html
+   The PR lists problems that this change didn't cause. To pick the ones that become
    briefs, start claude in the worktree below and ask for it. After the merge, a
    session on the default branch reminds you.
 2. Try it."
