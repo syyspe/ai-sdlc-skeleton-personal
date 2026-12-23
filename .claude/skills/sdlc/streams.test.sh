@@ -25,14 +25,15 @@ commit() { git add -A && git commit -q -m "$1"; }
 # brief <slug> [frontmatter line]
 brief() { printf -- '---\nslug: %s\n%s\n---\n\n# Title\n' "$1" "${2:-date: x}" >"brief/$1.md"; }
 
-# line <name> <slug> <expected line, without the slug>
+# line <name> <slug> <expected line, without the slug; empty for no line>
 line() {
   got=$(bash "$SCRIPT" ${ref:+"$ref"} | grep "^$2"$'\t')
-  if [ "$got" = "$2"$'\t'"$3" ]; then
+  wanted=${3:+"$2"$'\t'"$3"}
+  if [ "$got" = "$wanted" ]; then
     pass=$((pass + 1))
   else
     fail=$((fail + 1))
-    printf 'FAIL: %s\n      wanted: %s\n      got:    %s\n' "$1" "$2"$'\t'"$3" "$got"
+    printf 'FAIL: %s\n      wanted: %s\n      got:    %s\n' "$1" "$wanted" "$got"
   fi
 }
 ref=""
@@ -129,6 +130,17 @@ else
   fail=$((fail + 1))
   printf 'FAIL: unfinished splits listed:\n%s\n' "$others"
 fi
+
+# --- Problems found along the way, not decided on yet.
+echo x >brief/found-001-done.md
+commit "found, merged undecided"
+git checkout -q 011-active
+echo x >brief/found-011-active.md
+commit "found, still on its branch"
+line "found, undecided" found-001-done $'undecided\tbrief/found-001-done.md'
+line "found, only on its branch" found-011-active ""
+line "a found file is no stream" 001-done "done"
+git checkout -q master
 
 printf '%d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]
