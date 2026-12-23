@@ -185,7 +185,11 @@ exit code:
   each (`git show <slug>:plans/<slug>.plan.md`), since those are the decisions
   made without the user, and the next steps as printed, from trying the
   change to removing the worktree. The proof page is
-  `.autopilot/proof/<slug>.html`.
+  `.autopilot/proof/<slug>.html`. If the branch has `brief/found-<slug>.md`,
+  list its entries, problems the change didn't cause, and offer to write briefs
+  for the ones the user picks: in the stream's worktree, as the `sdlc` skill's
+  "Problems found along the way" says. Then commit, and push to the PR once the
+  user agrees.
 - **1**: it stopped. Go on with the next section, unless the user stopped it.
 - **2**: it didn't start. The output says what to settle, most often in
   `config.json`.

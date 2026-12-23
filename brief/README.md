@@ -17,4 +17,8 @@ share goes in `split-<name>.md` until the last one is done. Copy
 `TEMPLATE.split.md`, or let Claude write it; how to split:
 `.claude/skills/sdlc/stages/1-split.md`.
 
+`found-<branch>.md` lists problems that a stream came across and didn't cause.
+While it's there, nobody has decided which of them should become briefs. The
+sdlc skill's "Problems found along the way" says how.
+
 How to write one: `.claude/skills/sdlc/stages/1-brief.md`.

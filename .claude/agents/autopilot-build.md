@@ -49,7 +49,8 @@ or what they found. Fix the cause, and only that.
 
 ## What you may not change
 
-`.claude/`, `.github/`, `REVIEW.md`, the brief, other streams' plans, the
+`.claude/`, `.github/`, `REVIEW.md`, anything in `brief/` except
+`brief/found-<slug>.md` (problems found along the way), other streams' plans, the
 plan's Work order and Proof section, and the Test and Lint commands in
 `CLAUDE.md`. Don't weaken
 what those commands run either, such as a lint rule or the list of tests. The
