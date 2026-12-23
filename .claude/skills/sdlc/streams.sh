@@ -84,7 +84,7 @@ is_known() {
 # if it isn't a one-line list; nothing without one.
 needs_of() {
   git show "$1:brief/$2.md" 2>/dev/null \
-    | awk 'NR > 1 && /^---/ { exit } /^needs:/' \
+    | awk 'NR == 1 { if (!/^---/) exit; next } /^---/ { exit } /^needs:/' \
     | sed -E 's/^needs: *\[(.*)\] *$/\1/; s/^needs:.*/unreadable/' \
     | tr ',' '\n' | sed -E 's/^ +//; s/ +$//; /^$/d'
 }
