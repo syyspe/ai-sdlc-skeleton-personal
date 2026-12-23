@@ -140,6 +140,17 @@ else
   pass=$((pass + 1))
 fi
 
+# Problems a merged branch found are named until someone decides on them.
+if [[ "$context" == *'not decided'* ]]; then
+  fail=$((fail + 1))
+  printf 'FAIL: nothing was found, yet it says so:\n%s\n' "$context"
+else
+  pass=$((pass + 1))
+fi
+echo '- x' >"$repo/brief/found-001-done.md"
+commit "found"
+check 'brief/found-001-done.md: problems found along the way, not decided on yet.'
+
 git -C "$repo" checkout -q -b backlog-ideas
 check 'a backlog branch'
 check '1-split.md'
