@@ -231,6 +231,9 @@ same "stale docs are sent back" "$code $(calls)" "0 4"
 expect "with the finding" "$(cat "$fake/4.prompt")" "This failed the gate 'doc-check is clean'"
 expect "the last summary counts" "$(body)" "Updated the other page."
 
+documented && agent 3 "$DOCS_DONE" "$FINDS; $UPDATE" && autopilot
+same "docs with a found problem" "$code $(git show "001-export:$FOUND")" "0 - old bug"
+
 # docs_fail <name> <expected problem> <script the docs agent runs>
 docs_fail() {
   documented && set_config 's/"gate_retries": 2/"gate_retries": 0/' && agent 3 "$DOCS_DONE" "$3"

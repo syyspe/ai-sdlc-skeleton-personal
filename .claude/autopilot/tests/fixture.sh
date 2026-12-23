@@ -176,6 +176,9 @@ terminated() {
 alive() { kill -0 "$(cat "$1")" 2>/dev/null && echo alive; }
 
 P=plans/001-export.plan.md
+FOUND=brief/found-001-export.md
+# FINDS: the agent also notes a problem the stream didn't cause.
+FINDS="echo '- old bug' >>$FOUND; git add $FOUND"
 subjects() { git -C "$work" log --reverse --format=%s main..HEAD | paste -sd '|'; }
 patch() { cat .autopilot/runs/001-export/*/set-aside.patch; }
 gate_log() { cat .autopilot/runs/001-export/*/gates.jsonl; }

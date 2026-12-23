@@ -96,6 +96,12 @@ fails "another branch" "the worktree is on other" "git checkout -qb other"
 same "back on the stream's branch" "$(git -C "$work" branch --show-current)" 001-export
 fails "rewritten history" "is gone from the branch" "git commit -q --amend -m x; git checkout -q --orphan new; git commit -qm new; git branch -qM 001-export"
 
+# The one other file it may write: what it found along the way.
+fixture && writes 1 "$FINDS; $edit" && agent 2 "$PASS" && builds 3
+autopilot
+same "a plan with a found problem" "$code" 0
+same "keeps the found problem" "$(git -C "$work" show "HEAD:$FOUND")" "- old bug"
+
 # --- Overlap with another stream.
 # other_stream <file it changes>
 other_stream() {
