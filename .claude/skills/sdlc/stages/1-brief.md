@@ -8,6 +8,12 @@ shows what else is checked out.
 Write what they actually said. Leave a section thin, or delete it, rather than
 inventing requirements to fill it.
 
+If it turns out to need more than one plan and PR, say so. If the user agrees,
+follow `1-split.md` instead.
+
+If it can't start before another stream has merged, name that one in the
+frontmatter's `needs`, by its whole slug.
+
 Commit it. That commit ends the stage.
 
 On a `backlog-*` branch (`SKILL.md` "Which streams exist"), write as many
