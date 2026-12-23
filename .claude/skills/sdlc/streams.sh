@@ -9,6 +9,10 @@
 #
 #   split-<name>  finished  brief/split-<name>.md
 #
+# and, for problems that a merged branch found and nobody has decided on:
+#
+#   found-<branch>  undecided  brief/found-<branch>.md
+#
 # What a stream waits for is the `needs: [<slug>, <slug>]` line in its brief's
 # frontmatter, minus the streams that are done. A need that names no stream, or
 # a line that isn't a one-line list, is shown as such and never counts as met.
@@ -145,3 +149,6 @@ git ls-tree --name-only "$base" brief/ \
       printf '%s\tfinished\tbrief/%s.md\n' "$split" "$split"
     fi
   done
+
+git ls-tree --name-only "$base" brief/ \
+  | sed -nE $'s#^brief/(found-.+)\\.md$#\\1\tundecided\t&#p'
