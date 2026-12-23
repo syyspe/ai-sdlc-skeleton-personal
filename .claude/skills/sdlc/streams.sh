@@ -5,6 +5,10 @@
 #   <slug>  in progress  <stage, read off its branch>  [waiting for <slugs>]
 #   <slug>  not started  ready | waiting for <slugs>
 #
+# and, for a split document (brief/split-<name>.md) with nothing left to do:
+#
+#   split-<name>  finished  brief/split-<name>.md
+#
 # What a stream waits for is the `needs: [<slug>, <slug>]` line in its brief's
 # frontmatter, minus the streams that are done. A need that names no stream, or
 # a line that isn't a one-line list, is shown as such and never counts as met.
@@ -116,3 +120,27 @@ slugs | sort -u | while read -r slug; do
     printf '%s\tnot started\t%s\n' "$slug" "${waits:-ready}"
   fi
 done
+
+# The first column of the table under "## Streams", without the header rows.
+split_rows() {
+  git show "$base:$1" \
+    | awk '/^## / { on = /^## Streams *$/ } on && /^\|/ && ++row > 2' \
+    | sed -E 's/^\| *`?([^|`]*[^|` ])`? *\|.*/\1/'
+}
+
+# A row that isn't a done stream, such as a "later" one, keeps a split open.
+is_finished() {
+  rows=$(split_rows "$1")
+  [ -n "$rows" ] || return 1
+  while read -r row; do
+    is_done "$row" || return 1
+  done <<<"$rows"
+}
+
+git ls-tree --name-only "$base" brief/ \
+  | sed -nE 's#^brief/(split-.+)\.md$#\1#p' \
+  | while read -r split; do
+    if is_finished "brief/$split.md"; then
+      printf '%s\tfinished\tbrief/%s.md\n' "$split" "$split"
+    fi
+  done
