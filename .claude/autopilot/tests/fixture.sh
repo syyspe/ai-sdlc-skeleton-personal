@@ -84,7 +84,8 @@ fixture() {
   # The tests' own config, not the project's: a project's setup would run here.
   cp "$HERE/config.json" .claude/autopilot/config.json
   rm -r .claude/autopilot/tests
-  mkdir -p .claude/skills/document
+  mkdir -p .claude/skills/document .claude/skills/sdlc
+  cp "$SOURCE/.claude/skills/sdlc/streams.sh" .claude/skills/sdlc/
   cp "$SOURCE/.claude/skills/document/doc-check.py" .claude/skills/document/
   touch .claude/.bootstrapped
   mkdir brief plans
