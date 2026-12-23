@@ -4,6 +4,23 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.5.0 — 2026-12-23
+
+Problems a stream comes across but didn't cause are no longer forgotten. Any
+stage writes them in `brief/found-<branch>.md`. Stage 4 has a new step before
+the PR that asks which should become briefs, writes those in the same PR and
+deletes the file. With nothing found, it asks nothing. The autopilot records
+them in the same file and lists them in its PR. A file that merges undecided is
+named at the session start. Brief: `meta/brief/found-problems.md`.
+
+Updating:
+- Copy: `.claude/skills/sdlc/`; `.claude/hooks/session-start-check.sh` and its
+  test; `.claude/autopilot/` (but its `config.json`), including the new
+  `found.py`; the `autopilot-*` agents and `verifier.md` in `.claude/agents/`;
+  `.claude/skills/autopilot/SKILL.md`; `brief/README.md`. Take the agents and
+  `.claude/autopilot/` together: the runner expects a new field in the agents'
+  reports.
+
 ## 3.4.0 — 2026-12-23
 
 One way to split work that is too big for one stream. Stage 1 has a split step:

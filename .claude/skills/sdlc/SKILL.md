@@ -62,6 +62,31 @@ happen, `streams.sh` prints the split as **finished**: do the same on a
 `docs-<name>` branch. If the project has no `docs/content-plan.md`, ask the
 user where it should go.
 
+**Problems found along the way.** A bug, a security hole or an inconsistency
+that would be there without this branch, and that this stream won't fix, is
+written down when it is found, or the next session won't know of it. Not a
+wish or a matter of style, and not a problem that already has a brief. Add it
+to `brief/found-<branch>.md`, and create that file if it isn't there:
+
+```markdown
+# Found along the way — 007-csv-export
+
+- `src/export.sh:12`: a name with a comma breaks the row. (found in Build)
+```
+
+Say where it is, what goes wrong and for which input. Commit it with the work
+at hand, but never in a `Red:` commit. For a security hole, write only that the
+file has one, because the repo may be public, and tell the user the rest.
+
+The file being there means that nobody has decided yet. Stage 4 does so before
+the PR. Show the user the entries and ask which should become briefs. Each one
+picked becomes a `brief/<slug>.md` from `brief/TEMPLATE.md`, with the next free
+number and what is known; leave the rest of it thin. Delete the found file in
+the same commit, and check with `streams.sh HEAD` that each new brief is listed
+as not started. The others are dropped. If the user would rather decide later,
+leave the file: once it has merged, `streams.sh` prints it as **undecided**.
+Then do the same on a `backlog-*` branch.
+
 **Docs branches.** Documentation work that isn't part of a feature — an
 audit (`/document audit`), or documenting an existing codebase
 (`/document-baseline`, only when the user asks for it) — goes on a branch
@@ -69,8 +94,9 @@ named `docs-<short-name>`. No brief, no plan: the `document` skill says what
 to do, and it ships by Stage 4's light path. A feature's own docs are
 updated in its Ship session instead, by Stage 4's docs step.
 
-**Dropping a brief.** Delete `brief/<slug>.md` in a PR (a backlog PR is
-fine); history keeps it. In the same PR, take its slug out of other briefs'
+**Dropping a brief.** If its branch has a `brief/found-<slug>.md`, decide on
+that first: it goes with the branch. Delete `brief/<slug>.md` in a PR (a
+backlog PR is fine); history keeps it. In the same PR, take its slug out of other briefs'
 `needs`, and its row out of the split's table. If its branch exists, delete
 that too, or it keeps showing as in progress. Don't add a status field for it.
 

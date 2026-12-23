@@ -46,6 +46,9 @@ what is out of scope. Then propose the cut, and agree it with them.
 The table's Needs column is for the reader. The `needs:` line in the brief is
 what counts.
 
+If you come across a problem that this stream didn't cause and won't fix, record
+it in `brief/found-<branch>.md`: `SKILL.md` "Problems found along the way".
+
 ## Check and ship
 
 Commit, then:

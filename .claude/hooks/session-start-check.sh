@@ -7,9 +7,9 @@
 #      skill instead, on every branch.
 #   2. Configured repo — report where the current branch stands in the loop
 #      and what the next action is (on the default branch: which streams
-#      are in progress, ready to start or waiting for another, and which splits
-#      are finished, via the sdlc skill's streams.sh).
-#      The stage is derived from the artifact
+#      are in progress, ready to start or waiting for another, which splits
+#      are finished, and which found problems are undecided, via the sdlc
+#      skill's streams.sh). The stage is derived from the artifact
 #      chain itself — which of brief/plan are committed in HEAD for the
 #      branch slug, and whether code has landed since the plan commit —
 #      never from separate state and never from an approval flag. Every
@@ -115,6 +115,7 @@ default_branch_status() {
   waiting=$(printf '%s\n' "$streams" | awk -F'\t' '$2 == "not started" && $3 != "ready" { print "  " $1 " — " $3 }')
   active=$(printf '%s\n' "$streams" | awk -F'\t' '$2 == "in progress" { print "  " $1 " — " $3 }')
   finished=$(printf '%s\n' "$streams" | awk -F'\t' '$2 == "finished" { print $3 ": every stream of this split is done." }')
+  undecided=$(printf '%s\n' "$streams" | awk -F'\t' '$2 == "undecided" { print $3 ": problems found along the way, not decided on yet." }')
 
   printf 'Loop status: on the default branch (%s) — no work stream checked out.\n' "$slug"
   printf 'Streams, as of the last git fetch:\n'
@@ -124,6 +125,8 @@ default_branch_status() {
 
   [ -z "$finished" ] || printf '%s\nTell the user, and offer to fold it into the
 docs and delete it (the sdlc skill, "Splits").\n\n' "$finished"
+  [ -z "$undecided" ] || printf '%s\nTell the user, and offer to decide which become
+briefs (the sdlc skill, "Problems found along the way").\n\n' "$undecided"
 
   if [ -n "$ready" ]; then
     printf 'Next: ask the user which to do — start a not-started brief, lowest

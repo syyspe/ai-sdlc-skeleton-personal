@@ -52,6 +52,10 @@ Record the choice under the plan's Parallel streams section. A stream with a
 brief but no plan yet can't be checked this way. If the brief's Related
 streams names one, ask the user what it's going to touch.
 
+If you come across a problem that this stream didn't cause and won't fix, record
+it in `brief/found-<branch>.md`: `SKILL.md` "Problems found along the way".
+In plan mode, write it down together with the plan.
+
 Anything the plan decides that neither the brief nor the user said goes under
 its Assumptions, with the reason. Ask instead of assuming when the answer
 would change what gets built.
