@@ -88,7 +88,7 @@ autopilot
 same "a step with several tests" "$code" 0
 
 # Work outside the plan is undone, or the next run would take it for approved.
-fails "another file" "only $P may change. Undo your changes to:
+fails "another file" "only $P may change, and $FOUND for problems found along the way. Undo your changes to:
 brief/001-export.md" "echo x >>brief/001-export.md; git commit -qam brief"
 same "the branch is back at its start" "$(git -C "$work" rev-parse HEAD)" "$(git rev-parse main)"
 expect "the work is saved" "$(cat .autopilot/runs/001-export/*/set-aside.patch)" "+x"

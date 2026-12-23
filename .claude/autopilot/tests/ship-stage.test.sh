@@ -239,7 +239,7 @@ docs_fail() {
   documented && set_config 's/"gate_retries": 2/"gate_retries": 0/' && agent 3 "$DOCS_DONE" "$3"
   stopped "docs: $1" "$2" "$BUILT"
 }
-docs_fail "other files" "only files in docs/ may change. Take these out of your commits:
+docs_fail "other files" "only files in docs/ may change, and $FOUND. Take these out of your commits:
 src/export.sh" "echo '# x' >>src/export.sh; $UPDATE"
 docs_fail "not committed" "gate 'the docs are committed' failed 1 times. The last time:
 M docs/architecture.md" "echo more >>docs/architecture.md"
