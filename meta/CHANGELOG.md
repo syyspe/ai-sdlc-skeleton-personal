@@ -4,6 +4,17 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.5.1 — 2026-12-28
+
+A session that follows an autopilot run now reports each step of the build. It
+reported only the first, since it looked for a new stage and not a new step.
+Followed again halfway, it now starts from the step the run is on. The test
+and code halves of a step still share one update. Brief: none: trivial.
+
+Updating:
+- Copy: `.claude/autopilot/updates.py`; `.claude/autopilot/README.md`;
+  `.claude/autopilot/tests/updates.test.sh`.
+
 ## 3.5.0 — 2026-12-23
 
 Problems a stream comes across but didn't cause are no longer forgotten. Any
