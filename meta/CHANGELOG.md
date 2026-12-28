@@ -4,6 +4,24 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.6.0 — 2026-12-28
+
+A script for tests that run out of ports under WSL. Its mirrored networking
+leaves Linux about 300 ephemeral ports, so tests that start servers fail a
+random few with `EADDRINUSE`. `.claude/scripts/private-net.sh` runs a command
+in a network namespace of its own, with Linux's full range and only loopback.
+A project uses it by putting it in front of its test command; nothing changes
+until it does. Stage 4 names the symptom and the script. Brief:
+`meta/brief/private-ports.md`.
+
+Updating:
+- Copy: the new `.claude/scripts/`; `.claude/skills/sdlc/stages/4-ship.md`.
+- Merge by hand: `README.md` — one new row for `.claude/scripts/` in the
+  table of parts. If the project has replaced that table, leave the row out.
+- Then: only if the project's tests fail this way, put
+  `sh .claude/scripts/private-net.sh` in front of its test command. Not if
+  its tests need the network.
+
 ## 3.5.1 — 2026-12-28
 
 A session that follows an autopilot run now reports each step of the build. It
