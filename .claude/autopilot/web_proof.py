@@ -15,7 +15,7 @@ import shlex
 import tempfile
 from pathlib import Path
 
-from pytest_proof import pytest_couldnt_start, pytest_options, pytest_runs
+from pytest_proof import pytest_options, pytest_runs
 from shell import run_command
 
 # PW_TEST_REPORTER is undocumented, but unlike --reporter it adds a reporter
@@ -57,34 +57,30 @@ def e2e_run(command, cwd, names):
         pytest = shlex.quote(pytest_options(folder))
         line = REPORTERS.format(report=shlex.quote(str(report)), pytest=pytest, command=command)
         exit_code, output = run_command(line, cwd)
-        never_ran = f"`{command}` exited {exit_code} before it ran any test:\n{output[-2000:]}"
         if report.exists():
-            results = json.loads(report.read_text(encoding="utf-8"))
-            if couldnt_start(results):
-                return {}, never_ran
-            return playwright_runs(results, names), ""
-        junit = folder / "junit.xml"
-        if junit.exists():
-            if pytest_couldnt_start(junit):
-                return {}, never_ran
-            return pytest_runs(junit, cwd, names), ""
-        return {}, (
-            f"`{command}` exited {exit_code} and wrote no report. Web proof needs "
-            "Playwright Test, or pytest-playwright 0.10.0 or later. An E2E command that "
-            "sets pytest's --junitxml itself overrides the runner's.\n"
-            f"{output[-2000:]}"
-        )
-
-
-def couldnt_start(report):
-    """Whether Playwright stopped before any test: its web server didn't
-    start, or a test file didn't load. It writes a report all the same."""
-    return bool(report["errors"]) and not any(every_spec(report))
+            runs = playwright_runs(report, names)
+        elif (folder / "junit.xml").exists():
+            runs = pytest_runs(folder / "junit.xml", cwd, names)
+        else:
+            return {}, (
+                f"`{command}` exited {exit_code} and wrote no report. Web proof needs "
+                "Playwright Test, or pytest-playwright 0.10.0 or later. An E2E command that "
+                "sets pytest's --junitxml itself overrides the runner's.\n"
+                f"{output[-2000:]}"
+            )
+    if runs is None:
+        return {}, f"`{command}` exited {exit_code} before it ran any test:\n{output[-2000:]}"
+    return runs, ""
 
 
 def playwright_runs(report, names):
-    """name -> (ok, shots, errors) for each named test in the JSON report."""
-    found = list(every_spec(report))
+    """name -> (ok, shots, errors) for each named test in the JSON report.
+    None if Playwright stopped before any test, since its web server didn't
+    start or a test file didn't load: it writes a report all the same."""
+    results = json.loads(report.read_text(encoding="utf-8"))
+    found = list(every_spec(results))
+    if results["errors"] and not found:
+        return None
     runs = {}
     for name in names:
         if matching := named(name, found):

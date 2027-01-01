@@ -24,11 +24,10 @@ def pytest_options(folder):
     return f"--screenshot=on --output={shots} --junitxml={report}"
 
 
-def pytest_couldnt_start(report):
+def couldnt_start(cases):
     """Whether pytest stopped before any test because a test file didn't
     import. The report then has that file as a case without a class name,
     which every test has."""
-    cases = list(ElementTree.parse(report).iter("testcase"))
     failed = any(case.find("error") is not None for case in cases)
     return failed and not any(case.get("classname") for case in cases)
 
@@ -38,8 +37,10 @@ def pytest_runs(report, cwd, names):
     shot paths are absolute, since the runner's shots folder is outside the
     project. An E2E command that sets its own --output inside the project
     gets paths relative to where pytest started, which is cwd unless the
-    command changes folder."""
+    command changes folder. None if no test could start."""
     cases = list(ElementTree.parse(report).iter("testcase"))
+    if couldnt_start(cases):
+        return None
     runs = {}
     for name in names:
         if matching := [case for case in cases if dotted(name) in case_names(case)]:
