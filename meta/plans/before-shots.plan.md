@@ -86,8 +86,8 @@ part of step 1.
 Items 1 and 2 replay speed's stream `003-zero-when-still`, where the problem
 was found, in a temporary clone: the code before it (`e957c7b`) with this
 branch's autopilot, then 003's change (`9d8d464`) on top. They need the network,
-for `npm ci`. They are written from reading the code and haven't been run:
-correct them here if needed. Run them from the skeleton's root, after
+for `npm ci`. Both were run on 2027-01-01 and showed what is described. Both
+use port 4173, so run one at a time. Run them from the skeleton's root, after
 defining:
 
 ```sh

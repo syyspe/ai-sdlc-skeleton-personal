@@ -71,6 +71,9 @@ Ask nothing, derive:
 - `test_files` and `security_paths`: add a pattern where the repo keeps its
   tests or request handling somewhere none of the present ones match. `*`
   also matches `/`.
+- `e2e_files`: only if the `E2E:` line was kept. Add it, with patterns for the
+  folders that hold the browser tests and their helpers, such as `["e2e/*"]`:
+  the proof puts these files on the old code for its before shots.
 - Leave the limits and the rest as they are.
 
 ## REVIEW.md
