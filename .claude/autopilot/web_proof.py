@@ -15,7 +15,7 @@ import shlex
 import tempfile
 from pathlib import Path
 
-from pytest_proof import pytest_options, pytest_runs
+from pytest_proof import pytest_couldnt_start, pytest_options, pytest_runs
 from shell import run_command
 
 # PW_TEST_REPORTER is undocumented, but unlike --reporter it adds a reporter
@@ -63,8 +63,11 @@ def e2e_run(command, cwd, names):
             if couldnt_start(results):
                 return {}, never_ran
             return playwright_runs(results, names), ""
-        if (folder / "junit.xml").exists():
-            return pytest_runs(folder / "junit.xml", cwd, names), ""
+        junit = folder / "junit.xml"
+        if junit.exists():
+            if pytest_couldnt_start(junit):
+                return {}, never_ran
+            return pytest_runs(junit, cwd, names), ""
         return {}, (
             f"`{command}` exited {exit_code} and wrote no report. Web proof needs "
             "Playwright Test, or pytest-playwright 0.10.0 or later. An E2E command that "

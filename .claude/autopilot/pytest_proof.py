@@ -24,6 +24,15 @@ def pytest_options(folder):
     return f"--screenshot=on --output={shots} --junitxml={report}"
 
 
+def pytest_couldnt_start(report):
+    """Whether pytest stopped before any test because a test file didn't
+    import. The report then has that file as a case without a class name,
+    which every test has."""
+    cases = list(ElementTree.parse(report).iter("testcase"))
+    failed = any(case.find("error") is not None for case in cases)
+    return failed and not any(case.get("classname") for case in cases)
+
+
 def pytest_runs(report, cwd, names):
     """name -> (ok, shots, errors) for each named test the report has. Its
     shot paths are absolute, since the runner's shots folder is outside the
