@@ -49,16 +49,20 @@ def show_tests(entries, command, cwd):
 
 def e2e_run(command, cwd, names):
     """name -> (ok, shots, errors) for each named test that one run of the
-    E2E command ran, and why there are none if it wrote no report. The shots
-    are read before the report's folder goes."""
+    E2E command ran, and why there are none if it wrote no report or couldn't
+    start its tests. The shots are read before the report's folder goes."""
     with tempfile.TemporaryDirectory() as folder:
         folder = Path(folder)
         report = folder / "report.json"
         pytest = shlex.quote(pytest_options(folder))
         line = REPORTERS.format(report=shlex.quote(str(report)), pytest=pytest, command=command)
         exit_code, output = run_command(line, cwd)
+        never_ran = f"`{command}` exited {exit_code} before it ran any test:\n{output[-2000:]}"
         if report.exists():
-            return playwright_runs(report, names), ""
+            results = json.loads(report.read_text(encoding="utf-8"))
+            if couldnt_start(results):
+                return {}, never_ran
+            return playwright_runs(results, names), ""
         if (folder / "junit.xml").exists():
             return pytest_runs(folder / "junit.xml", cwd, names), ""
         return {}, (
@@ -69,9 +73,15 @@ def e2e_run(command, cwd, names):
         )
 
 
+def couldnt_start(report):
+    """Whether Playwright stopped before any test: its web server didn't
+    start, or a test file didn't load. It writes a report all the same."""
+    return bool(report["errors"]) and not any(every_spec(report))
+
+
 def playwright_runs(report, names):
     """name -> (ok, shots, errors) for each named test in the JSON report."""
-    found = list(every_spec(json.loads(report.read_text(encoding="utf-8"))))
+    found = list(every_spec(report))
     runs = {}
     for name in names:
         if matching := named(name, found):
