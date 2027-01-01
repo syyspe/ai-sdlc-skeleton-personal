@@ -238,7 +238,7 @@ D  tests/moved.sh"
 # tests stay as they were, since a new one may not build there.
 proved "$TO_TEST" "$WEB" && approves 1
 mkdir -p tests e2e && echo true | tee tests/gone.sh >e2e/gone.sh && commit "tests to delete" && git push -q origin main
-by_hand "git rebase -q main && git rm -q tests/gone.sh e2e/gone.sh && mkdir -p e2e && echo true >e2e/new.sh && git add -A \
+by_hand "git rebase -q main && git rm -q tests/gone.sh e2e/gone.sh && mkdir -p e2e && echo 'echo new' >e2e/new.sh && git add -A \
   && git commit -qm 'Swap them' -m 'Test-change: swapped' -m 'Step: 2'"
 set_config 's|"before_after": true,|&\n  "e2e_files": ["e2e/*"],|'
 e2e_report true "[$SHOT]"
