@@ -4,6 +4,28 @@ What changed in each version of the skeleton, and how a repo made from it
 takes the change. Newest first. Format and version scheme:
 `docs/versioning.md`.
 
+## 3.7.0 — 2027-01-01
+
+The proof page keeps its before shots when a branch adds a source file with a
+unit test. The unit test was copied onto the old code, where it can't compile,
+so an E2E command that builds the app first failed there. A new optional key in
+the autopilot's `config.json`, `e2e_files`, names the files to copy. Without
+it, `test_files` is used, as before. When Playwright or pytest stops before it
+runs any test, the page now says so and shows the output, where it used to say
+that there was no test of that name. Bootstrap and the plugin's onboarding set
+the key in projects with browser tests. Brief: `meta/brief/before-shots.md`.
+
+Updating:
+- Copy: `.claude/autopilot/` (but its `config.json`);
+  `.claude/skills/bootstrap/SKILL.md`.
+- Skip: `plugin/`, `meta/`.
+- Then: only if `CLAUDE.md` has an `E2E:` command, add `e2e_files` to
+  `.claude/autopilot/config.json`, with patterns for the folders that hold the
+  browser tests and their helpers, such as `"e2e_files": ["e2e/*"]`. Do it
+  after the copy: 3.6.0 stops on an unknown key. If Playwright's `webServer`
+  builds the app, also give it `stdout: 'pipe'` in `playwright.config.ts`, so
+  that the page shows why a build failed.
+
 ## 3.6.0 — 2026-12-28
 
 A script for tests that run out of ports under WSL. Its mirrored networking
